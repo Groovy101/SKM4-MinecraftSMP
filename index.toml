@@ -1,6 +1,11 @@
 hash-format = "sha256"
 
 [[files]]
+file = "config/afkstation.json"
+hash = "bcf7d1c261c642ae92f13446c3c34c1e14acbacbfc3f0d18a9fb91406430b303"
+preserve = true
+
+[[files]]
 file = "licenses/GrandTeleport-LICENSE.txt"
 hash = "8bb9685d991cedd591ac858f162f7c6caaccfa0a5babf38025b7563eb73391af"
 
@@ -1176,6 +1181,11 @@ metafile = true
 [[files]]
 file = "moonlight-global-datapacks/skm4-fixes.zip"
 hash = "d19e1b7f7020b451f15234a808eb05f098e2e9d7e874db22d9baa7fad18dc305"
+
+[[files]]
+file = "options.txt"
+hash = "06e95860b2e43f4e50ac909940f889f6bb8f632e4aa180d2f2cbb5cfa1935f60"
+preserve = true
 
 [[files]]
 file = "resourcepacks/better-dogs.pw.toml"
