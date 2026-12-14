@@ -14,7 +14,8 @@ Players only need the instance zip: **[SKM4.zip](https://groovy101.github.io/SKM
 ```
 packwiz modrinth add <mod>      # or: packwiz remove <mod> / packwiz update --all
 packwiz refresh
+node ../build/packbuild/check-served-hashes.js   # must report 0 problems
 git commit -am "..." && git push
 ```
 
-Then restart the server so it pulls the same list. Players update on their next launch.
+The check catches files whose committed bytes differ from what packwiz hashed (for example CRLF line endings), which would fail for every player. Then restart the server with server-kit/start.sh or start.bat so it pulls the same list. Players update on their next launch.
