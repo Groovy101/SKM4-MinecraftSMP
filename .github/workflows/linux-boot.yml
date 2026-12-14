@@ -89,13 +89,17 @@ jobs:
           grep "/ERROR\]" $L | sed 's/^\[[^]]*\] //' | cut -c1-180 | sort | uniq -c | sort -rn | head -8 | while read -r l; do echo "::warning title=Log error::$l"; done
           grep -iE "NoSuchFile|FileNotFound|case" $L | head -3 | cut -c1-200 | while read -r l; do echo "::warning title=Path::$l"; done
           tail -12 console.out | cut -c1-200 | while read -r l; do echo "::notice title=Console::$l"; done
-          if [ -f hang.txt ]; then
-            echo "::warning title=Exit::JVM still alive 90s after stop; killed. Thread dump below."
-            # Non-daemon threads keep the JVM alive; show each with its top frames.
-            echo "::notice title=jstack::$(head -c 150 threads.txt | tr '\n' ' ')"
-            awk '/^"/{show = ($0 !~ / daemon /); if(show){n=0; print "THREAD " $0}} show && /^[[:space:]]+at /{ if(n<8){print "  " $0; n++} }' dump.txt | cut -c1-200 | head -60 | while read -r l; do echo "::notice title=Thread::$l"; done
-            grep -A14 '^"Server thread"' dump.txt | cut -c1-200 | while read -r l; do echo "::notice title=Server thread::$l"; done
-          else
-            echo "::notice title=Exit::JVM exited by itself after stop"
-          fi
           test -n "$done_line" && [ "$fatal" = "0" ]
+      - name: Thread dump (only if the server did not exit)
+        if: always()
+        working-directory: srv
+        run: |
+          if [ ! -f hang.txt ]; then echo "::notice title=Exit::JVM exited by itself after stop"; exit 0; fi
+          awk '/Full thread dump/{f=1} f' console.out > dump.txt
+          echo "dump lines: $(wc -l < dump.txt)"
+          # Server thread: top frames as notices (GitHub keeps 10 per step).
+          grep -A12 '^"Server thread"' dump.txt | grep -E '^"|at |- ' | head -10 | cut -c1-200 | while read -r l; do echo "::notice title=Server thread::$l"; done
+          # Non-daemon threads (these keep the JVM alive) as warnings.
+          grep '^"' dump.txt | grep -v ' daemon ' | grep -vE '"(GC|G1|VM|C[12] |Signal|Service|Monitor|Common-Cleaner|Notification|Attach|Reference|Finalizer|Sweeper)' | cut -c1-160 | head -9 | while read -r l; do echo "::warning title=Non-daemon thread::$l"; done
+          echo "::warning title=Exit::JVM still alive 90s after stop; killed."
+          sed -n '1,400p' dump.txt
