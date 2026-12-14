@@ -2,10 +2,6 @@ name = "AFK Station [Cinematic & More]"
 filename = "AFKStation-v6.0.0-NeoForge+mc1.21.1.jar"
 side = "client"
 
-[option]
-optional = true
-default = true
-description = "AFK Station: cinematic camera, AFK timer and FPS cap while you are idle. Client-only."
 
 [download]
 url = "https://cdn.modrinth.com/data/tKnIRAKk/versions/38IPNodW/AFKStation-v6.0.0-NeoForge%2Bmc1.21.1.jar"

@@ -25,7 +25,7 @@ metafile = true
 
 [[files]]
 file = "mods/afkstation.pw.toml"
-hash = "41d36a1d1fa33bd91736bc3ccfcaf55ba580d208d57771f8764fa90d8c9134d4"
+hash = "6156bd64982e8d1c5e4a146da807462b05fff7c2e80854d95a04a9577604b721"
 metafile = true
 
 [[files]]
@@ -1172,6 +1172,10 @@ metafile = true
 file = "mods/zfastnoise.pw.toml"
 hash = "ef15c0a0a5afcf7b11376da33b893a87b8522bef65bdb36fa17d5d6eea810e9f"
 metafile = true
+
+[[files]]
+file = "moonlight-global-datapacks/skm4-fixes.zip"
+hash = "d19e1b7f7020b451f15234a808eb05f098e2e9d7e874db22d9baa7fad18dc305"
 
 [[files]]
 file = "resourcepacks/better-dogs.pw.toml"
