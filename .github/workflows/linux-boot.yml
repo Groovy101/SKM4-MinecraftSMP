@@ -31,6 +31,19 @@ jobs:
           printf -- '-Xms2G\n-Xmx10G\n-XX:+UseG1GC\n' > user_jvm_args.txt
           echo "eula=true" > eula.txt
           ls
+      - name: start.sh without the hand-download mod must stop with instructions
+        working-directory: srv
+        run: |
+          rc=0; ./start.sh > precheck.out 2>&1 || rc=$?
+          cat precheck.out
+          test "$rc" = "1" && grep -q "moa-decor-electronics/files/5891841" precheck.out
+          echo "::notice title=Precheck::exit=$rc, printed the download link"
+      - name: Place MOA DECOR ELECTRONICS by hand (as an admin would)
+        working-directory: srv
+        run: |
+          mkdir -p mods
+          curl -fsSL -o "mods/MOAdecor ELECTRONICS 1.21.1.A.jar" "https://mediafilez.forgecdn.net/files/5891/841/MOAdecor%20ELECTRONICS%201.21.1.A.jar"
+          echo "ce27147e02874ab05e86cc105f02c91400587a5c  mods/MOAdecor ELECTRONICS 1.21.1.A.jar" | sha1sum -c -
       - name: Boot with start.sh, wait for Done, stop
         working-directory: srv
         run: |
