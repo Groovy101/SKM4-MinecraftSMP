@@ -1,0 +1,13 @@
+name = "EveryXHotpot"
+filename = "everyxhotpot-2.0.5-1.21Neo-TeaCon2024.jar"
+side = "both"
+
+[download]
+hash-format = "sha1"
+hash = "ab3bc064f9e65ee8d2fa7625f07c61f2220f1e75"
+mode = "metadata:curseforge"
+
+[update]
+[update.curseforge]
+file-id = 6310309
+project-id = 1130390
