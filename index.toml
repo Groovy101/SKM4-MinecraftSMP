@@ -584,11 +584,6 @@ hash = "23532beaf96ebef902bba57ac6647218f529102977d42a56f9aa9a8d5c17575e"
 metafile = true
 
 [[files]]
-file = "mods/hold-my-items.pw.toml"
-hash = "37cb39ec1ac823746963ed0f135069dae268720fe9e1479f6cbd85291b34fd92"
-metafile = true
-
-[[files]]
 file = "mods/immediatelyfast.pw.toml"
 hash = "4601b9be31b6e131dca8a148c974d015444bcac7c82fcb66fbd8751a67933a5d"
 metafile = true
@@ -1208,7 +1203,7 @@ hash = "d19e1b7f7020b451f15234a808eb05f098e2e9d7e874db22d9baa7fad18dc305"
 
 [[files]]
 file = "options.txt"
-hash = "06e95860b2e43f4e50ac909940f889f6bb8f632e4aa180d2f2cbb5cfa1935f60"
+hash = "16d9fdb949a84bcc2609e680824fb47efac1a79771dec0182990afc8428493b9"
 preserve = true
 
 [[files]]

@@ -1,3 +1,3 @@
 version:3955
-resourcePacks:["vanilla","fabric","continuity:default","continuity:glass_pane_culling_fix","file/bushy-leaves-1-6-5.zip","file/Better-Leaves-9.6.zip","file/FabulousFences_3.2.0.zip","file/Fancy_Beds-v4.2.zip","file/Visual Effects+.zip","file/Better_Farm_Animals_v0.08.zip","file/Better_Dogs_V0.41.zip","file/FreshAnimations_v1.11.2_1.20+.zip","file/DetailedAnimationsReworked - V1.15.zip","file/3D Tankards.zip"]
+resourcePacks:["vanilla","fabric","mod_resources","continuity:default","continuity:glass_pane_culling_fix","file/bushy-leaves-1-6-5.zip","file/Better-Leaves-9.6.zip","file/FabulousFences_3.2.0.zip","file/Fancy_Beds-v4.2.zip","file/Visual Effects+.zip","file/Better_Farm_Animals_v0.08.zip","file/Better_Dogs_V0.41.zip","file/FreshAnimations_v1.11.2_1.20+.zip","file/DetailedAnimationsReworked - V1.15.zip","file/3D Tankards.zip"]
 incompatibleResourcePacks:["file/Better_Dogs_V0.41.zip","file/3D Tankards.zip"]
