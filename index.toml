@@ -6,7 +6,7 @@ hash = "c846e12ba8671ccee180396d3df818db872230a6a4c53d3444b1717406a909fc"
 
 [[files]]
 file = "mods/GrandTeleport-NeoForge-1.21.1-1.0.1-skm4.jar"
-hash = "876b95463da540be99fff24e8296933b500a4096993b2cab99e5d2cbf8dbbb89"
+hash = "94d806480b0c346f1c8d3b33683750b69be2358fe4cc504f3da8e8ef817c6d1d"
 
 [[files]]
 file = "mods/adaptive-skin-weathering.pw.toml"
@@ -51,6 +51,16 @@ metafile = true
 [[files]]
 file = "mods/antarchy.pw.toml"
 hash = "820a79bde9d2f89ff245a5027166196cee4178f2e0f2500fb933ebe8e6bdfea9"
+metafile = true
+
+[[files]]
+file = "mods/anthology.pw.toml"
+hash = "3246c2f99d2ec77feff600fd9816f8751661c5eb5eaf57e25f081ea36097957f"
+metafile = true
+
+[[files]]
+file = "mods/antos.pw.toml"
+hash = "5b494a94c7199221f1dcc0edc4aaf06076a0ea41214e43ce0a3ee969c7cb16d1"
 metafile = true
 
 [[files]]
@@ -429,11 +439,6 @@ hash = "779e9bfc1649d279c4982068ee4d56c518a835eec4db140b8cb486799b182d3c"
 metafile = true
 
 [[files]]
-file = "mods/everyxhotpot.pw.toml"
-hash = "9506dae4c4384e74eabb87f8f5118201617a41da124d5cb13b644fb6c635c5a0"
-metafile = true
-
-[[files]]
 file = "mods/fangs-n-claws.pw.toml"
 hash = "e0fe0f4de4f984076e5ba227ea38eae1eff4ca3ea0bccbc92f0ff4a0029c6eed"
 metafile = true
@@ -455,7 +460,7 @@ metafile = true
 
 [[files]]
 file = "mods/forgified-fabric-api.pw.toml"
-hash = "0aa7d07cd287890eabee0a1d0e998f2bf320f67c30a74d6756ef3791c52967c8"
+hash = "981e52e1c4a97465921342f556cced335c6c75cdb050e9fc528d52cf4ff88b79"
 metafile = true
 
 [[files]]
@@ -569,6 +574,11 @@ hash = "1724d65ad67f1201ecb5814c495eb4d4d69e4dd446d6ce18d9249379ee5e8581"
 metafile = true
 
 [[files]]
+file = "mods/integrated-api.pw.toml"
+hash = "7e1463746a1d3e03699c4cbe7c772340fdc7e612acb2803aef000bdefb90fece"
+metafile = true
+
+[[files]]
 file = "mods/inventory-sorter.pw.toml"
 hash = "01d2dc33988b6daf0fad9a63b7474832d3876455d1119d6c6e1dde9d203ad718"
 metafile = true
@@ -611,6 +621,11 @@ metafile = true
 [[files]]
 file = "mods/kaleidoscope-immersive-eating.pw.toml"
 hash = "e890b16c89020090dd3e45b479c9a47b9dfd8733fa293ebe8e422f35e08b9fba"
+metafile = true
+
+[[files]]
+file = "mods/kambrik.pw.toml"
+hash = "8a5e76693f22343bb2306011ad8018337971256a6f3b25cb03680b1d7d7470c1"
 metafile = true
 
 [[files]]
@@ -961,6 +976,11 @@ metafile = true
 [[files]]
 file = "mods/simple-voice-chat.pw.toml"
 hash = "8eae737eb20a0488e9b57b6a59f0681d142732bcb22fc896ad4e5ff924ec5683"
+metafile = true
+
+[[files]]
+file = "mods/sizeable-foliage.pw.toml"
+hash = "4e49b2d2107e2c6462d90e094c8a655eb4e6b4533a617ac1e233b6414092435f"
 metafile = true
 
 [[files]]
