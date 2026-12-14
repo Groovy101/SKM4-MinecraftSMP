@@ -2,7 +2,7 @@ hash-format = "sha256"
 
 [[files]]
 file = "licenses/GrandTeleport-LICENSE.txt"
-hash = "c846e12ba8671ccee180396d3df818db872230a6a4c53d3444b1717406a909fc"
+hash = "8bb9685d991cedd591ac858f162f7c6caaccfa0a5babf38025b7563eb73391af"
 
 [[files]]
 file = "mods/GrandTeleport-NeoForge-1.21.1-1.0.1-skm4.jar"
