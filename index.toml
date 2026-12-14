@@ -220,7 +220,7 @@ metafile = true
 
 [[files]]
 file = "mods/cinematic-interactions.pw.toml"
-hash = "fa354cae01e0d59ddb86a764cf8fb9f90d63e8e1e65f9d4d470ab5414cfd7c26"
+hash = "6d70a764346e83f2ad65c2b3be6b53341cb061e4f070920f350089b35b78d9d1"
 metafile = true
 
 [[files]]

@@ -1,6 +1,6 @@
 name = "Cinematic Interactions"
 filename = "CinematicInteraction-NeoForge-1.21.1-0.18.2.jar"
-side = "client"
+side = "both"
 
 [download]
 hash-format = "sha1"
