@@ -1,0 +1,29 @@
+{
+  "antarchy:king": {
+    "max_health": 700.0,
+    "armor": 20.0
+  },
+  "antarchy:queen": {
+    "max_health": 850.0,
+    "armor": 15.0
+  },
+  "antarchy:kraken": {
+    "max_health": 450.0
+  },
+  "antarchy:emperor_scorpion": {
+    "max_health": 300.0,
+    "armor": 12.0,
+    "attack_damage": 18.0
+  },
+  "antarchy:alpha_mantis": {
+    "max_health": 300.0,
+    "attack_damage": 14.0
+  },
+  "antarchy:hercules_beetle": {
+    "max_health": 350.0,
+    "attack_damage": 18.0
+  },
+  "antarchy:basilisk": {
+    "attack_damage": 22.0
+  }
+}

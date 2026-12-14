@@ -6,6 +6,26 @@ hash = "bcf7d1c261c642ae92f13446c3c34c1e14acbacbfc3f0d18a9fb91406430b303"
 preserve = true
 
 [[files]]
+file = "config/antarchy/antarchy_mobs.toml"
+hash = "6341709bac1f56917017b90ac317ba12d9cc07d6851cacc1d5b58dd7cf324eca"
+
+[[files]]
+file = "config/antarchy/antarchy_tools.toml"
+hash = "53987b1d012bcea21f2db17859b79030ee5f1e5d7924d651893d76916ecefdd0"
+
+[[files]]
+file = "config/artifacts/items.toml"
+hash = "536dc0399232726ad5411ee7b89299964f79352651c32a8b458d108a9937300c"
+
+[[files]]
+file = "config/skm4core/gear_balance.json"
+hash = "90b0a6f1707d8e411f06199777db96dfb9a1fa951d1defac74ee9a1b2b37ad65"
+
+[[files]]
+file = "config/skm4core/mob_overrides.json"
+hash = "4634efccaa1c54328835ba5eef8ac8019cd221a45eae3b2cac842f634bd96956"
+
+[[files]]
 file = "licenses/GrandTeleport-LICENSE.txt"
 hash = "8bb9685d991cedd591ac858f162f7c6caaccfa0a5babf38025b7563eb73391af"
 
@@ -982,6 +1002,10 @@ metafile = true
 file = "mods/skinrestorer.pw.toml"
 hash = "e6c590903ab9902bcacfc92da2510cc289f1ccd93e27e997cabc12f9d1c4e550"
 metafile = true
+
+[[files]]
+file = "mods/skm4core-1.21.1-1.0.0.jar"
+hash = "a566ab4cd7a8dd039be70fadb47321f27be1aba8652620c79e7460019dcdc7e0"
 
 [[files]]
 file = "mods/slice-and-dice.pw.toml"
