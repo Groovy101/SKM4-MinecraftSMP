@@ -1,0 +1,13 @@
+name = "ItemGlint:Relight"
+filename = "itemglintrelight-neoforge-1.21.1-0.3.0+1.21.1.jar"
+side = "client"
+
+[download]
+url = "https://cdn.modrinth.com/data/iJh1tTky/versions/KpfFZxrr/itemglintrelight-neoforge-1.21.1-0.3.0%2B1.21.1.jar"
+hash-format = "sha512"
+hash = "8beee8149c1d46fcc5c8c32413c1fd1dc75ce730ceb3bc671a7da8189b9c8b5d62110e428e522a212cdd0e9079b40b17f8b88594115d7b6b47b9d834f4ad2fbd"
+
+[update]
+[update.modrinth]
+mod-id = "iJh1tTky"
+version = "KpfFZxrr"

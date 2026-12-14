@@ -1,0 +1,13 @@
+name = "MOA DECOR: GARDEN"
+filename = "MOAdecor Garden 1.21.1.A.jar"
+side = "both"
+
+[download]
+hash-format = "sha1"
+hash = "c639ad58943b8e1809b8cb3f117410065bfd77b2"
+mode = "metadata:curseforge"
+
+[update]
+[update.curseforge]
+file-id = 7044587
+project-id = 908847

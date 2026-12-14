@@ -1,0 +1,13 @@
+name = "Hold My Items"
+filename = "holdmyitems-6.0.1-1.21.1-neoforge.jar"
+side = "client"
+
+[download]
+url = "https://cdn.modrinth.com/data/AP8rDDLS/versions/X1z6gtYp/holdmyitems-6.0.1-1.21.1-neoforge.jar"
+hash-format = "sha512"
+hash = "d6afc7840d371b17b72ff286d5857a14c31d783c315e9e971d6ea60b4400d7ecf3911d339f6d94a1312cd21611fcdace1062a9bbcaa2545f978181edcf473333"
+
+[update]
+[update.modrinth]
+mod-id = "AP8rDDLS"
+version = "X1z6gtYp"

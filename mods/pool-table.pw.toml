@@ -1,0 +1,13 @@
+name = "Pool Table 🎱"
+filename = "pooltable-1.8.1.jar"
+side = "both"
+
+[download]
+hash-format = "sha1"
+hash = "0f8f12719f421fb73cf20a59d58811651ea494e7"
+mode = "metadata:curseforge"
+
+[update]
+[update.curseforge]
+file-id = 10067671
+project-id = 1752268

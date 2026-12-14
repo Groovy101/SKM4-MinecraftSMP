@@ -1,0 +1,13 @@
+name = "Migzu's HandyPhone"
+filename = "handyphone-1.8.0-neoforge-1.21.1.jar"
+side = "both"
+
+[download]
+hash-format = "sha1"
+hash = "434e9e7389accc640c2f7f6a787dd6d1c5151d84"
+mode = "metadata:curseforge"
+
+[update]
+[update.curseforge]
+file-id = 10283767
+project-id = 1829039

@@ -1,0 +1,13 @@
+# Files in the repo that must not be part of the modpack index
+.github/
+.nojekyll
+README.md
+CNAME
+*.bak
+*.tmp
+*.log
+Thumbs.db
+desktop.ini
+.DS_Store
+.gitignore
+.gitattributes

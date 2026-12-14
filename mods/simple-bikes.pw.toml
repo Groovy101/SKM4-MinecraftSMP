@@ -1,0 +1,13 @@
+name = "Simple Bikes"
+filename = "simplebikes-1.0-neoforge-1.21.1.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/KVUeWeA8/versions/zCV6RL5z/simplebikes-1.0-neoforge-1.21.1.jar"
+hash-format = "sha512"
+hash = "7fa881fba6fb17d8525b4630a005b49ca0d742292e17ee07d692e8116374af2efb6b92d5b397e50cc81d962f6b2b17020204040cd0972b55fff0883b2f7d512e"
+
+[update]
+[update.modrinth]
+mod-id = "KVUeWeA8"
+version = "zCV6RL5z"

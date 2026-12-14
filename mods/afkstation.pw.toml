@@ -1,0 +1,18 @@
+name = "AFK Station [Cinematic & More]"
+filename = "AFKStation-v6.0.0-NeoForge+mc1.21.1.jar"
+side = "client"
+
+[option]
+optional = true
+default = true
+description = "AFK Station: cinematic camera, AFK timer and FPS cap while you are idle. Client-only."
+
+[download]
+url = "https://cdn.modrinth.com/data/tKnIRAKk/versions/38IPNodW/AFKStation-v6.0.0-NeoForge%2Bmc1.21.1.jar"
+hash-format = "sha512"
+hash = "c16c5439462f7ee846d0dec69aa43afac325a3bc24d86c09f23ecc82cd9a514f7dc153e3701dabec4cf5014d5339fb5b98a94e77080893c8b0c841eec3f860be"
+
+[update]
+[update.modrinth]
+mod-id = "tKnIRAKk"
+version = "38IPNodW"

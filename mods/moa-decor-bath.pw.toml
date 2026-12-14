@@ -1,0 +1,13 @@
+name = "MOA DECOR: BATH"
+filename = "MOAdecor BATH 1.21.1.C.jar"
+side = "both"
+
+[download]
+hash-format = "sha1"
+hash = "e9dc663f29b914bf65eea96f261e83a53a5ce3dc"
+mode = "metadata:curseforge"
+
+[update]
+[update.curseforge]
+file-id = 7076071
+project-id = 853639

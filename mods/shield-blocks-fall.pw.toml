@@ -1,0 +1,13 @@
+name = "Shield Blocks Fall"
+filename = "shield_blocks_fall-1.0.0-neoforge-1.21.1.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/gjrEAeuP/versions/gDtGKlc0/shield_blocks_fall-1.0.0-neoforge-1.21.1.jar"
+hash-format = "sha512"
+hash = "45f3cb0e2e24e914431cbdb3e78cc12ef1e1bd1f50b82a10185c635e8c36be2473e405977f31ba1eec572fb02855331d7d5ec0994bace22e3c42c06127458e38"
+
+[update]
+[update.modrinth]
+mod-id = "gjrEAeuP"
+version = "gDtGKlc0"

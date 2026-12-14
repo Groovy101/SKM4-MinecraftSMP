@@ -1,0 +1,13 @@
+name = "Fangs 'n Claws"
+filename = "fangs_n_claws-1.2.6.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/gJRzG1va/versions/bw986yra/fangs_n_claws-1.2.6.jar"
+hash-format = "sha512"
+hash = "a9a3dff3b886cf4e3b780c50d40b674381dbb36499d59472b45f9beafae5f0b945b3b57f58a4a549e0f53d8a3a3b98cb5f534d9694aaa0e0aa3e31afbd4e5965"
+
+[update]
+[update.modrinth]
+mod-id = "gJRzG1va"
+version = "bw986yra"

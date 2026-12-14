@@ -1,0 +1,13 @@
+name = "Boss Companions!"
+filename = "boss_companions-1.0.2-neoforge-1.21.1.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/Akl6TajK/versions/NYhhpodn/boss_companions-1.0.2-neoforge-1.21.1.jar"
+hash-format = "sha512"
+hash = "8ea68ac8cbc8635d69d6f4018bb9164df0c38d95d7d3a30bc12d86f8796d8795b3a37ba635b91219e91271c6714abda69b281f0a1b30e3ef605f2a2d7317ad0e"
+
+[update]
+[update.modrinth]
+mod-id = "Akl6TajK"
+version = "NYhhpodn"

@@ -1,0 +1,13 @@
+name = "Hands-On Furniture"
+filename = "handson_furniture-neoforge-1.21.1-1.4.0.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/UiRHWODK/versions/RFjrrvn6/handson_furniture-neoforge-1.21.1-1.4.0.jar"
+hash-format = "sha512"
+hash = "69f6da1a6be3da091f7386a2e31a4877bdbb36da5cd5cbec71374533e00d59a49740f4f9f7dbf122e8ca8f79881e5fbc8f89b5149c661b4b76f5dfbb54358f07"
+
+[update]
+[update.modrinth]
+mod-id = "UiRHWODK"
+version = "RFjrrvn6"

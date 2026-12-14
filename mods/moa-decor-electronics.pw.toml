@@ -1,0 +1,13 @@
+name = "MOA DECOR: ELECTRONICS"
+filename = "MOAdecor ELECTRONICS 1.21.1.A.jar"
+side = "both"
+
+[download]
+hash-format = "sha1"
+hash = "ce27147e02874ab05e86cc105f02c91400587a5c"
+mode = "metadata:curseforge"
+
+[update]
+[update.curseforge]
+file-id = 5891841
+project-id = 1012624

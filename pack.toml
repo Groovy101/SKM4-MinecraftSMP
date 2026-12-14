@@ -1,0 +1,13 @@
+name = "SKM4"
+author = "SKM4"
+version = "1.0.0"
+pack-format = "packwiz:1.1.0"
+
+[index]
+file = "index.toml"
+hash-format = "sha256"
+hash = "904c9b979904555c8b3f2899f2a209b52d47e58d6b3a8dfdc8caaa097ede0335"
+
+[versions]
+minecraft = "1.21.1"
+neoforge = "21.1.268"

@@ -1,0 +1,13 @@
+name = "Ghasts Update"
+filename = "ghasts_update-1.0.5-neoforge-1.21.1.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/9jyu7WOE/versions/21O7QC7X/ghasts_update-1.0.5-neoforge-1.21.1.jar"
+hash-format = "sha512"
+hash = "cbad67125d35cb24f91e367e1a8025a6ede65ec850c10d28ad7167735d757e784ea0b4e851b91fd86c15f26ac31dc4f7da47de1dc65103c414f08e58d3fbbe59"
+
+[update]
+[update.modrinth]
+mod-id = "9jyu7WOE"
+version = "21O7QC7X"

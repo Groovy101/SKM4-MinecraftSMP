@@ -1,0 +1,13 @@
+name = "Lord's PC Mod"
+filename = "pcs_1.7_21.jar"
+side = "both"
+
+[download]
+hash-format = "sha1"
+hash = "0d41fd2ded6c88647838b646d1bc75da53a44834"
+mode = "metadata:curseforge"
+
+[update]
+[update.curseforge]
+file-id = 6087102
+project-id = 568320

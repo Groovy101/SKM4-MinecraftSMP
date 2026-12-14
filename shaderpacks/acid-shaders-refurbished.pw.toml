@@ -1,0 +1,13 @@
+name = "Acid Shaders Refurbished"
+filename = "Acid-Shaders-Refurbished.zip"
+side = "client"
+
+[download]
+url = "https://cdn.modrinth.com/data/iTlEw3fM/versions/xB0lCg6s/Acid-Shaders-Refurbished.zip"
+hash-format = "sha512"
+hash = "50524eda25424fc248a5c5c1e911d136f690ab0ff672b0a1a7fc3c8402e7eae21b92a640cdabdb528db72d98c27083340edc9a8ae678b1f3a6b66d713f6c67c0"
+
+[update]
+[update.modrinth]
+mod-id = "iTlEw3fM"
+version = "xB0lCg6s"

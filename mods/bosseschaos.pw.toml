@@ -1,0 +1,13 @@
+name = "BossesChaos"
+filename = "bosseschaos-1.0.7-neoforge-1.21.1.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/K3EP83Ge/versions/kj5VPyco/bosseschaos-1.0.7-neoforge-1.21.1.jar"
+hash-format = "sha512"
+hash = "fdd6eeb8c4d5cc8b4b01916c6bd5636c5ee84bd8a83f1d521d2bcbc2f336cfbb6be431b474522858e15ebfcab711dfb6256c9ab614f5b98669397878674b9bb5"
+
+[update]
+[update.modrinth]
+mod-id = "K3EP83Ge"
+version = "kj5VPyco"

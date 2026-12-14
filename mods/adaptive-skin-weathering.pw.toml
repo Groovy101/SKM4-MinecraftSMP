@@ -1,0 +1,13 @@
+name = "[ASW] Adaptive Skin Weathering"
+filename = "skin-weathering-neoforge-1.2.7-1.21.1-neoforge.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/N9ck9GFB/versions/LwrfUsVa/skin-weathering-neoforge-1.2.7-1.21.1-neoforge.jar"
+hash-format = "sha512"
+hash = "64995ad7da1991f46d2e283cb513e967f66553cddefcdf19e1c28cf2c517f5d4972e6d7d4f969f02d25e016020e8785ce5104b2690f1a7470b60269037598adb"
+
+[update]
+[update.modrinth]
+mod-id = "N9ck9GFB"
+version = "LwrfUsVa"

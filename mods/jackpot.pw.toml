@@ -1,0 +1,13 @@
+name = "Jackpot"
+filename = "jackpot-1.0.8.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/2iZthmI0/versions/b2xbHnUi/jackpot-1.0.8.jar"
+hash-format = "sha512"
+hash = "8c70c8d991b0e763770d512d7965c182218e6cf5d62210362d17925aa246381879d2fa18d72b7771c2a498f4c51b3b35bc6ea3954e107a58a36319333bf30976"
+
+[update]
+[update.modrinth]
+mod-id = "2iZthmI0"
+version = "b2xbHnUi"

@@ -1,0 +1,13 @@
+name = "Nenu's Pop Plushies"
+filename = "nenus_pop_plushies-2.11.4-neoforge-1.21.1.jar"
+side = "both"
+
+[download]
+hash-format = "sha1"
+hash = "5b4deab5df684abf9cfb3721dfff1cb8c36f99fb"
+mode = "metadata:curseforge"
+
+[update]
+[update.curseforge]
+file-id = 10111663
+project-id = 1426170

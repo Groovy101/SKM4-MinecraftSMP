@@ -1,0 +1,13 @@
+name = "Pala's Item Clear"
+filename = "palas-item-clear-1.21.1-neoforge-0.1.4.jar"
+side = "server"
+
+[download]
+url = "https://cdn.modrinth.com/data/DoKkIPix/versions/Kpd84oRC/palas-item-clear-1.21.1-neoforge-0.1.4.jar"
+hash-format = "sha512"
+hash = "4c91ca5366a896496b29fe7054339696ca7f4d2632974cd00f67ea3d6cec10a4efbbb0ccf27ad113e53804bc7b582f56c3b58b36aa5ddf21aafa7f76be37e4a4"
+
+[update]
+[update.modrinth]
+mod-id = "DoKkIPix"
+version = "Kpd84oRC"

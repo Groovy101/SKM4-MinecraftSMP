@@ -1,0 +1,13 @@
+name = "Samurai Dynasty - Raijin and Fujin Update"
+filename = "samurai_dynasty-0.1.10-1.21.1.jar"
+side = "both"
+
+[download]
+hash-format = "sha1"
+hash = "d9b358c5e4182c9dc406414dd9bb778f1be94992"
+mode = "metadata:curseforge"
+
+[update]
+[update.curseforge]
+file-id = 10170995
+project-id = 848381

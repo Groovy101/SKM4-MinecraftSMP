@@ -1,0 +1,13 @@
+name = "Water Balloon"
+filename = "waterballoon-neoforge-1.21.1-1.0.1.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/2JEAyza5/versions/S2XbSN7H/waterballoon-neoforge-1.21.1-1.0.1.jar"
+hash-format = "sha512"
+hash = "9980fa74c27d642b0222d2dcf5c56b4a779b3747da625db858841e9c360de0404f621fa35d9475c0f629001718756424683ab8a8c45d24714cae6f8ee47805ae"
+
+[update]
+[update.modrinth]
+mod-id = "2JEAyza5"
+version = "S2XbSN7H"

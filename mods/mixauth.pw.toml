@@ -1,0 +1,13 @@
+name = "MixAuth"
+filename = "mixauth-1.21.1-1.4.0.jar"
+side = "server"
+
+[download]
+url = "https://cdn.modrinth.com/data/GzSiVPHb/versions/9Ojfh1HI/mixauth-1.21.1-1.4.0.jar"
+hash-format = "sha512"
+hash = "bc94be57db3ff95034f760b89979fb948740b07956713d057426fcf158ca7fee3ffcd29f1d2d77a6f93b03854f74285c2cb0a81f41c8f7361c174a04c2d17ee6"
+
+[update]
+[update.modrinth]
+mod-id = "GzSiVPHb"
+version = "9Ojfh1HI"

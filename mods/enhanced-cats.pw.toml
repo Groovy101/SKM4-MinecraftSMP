@@ -1,0 +1,13 @@
+name = "Enhanced Cats"
+filename = "EnhancedCats-NeoForge-1.21.1-1.0.2.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/e2R0wxyL/versions/dtVyOj5W/EnhancedCats-NeoForge-1.21.1-1.0.2.jar"
+hash-format = "sha512"
+hash = "acc82fea963d946632312570648bd7671e86023e4ef0d44f9a6cf5d11be76380af26e336bb18ff9038e36648e93490b178b866082e1e000f7ecd45e1bc5dd264"
+
+[update]
+[update.modrinth]
+mod-id = "e2R0wxyL"
+version = "dtVyOj5W"
