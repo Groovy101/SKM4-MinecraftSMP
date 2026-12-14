@@ -499,6 +499,11 @@ hash = "3917248ee66d098492b2cb91160a28d3ae3c4b52485611e788c76444461721c1"
 metafile = true
 
 [[files]]
+file = "mods/ftb-ranks-forge.pw.toml"
+hash = "f860732e050a8a317084ab8b23410a48c29d17f7e00fe8d7d31f11242fc6986d"
+metafile = true
+
+[[files]]
 file = "mods/ftb-teams-forge.pw.toml"
 hash = "d1665d3000a0857df2d4ea5d3b3a6c5e2b0a60b0c83f8c0f30f05b5305b1878f"
 metafile = true
@@ -691,11 +696,6 @@ metafile = true
 [[files]]
 file = "mods/lords-pc-mod.pw.toml"
 hash = "7c8e3dc4573ac043552f17b72aeb51c46a2ca1f2fe2124f6aea6f1112b874e1b"
-metafile = true
-
-[[files]]
-file = "mods/luckperms.pw.toml"
-hash = "91e6a0e562023e927ca1c56bdfd5df673609cac23528f768a83afe3674cdd0c0"
 metafile = true
 
 [[files]]
