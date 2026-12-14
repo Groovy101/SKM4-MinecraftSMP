@@ -63,6 +63,8 @@ jobs:
             if kill -0 $PID 2>/dev/null; then
               echo "hang=1" > hang.txt
               jstack -l $PID > threads.txt 2>&1 || true
+              kill -3 $PID; sleep 3
+              awk '/^Full thread dump/{f=1} f' console.out > dump.txt || true
               kill -9 $PID
             fi
           fi
@@ -90,8 +92,9 @@ jobs:
           if [ -f hang.txt ]; then
             echo "::warning title=Exit::JVM still alive 90s after stop; killed. Thread dump below."
             # Non-daemon threads keep the JVM alive; show each with its top frames.
-            awk '/^"/{show = ($0 !~ / daemon /); if(show){n=0; print "THREAD " $0}} show && /^\tat /{ if(n<6){print "  " $0; n++} }' threads.txt | cut -c1-200 | head -60 | while read -r l; do echo "::notice title=Thread::$l"; done
-            grep -A8 '^"Server thread"' threads.txt | cut -c1-200 | while read -r l; do echo "::notice title=Server thread::$l"; done
+            echo "::notice title=jstack::$(head -c 150 threads.txt | tr '\n' ' ')"
+            awk '/^"/{show = ($0 !~ / daemon /); if(show){n=0; print "THREAD " $0}} show && /^[[:space:]]+at /{ if(n<8){print "  " $0; n++} }' dump.txt | cut -c1-200 | head -60 | while read -r l; do echo "::notice title=Thread::$l"; done
+            grep -A14 '^"Server thread"' dump.txt | cut -c1-200 | while read -r l; do echo "::notice title=Server thread::$l"; done
           else
             echo "::notice title=Exit::JVM exited by itself after stop"
           fi
