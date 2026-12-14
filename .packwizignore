@@ -11,3 +11,4 @@ desktop.ini
 .DS_Store
 .gitignore
 .gitattributes
+download/

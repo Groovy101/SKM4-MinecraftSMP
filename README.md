@@ -2,7 +2,7 @@
 
 Modpack files for the SKM4 server: Minecraft 1.21.1 with NeoForge 21.1.268, distributed with [packwiz](https://packwiz.infra.link/).
 
-Players don't need anything from this page. Import the SKM4 instance zip into Prism Launcher (paid accounts) or Freesm Launcher (offline accounts) and press Play. The launcher syncs the mods from here on every start.
+Players only need the instance zip: **[SKM4.zip](https://groovy101.github.io/SKM4-MinecraftSMP/download/SKM4.zip)**. Import it into Prism Launcher (paid accounts) or Freesm Launcher (offline accounts) and press Play. The launcher syncs the mods from here on every start.
 
 - Pack URL: `https://groovy101.github.io/SKM4-MinecraftSMP/pack.toml`
 - One mod must be downloaded by hand, because its author blocks automatic downloads: **MOA DECOR: ELECTRONICS**. The launcher shows a link when it's needed.
