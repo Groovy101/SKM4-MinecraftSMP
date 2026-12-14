@@ -1,0 +1,20 @@
+# SKM4 Minecraft SMP
+
+Modpack files for the SKM4 server: Minecraft 1.21.1 with NeoForge 21.1.268, distributed with [packwiz](https://packwiz.infra.link/).
+
+Players don't need anything from this page. Import the SKM4 instance zip into Prism Launcher (paid accounts) or Freesm Launcher (offline accounts) and press Play. The launcher syncs the mods from here on every start.
+
+- Pack URL: `https://groovy101.github.io/SKM4-MinecraftSMP/pack.toml`
+- One mod must be downloaded by hand, because its author blocks automatic downloads: **MOA DECOR: ELECTRONICS**. The launcher shows a link when it's needed.
+
+`mods/GrandTeleport-NeoForge-1.21.1-1.0.1-skm4.jar` is a build of the MIT-licensed [Grand Teleport NeoForge port](https://github.com/f65q4fffs/GrandTeleport-NeoForge), with the bundled GTA V audio removed and two fixes so it loads on a dedicated server. Its license is in `licenses/GrandTeleport-LICENSE.txt`.
+
+## Updating (admins)
+
+```
+packwiz modrinth add <mod>      # or: packwiz remove <mod> / packwiz update --all
+packwiz refresh
+git commit -am "..." && git push
+```
+
+Then restart the server so it pulls the same list. Players update on their next launch.
