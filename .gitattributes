@@ -1,0 +1,2 @@
+# Keep bytes exactly as hashed in index.toml (no CRLF conversion)
+* -text
