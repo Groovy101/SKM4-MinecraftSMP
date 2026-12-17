@@ -1,0 +1,214 @@
+type = fancymenu_layout
+
+layout-meta {
+  identifier = disconnected_screen
+  render_custom_elements_behind_vanilla = true
+  last_edited_time = 1797300000000
+  is_enabled = true
+  widget_identifier_revision = 2
+  randommode = false
+  randomgroup = 1
+  randomonlyfirsttime = false
+  layout_index = 0
+  element_loading_requirement_container_identifier = skm4-req-131
+  [loading_requirement_container_meta:skm4-req-131] = [groups:][instances:skm4-r-132;]
+  [loading_requirement:skm4_notice][requirement_mode:if_not][req_id:skm4-r-132] = offline
+}
+
+customization {
+  action = backgroundoptions
+  keepaspectratio = false
+}
+
+menu_background {
+  instance_identifier = skm4-bg-108
+  background_type = image
+  image_path = [source:local]/config/fancymenu/assets/skm4/kick.apng
+  show_background = true
+  restart_animated_on_menu_load = true
+}
+
+element {
+  element_type = image
+  instance_identifier = skm4-note_full-111
+  source = [source:local]/config/fancymenu/assets/skm4/note_full.png
+  anchor_point = top-left
+  x = 0
+  y = 0
+  width = 200
+  height = 54
+  advanced_posx = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*52/480"}}
+  advanced_posy = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*54/270"}}
+  advanced_width = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*200/480"}}
+  advanced_height = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*54/270"}}
+  stay_on_screen = false
+  appearance_delay = every_time
+  appearance_delay_seconds = 2.2
+  element_loading_requirement_container_identifier = skm4-req-109
+  [loading_requirement_container_meta:skm4-req-109] = [groups:][instances:skm4-r-110;]
+  [loading_requirement:skm4_notice][requirement_mode:if][req_id:skm4-r-110] = full
+}
+
+element {
+  element_type = image
+  instance_identifier = skm4-note_timeout-114
+  source = [source:local]/config/fancymenu/assets/skm4/note_timeout.png
+  anchor_point = top-left
+  x = 0
+  y = 0
+  width = 200
+  height = 54
+  advanced_posx = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*52/480"}}
+  advanced_posy = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*54/270"}}
+  advanced_width = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*200/480"}}
+  advanced_height = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*54/270"}}
+  stay_on_screen = false
+  appearance_delay = every_time
+  appearance_delay_seconds = 2.2
+  element_loading_requirement_container_identifier = skm4-req-112
+  [loading_requirement_container_meta:skm4-req-112] = [groups:][instances:skm4-r-113;]
+  [loading_requirement:skm4_notice][requirement_mode:if][req_id:skm4-r-113] = timeout
+}
+
+element {
+  element_type = image
+  instance_identifier = skm4-note_lost-117
+  source = [source:local]/config/fancymenu/assets/skm4/note_lost.png
+  anchor_point = top-left
+  x = 0
+  y = 0
+  width = 200
+  height = 54
+  advanced_posx = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*52/480"}}
+  advanced_posy = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*54/270"}}
+  advanced_width = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*200/480"}}
+  advanced_height = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*54/270"}}
+  stay_on_screen = false
+  appearance_delay = every_time
+  appearance_delay_seconds = 2.2
+  element_loading_requirement_container_identifier = skm4-req-115
+  [loading_requirement_container_meta:skm4-req-115] = [groups:][instances:skm4-r-116;]
+  [loading_requirement:skm4_notice][requirement_mode:if][req_id:skm4-r-116] = lost
+}
+
+element {
+  element_type = image
+  instance_identifier = skm4-note_mods-120
+  source = [source:local]/config/fancymenu/assets/skm4/note_mods.png
+  anchor_point = top-left
+  x = 0
+  y = 0
+  width = 200
+  height = 54
+  advanced_posx = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*52/480"}}
+  advanced_posy = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*54/270"}}
+  advanced_width = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*200/480"}}
+  advanced_height = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*54/270"}}
+  stay_on_screen = false
+  appearance_delay = every_time
+  appearance_delay_seconds = 2.2
+  element_loading_requirement_container_identifier = skm4-req-118
+  [loading_requirement_container_meta:skm4-req-118] = [groups:][instances:skm4-r-119;]
+  [loading_requirement:skm4_notice][requirement_mode:if][req_id:skm4-r-119] = mods
+}
+
+element {
+  element_type = image
+  instance_identifier = skm4-note_other-123
+  source = [source:local]/config/fancymenu/assets/skm4/note_other.png
+  anchor_point = top-left
+  x = 0
+  y = 0
+  width = 200
+  height = 54
+  advanced_posx = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*52/480"}}
+  advanced_posy = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*54/270"}}
+  advanced_width = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*200/480"}}
+  advanced_height = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*54/270"}}
+  stay_on_screen = false
+  appearance_delay = every_time
+  appearance_delay_seconds = 2.2
+  element_loading_requirement_container_identifier = skm4-req-121
+  [loading_requirement_container_meta:skm4-req-121] = [groups:][instances:skm4-r-122;]
+  [loading_requirement:skm4_notice][requirement_mode:if][req_id:skm4-r-122] = other
+}
+
+vanilla_button {
+  element_type = vanilla_button
+  instance_identifier = screen_title
+  is_hidden = true
+}
+
+vanilla_button {
+  element_type = vanilla_button
+  instance_identifier = disconnect_reason
+  anchor_point = top-left
+  x = 0
+  y = 0
+  width = 200
+  height = 44
+  advanced_posx = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*52/480"}}
+  advanced_posy = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*114/270"}}
+  advanced_width = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*200/480"}}
+  advanced_height = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*44/270"}}
+  stay_on_screen = false
+  is_hidden = false
+  appearance_delay = every_time
+  appearance_delay_seconds = 2.2
+  label_base_color = #a9d5b9
+}
+
+vanilla_button {
+  element_type = vanilla_button
+  instance_identifier = back_to_menu_button
+  anchor_point = top-left
+  x = 0
+  y = 0
+  width = 118
+  height = 19
+  advanced_posx = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*133/480"}}
+  advanced_posy = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*162/270"}}
+  advanced_width = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*118/480"}}
+  advanced_height = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*19/270"}}
+  stay_on_screen = false
+  is_hidden = false
+  backgroundnormal = [source:local]/config/fancymenu/assets/skm4/face.png
+  backgroundhovered = [source:local]/config/fancymenu/assets/skm4/face_hover.png
+  background_texture_inactive = [source:local]/config/fancymenu/assets/skm4/face_off.png
+  nine_slice_custom_background = true
+  nine_slice_border_x = 4
+  nine_slice_border_y = 4
+  label_base_color = #4a1210
+  label_hover_color = #4a1210
+  label_shadow = false
+  appearance_delay = every_time
+  appearance_delay_seconds = 2.2
+}
+
+
+element {
+  element_type = custom_button
+  instance_identifier = skm4-leave-130
+  anchor_point = top-left
+  x = 0
+  y = 0
+  width = 78
+  height = 19
+  advanced_posx = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*50/480"}}
+  advanced_posy = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*162/270"}}
+  advanced_width = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*78/480"}}
+  advanced_height = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*19/270"}}
+  stay_on_screen = false
+  backgroundnormal = [source:local]/config/fancymenu/assets/skm4/btn_leave.png
+  backgroundhovered = [source:local]/config/fancymenu/assets/skm4/btn_leave_hover.png
+  nine_slice_custom_background = false
+  label =  
+  button_element_executable_block_identifier = skm4-block-126
+  [executable_block:skm4-block-126][type:generic] = [executables:skm4-action-127;]
+  [executable_action_instance:skm4-action-127][action_type:quitgame] = 
+  appearance_delay = every_time
+  appearance_delay_seconds = 2.2
+  element_loading_requirement_container_identifier = skm4-req-128
+  [loading_requirement_container_meta:skm4-req-128] = [groups:][instances:skm4-r-129;]
+  [loading_requirement:skm4_notice][requirement_mode:if][req_id:skm4-r-129] = mods
+}

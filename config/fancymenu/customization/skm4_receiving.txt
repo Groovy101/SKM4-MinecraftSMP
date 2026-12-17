@@ -1,0 +1,174 @@
+type = fancymenu_layout
+
+layout-meta {
+  identifier = receiving_level_screen
+  render_custom_elements_behind_vanilla = true
+  last_edited_time = 1797300000000
+  is_enabled = true
+  widget_identifier_revision = 2
+  randommode = false
+  randomgroup = 1
+  randomonlyfirsttime = false
+  layout_index = 0
+  element_loading_requirement_container_identifier = skm4-req-14
+  [loading_requirement_container_meta:skm4-req-14] = [groups:][instances:skm4-r-15;]
+  [loading_requirement:skm4_joining][requirement_mode:if][req_id:skm4-r-15] = 
+}
+
+customization {
+  action = backgroundoptions
+  keepaspectratio = false
+}
+
+menu_background {
+  instance_identifier = skm4-bg-66
+  background_type = image
+  image_path = [source:local]/config/fancymenu/assets/skm4/hall.apng
+  show_background = true
+}
+
+element {
+  element_type = image
+  instance_identifier = skm4-dark-67
+  source = [source:local]/config/fancymenu/assets/skm4/dark.png
+  anchor_point = top-left
+  x = 0
+  y = 0
+  width = 480
+  height = 56
+  advanced_posx = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*0/480"}}
+  advanced_posy = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*214/270"}}
+  advanced_width = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*480/480"}}
+  advanced_height = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*56/270"}}
+  stay_on_screen = false
+}
+
+element {
+  element_type = image
+  instance_identifier = skm4-wait_0-71
+  source = [source:local]/config/fancymenu/assets/skm4/wait_0.png
+  anchor_point = top-left
+  x = 0
+  y = 0
+  width = 72
+  height = 8
+  advanced_posx = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*129/480"}}
+  advanced_posy = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*219/270"}}
+  advanced_width = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*72/480"}}
+  advanced_height = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*8/270"}}
+  stay_on_screen = false
+  element_loading_requirement_container_identifier = skm4-req-68
+  [loading_requirement_container_meta:skm4-req-68] = [groups:][instances:skm4-r-69;skm4-r-70;]
+  [loading_requirement:skm4_joining_for][requirement_mode:if_not][req_id:skm4-r-69] = 10
+  [loading_requirement:fancymenu_loading_requirement_is_singpleplayer][requirement_mode:if_not][req_id:skm4-r-70] = 
+}
+
+element {
+  element_type = image
+  instance_identifier = skm4-wait_10a-75
+  source = [source:local]/config/fancymenu/assets/skm4/wait_10a.png
+  anchor_point = top-left
+  x = 0
+  y = 0
+  width = 78
+  height = 8
+  advanced_posx = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*129/480"}}
+  advanced_posy = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*219/270"}}
+  advanced_width = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*78/480"}}
+  advanced_height = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*8/270"}}
+  stay_on_screen = false
+  element_loading_requirement_container_identifier = skm4-req-72
+  [loading_requirement_container_meta:skm4-req-72] = [groups:][instances:skm4-r-73;skm4-r-74;]
+  [loading_requirement:skm4_joining_for][requirement_mode:if][req_id:skm4-r-73] = 10
+  [loading_requirement:skm4_joining_for][requirement_mode:if_not][req_id:skm4-r-74] = 30
+}
+
+element {
+  element_type = image
+  instance_identifier = skm4-wait_10b-79
+  source = [source:local]/config/fancymenu/assets/skm4/wait_10b.png
+  anchor_point = top-left
+  x = 0
+  y = 0
+  width = 168
+  height = 8
+  advanced_posx = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*129/480"}}
+  advanced_posy = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*229/270"}}
+  advanced_width = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*168/480"}}
+  advanced_height = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*8/270"}}
+  stay_on_screen = false
+  element_loading_requirement_container_identifier = skm4-req-76
+  [loading_requirement_container_meta:skm4-req-76] = [groups:][instances:skm4-r-77;skm4-r-78;]
+  [loading_requirement:skm4_joining_for][requirement_mode:if][req_id:skm4-r-77] = 10
+  [loading_requirement:skm4_joining_for][requirement_mode:if_not][req_id:skm4-r-78] = 30
+}
+
+element {
+  element_type = image
+  instance_identifier = skm4-wait_30a-82
+  source = [source:local]/config/fancymenu/assets/skm4/wait_30a.png
+  anchor_point = top-left
+  x = 0
+  y = 0
+  width = 84
+  height = 8
+  advanced_posx = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*129/480"}}
+  advanced_posy = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*219/270"}}
+  advanced_width = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*84/480"}}
+  advanced_height = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*8/270"}}
+  stay_on_screen = false
+  element_loading_requirement_container_identifier = skm4-req-80
+  [loading_requirement_container_meta:skm4-req-80] = [groups:][instances:skm4-r-81;]
+  [loading_requirement:skm4_joining_for][requirement_mode:if][req_id:skm4-r-81] = 30
+}
+
+element {
+  element_type = image
+  instance_identifier = skm4-wait_30b-85
+  source = [source:local]/config/fancymenu/assets/skm4/wait_30b.png
+  anchor_point = top-left
+  x = 0
+  y = 0
+  width = 216
+  height = 8
+  advanced_posx = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*129/480"}}
+  advanced_posy = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*229/270"}}
+  advanced_width = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*216/480"}}
+  advanced_height = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*8/270"}}
+  stay_on_screen = false
+  element_loading_requirement_container_identifier = skm4-req-83
+  [loading_requirement_container_meta:skm4-req-83] = [groups:][instances:skm4-r-84;]
+  [loading_requirement:skm4_joining_for][requirement_mode:if][req_id:skm4-r-84] = 30
+}
+
+element {
+  element_type = image
+  instance_identifier = skm4-run-86
+  anchor_point = top-left
+  x = 0
+  y = 0
+  width = 221
+  height = 14
+  advanced_posx = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*129/480"}}
+  advanced_posy = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*239/270"}}
+  advanced_width = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*221/480"}}
+  advanced_height = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*14/270"}}
+  stay_on_screen = false
+  source = [source:local]/config/fancymenu/assets/skm4/run.apng
+}
+
+vanilla_button {
+  element_type = vanilla_button
+  instance_identifier = downloading_terrain
+  anchor_point = top-left
+  x = 0
+  y = 0
+  width = 135
+  height = 9
+  advanced_posx = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*215/480"}}
+  advanced_posy = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*219/270"}}
+  advanced_width = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiwidth"}*135/480"}}
+  advanced_height = {"placeholder":"calc","values":{"decimal":"false","expression":"{"placeholder":"guiheight"}*9/270"}}
+  stay_on_screen = false
+  is_hidden = false
+}

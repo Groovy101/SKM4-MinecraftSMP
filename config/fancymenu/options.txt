@@ -1,0 +1,14 @@
+##[customization]
+
+B:modpack_mode = 'true';
+B:show_customization_overlay = 'false';
+
+
+##[tutorial]
+
+B:show_welcome_screen = 'false';
+
+
+##[loading]
+
+S:preload_resources = '[source:local]/config/fancymenu/assets/skm4/menu.apng%!source_end!%[source:local]/config/fancymenu/assets/skm4/bell.apng%!source_end!%[source:local]/config/fancymenu/assets/skm4/single.apng%!source_end!%[source:local]/config/fancymenu/assets/skm4/multi.apng%!source_end!%[source:local]/config/fancymenu/assets/skm4/mods.apng%!source_end!%[source:local]/config/fancymenu/assets/skm4/options.apng%!source_end!%[source:local]/config/fancymenu/assets/skm4/join.apng%!source_end!%[source:local]/config/fancymenu/assets/skm4/hall.apng%!source_end!%[source:local]/config/fancymenu/assets/skm4/kick.apng%!source_end!%[source:local]/config/fancymenu/assets/skm4/shut.apng%!source_end!%[source:local]/config/fancymenu/assets/skm4/open.apng%!source_end!%';

@@ -1,0 +1,13 @@
+name = "Drippy Early Loading Module"
+filename = "drippyloadingscreen-earlywindow_neoforge_3.2.1_MC_1.21.1.jar"
+side = "client"
+
+[download]
+url = "https://cdn.modrinth.com/data/k3TlcLvL/versions/uXuaYpg4/drippyloadingscreen-earlywindow_neoforge_3.2.1_MC_1.21.1.jar"
+hash-format = "sha512"
+hash = "a872c948086a2738b86e440b1e0a7ae1a3c27a71bd34b86151f9087f0ca68358a0bf5c1f207430eb0e2b65c43bf8b395c7f0ccff61c4ec1012f437cd52cc8f21"
+
+[update]
+[update.modrinth]
+mod-id = "k3TlcLvL"
+version = "uXuaYpg4"

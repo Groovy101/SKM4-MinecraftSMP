@@ -1,0 +1,113 @@
+[general]
+	#Record inventory changes as they happen (in 2.x: periodic saves).
+	tickSaveEnabled = true
+	#Deprecated since 3.0 and ignored: changes are recorded as they happen, see capture.settleSeconds.
+	# Default: 600
+	# Range: -1 ~ 9223372036854775807
+	preservationPeriod = 600
+	#Record the inventory when a player dies, before the items drop.
+	deadSaveEnabled = true
+	#Mark joins on the timeline.
+	joinSaveEnabled = true
+	#Mark quits on the timeline.
+	quitSaveEnabled = true
+	#Tell online admins in chat when a player dies with items, with buttons to preview, restore and teleport.
+	deathAlerts = true
+	#Days to keep one state per day. Older states are deleted, except deaths and admin actions (see retention).
+	# Default: 30
+	# Range: 1 ~ 3650
+	retentionDays = 30
+
+[enderchest]
+	#Back up ender chests and enable the /enderchest command.
+	enderChestEnabled = true
+	#Record ender chest changes as they happen. When off, the ender chest is only recorded on join.
+	enderChestTickSaveEnabled = true
+	#Deprecated since 3.0 and ignored: every entry holds the inventory and the ender chest.
+	enderChestDeadSaveEnabled = true
+	#Deprecated since 3.0 and ignored: every entry holds the inventory and the ender chest.
+	enderChestJoinSaveEnabled = true
+	#Deprecated since 3.0 and ignored: every entry holds the inventory and the ender chest.
+	enderChestQuitSaveEnabled = true
+	#Deprecated since 3.0 and ignored: ender chest changes are recorded as they happen.
+	enderChestOpenSaveEnabled = false
+
+[capture]
+	#Changes are recorded once the inventory has been still for this long, so moving items around makes one entry.
+	# Default: 2.5
+	# Range: 0.1 ~ 60.0
+	settleSeconds = 2.5
+	#Changes are recorded at the latest this long after the first one, even if the inventory keeps changing.
+	#This is also the most a server crash can lose.
+	# Default: 30.0
+	# Range: 1.0 ~ 600.0
+	maxDelaySeconds = 30.0
+	#Seconds between full comparisons of all slots, for changes no event reports (slots of Curios, Accessories and
+	#other mods, mods that edit inventories directly). Cheap: a few dozen stack comparisons per player.
+	# Default: 5.0
+	# Range: 0.5 ~ 300.0
+	scanSeconds = 5.0
+	#Record which items players put into and take out of chests and other containers.
+	containerSessions = true
+
+[storage]
+	#Where backups are stored. Empty: the 'inventorybackups' folder of the world. Otherwise a path relative to
+	#the server folder; worlds then share it, so use a different path per world.
+	directory = ""
+	#A full state is stored every this many entries, the entries in between only store changed slots.
+	# Default: 64
+	# Range: 1 ~ 10000
+	keyframeInterval = 64
+
+[retention]
+	#Every recorded change is kept for this many hours.
+	# Default: 24
+	# Range: 1 ~ 8760
+	keepAllHours = 24
+	#After that, one state per hour is kept for this many days; then one per day until general.retentionDays.
+	# Default: 7
+	# Range: 1 ~ 3650
+	hourlyDays = 7
+	#Deaths and admin actions (restores, edits, snapshots) are kept for this many days.
+	# Default: 90
+	# Range: 1 ~ 3650
+	importantDays = 90
+	#Disk budget per player in megabytes; the oldest days are deleted first. 0 = no limit.
+	# Default: 64
+	# Range: 0 ~ 1000000
+	playerBudgetMb = 64
+	#Disk budget for all players in megabytes; the oldest days are deleted first. 0 = no limit.
+	# Default: 4096
+	# Range: 0 ~ 10000000
+	totalBudgetMb = 4096
+	#Minutes between retention passes. A pass also runs when the server starts.
+	# Default: 60
+	# Range: 5 ~ 1440
+	cleanupIntervalMinutes = 60
+
+[migration]
+	#What happens to the 2.x JSON backups in InventoryLog/ after they were imported once:
+	#KEEP leaves them, ARCHIVE renames the folder to InventoryLog-2.x, DELETE removes them.
+	#Allowed Values: KEEP, ARCHIVE, DELETE
+	legacyBackups = "ARCHIVE"
+
+[permissions]
+	#Operator level needed for every feature when no permission mod decides (inventorybackups.* nodes).
+	# Default: 2
+	# Range: 0 ~ 4
+	permissionLevel = 2
+
+[search]
+	#An item that leaves one player and shows up at another within this many seconds is shown as a probable
+	#transfer when no toss, pickup or container explains it.
+	# Default: 15
+	# Range: 1 ~ 600
+	probableLinkSeconds = 15
+	#Players must have been at most this many blocks apart for a probable transfer.
+	# Default: 24
+	# Range: 1 ~ 1024
+	probableLinkDistance = 24
+	#Most players, transfers and timeline entries returned by one search or request.
+	# Default: 500
+	# Range: 10 ~ 10000
+	maxResults = 500

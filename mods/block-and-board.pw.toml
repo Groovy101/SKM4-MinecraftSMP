@@ -1,0 +1,13 @@
+name = "Block & Board"
+filename = "blockandboard-neoforge-1.21.1-0.6.1.jar"
+side = "both"
+
+[download]
+hash-format = "sha1"
+hash = "de69a0369c32a0baac59318511c575d9ae9fe40e"
+mode = "metadata:curseforge"
+
+[update]
+[update.curseforge]
+file-id = 9982569
+project-id = 1723034
