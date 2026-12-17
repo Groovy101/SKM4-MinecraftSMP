@@ -6,7 +6,6 @@ key_iris.keybind.toggleShaders:key.keyboard.f10
 key_iris.keybind.shaderPackSelection:key.keyboard.unknown
 key_key.block_factorys_bosses.dodge_roll:key.keyboard.r
 key_key.handyphone.expand:key.keyboard.p
-key_key.travelersbackpack.cycle_tool:key.keyboard.b:ALT
 key_key.lightmanscurrency.open_wallet:key.keyboard.semicolon
 key_key.dragon_fireAttack:key.keyboard.z
 key_key.dragon_strike:key.keyboard.c
@@ -29,21 +28,10 @@ key_gui.xaero_waypoints_key:key.keyboard.i
 key_gui.xaero_enlarge_map:key.keyboard.u
 key_treechop.key.open_settings_overlay:key.keyboard.unknown
 key_key.food.animation:key.keyboard.unknown
-key_key.ars_nouveau.open_book:key.keyboard.minus
-key_key.ars_nouveau.selection_hud:key.keyboard.c
-key_key.ars_nouveau.head_curio_hotkey:key.keyboard.up
-key_key.aether.open_accessories.desc:key.keyboard.unknown
-key_key.aether.invisibility_toggle.desc:key.keyboard.5:ALT
-key_key.immersive_aircraft.dismount:key.keyboard.c
-key_key.immersive_aircraft.boost:key.keyboard.z
-key_key.immersive_aircraft.mouse_control:key.keyboard.x
 key_gui.xaero_open_settings:key.keyboard.unknown
 key_fpsreducer.key.openGui:key.keyboard.unknown
 key_fpsreducer.key.forceIdle:key.keyboard.unknown
 key_key.pfm.toiletUse:key.keyboard.enter
-key_key.twilightforest.zoom:key.keyboard.1:ALT
-key_key.twilightforest.swap_hotbar:key.keyboard.3:ALT
-key_key.twilightforest.item_display_map_cycle:key.keyboard.6:ALT
 key_key.itemglintrelight.open_config:key.keyboard.unknown
 key_key.zoomin:key.keyboard.unknown
 key_key.centerzoom:key.keyboard.unknown
@@ -61,7 +49,6 @@ key_key.ftbchunks.claim_manager:key.keyboard.apostrophe
 key_key.ftbchunks.minimap.zoomIn:key.keyboard.unknown
 key_key.ftbchunks.minimap.zoomOut:key.keyboard.unknown
 key_key.ftbquests.quests:key.keyboard.o
-key_key.backpacked.open_backpack:key.keyboard.n
 key_key.backpacked.open_management:key.keyboard.comma
 key_key.effortlessbuilding.open_radial_menu:key.keyboard.grave.accent
 key_key.effortlessbuilding.open_modifiers_screen:key.keyboard.insert

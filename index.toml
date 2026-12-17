@@ -28,7 +28,7 @@ hash = "40468667e4d32b8de4c8ae14809c9a02e8ac5734af9cd4b39c6ed219e08a3305"
 
 [[files]]
 file = "config/defaultoptions/keybindings.txt"
-hash = "a98091078d1c4e9f830315f375a3ad96960db36961931414df4465c4e5ae3e7d"
+hash = "b1e2998e62c0484c25653c9be83d503940549e2af64ee945dc2ac811d35d367a"
 
 [[files]]
 file = "config/drippyloadingscreen/options.txt"
@@ -385,11 +385,6 @@ hash = "487344fb90cd5c294e8b6e8922ce7cfd436d78b1b8880b5029046aa419d5d277"
 metafile = true
 
 [[files]]
-file = "mods/aether.pw.toml"
-hash = "cc3f6e6e8f1838d16e47cce9241e32176279673efb1438ff4451ccffa9579b14"
-metafile = true
-
-[[files]]
 file = "mods/afkstation.pw.toml"
 hash = "6156bd64982e8d1c5e4a146da807462b05fff7c2e80854d95a04a9577604b721"
 metafile = true
@@ -437,11 +432,6 @@ metafile = true
 [[files]]
 file = "mods/architectury-api.pw.toml"
 hash = "21347d7f9c96cebacb7238dbef2670e2906a11572606016c8184e9485947dacc"
-metafile = true
-
-[[files]]
-file = "mods/ars-nouveau.pw.toml"
-hash = "ae1b6453c7398ee704bb11888de157b612fb1d3e79eb1f18c9b6d79b7e48e0a9"
 metafile = true
 
 [[files]]
@@ -985,11 +975,6 @@ hash = "4601b9be31b6e131dca8a148c974d015444bcac7c82fcb66fbd8751a67933a5d"
 metafile = true
 
 [[files]]
-file = "mods/immersive-aircraft.pw.toml"
-hash = "60bc5f39269cc9b2f93611526c62a0ce8600dd211c5b683f485e6e921e352686"
-metafile = true
-
-[[files]]
 file = "mods/immersive-paintings.pw.toml"
 hash = "1724d65ad67f1201ecb5814c495eb4d4d69e4dd446d6ce18d9249379ee5e8581"
 metafile = true
@@ -1380,11 +1365,6 @@ hash = "c0b066684294c33972d562e0cb08ea17b2d31bcf86cd1d6c63b8e968f0eac7a2"
 metafile = true
 
 [[files]]
-file = "mods/ribbits.pw.toml"
-hash = "6a598c073aabc968d8ee736141d238c517e13662f3de0feb81796cb9c0d6f4f0"
-metafile = true
-
-[[files]]
 file = "mods/samurai-dynasty.pw.toml"
 hash = "3c344fc28dbec944257278532785bdfeb2f688ec18eef909784bcb2c287b0d40"
 metafile = true
@@ -1421,7 +1401,7 @@ metafile = true
 
 [[files]]
 file = "mods/skm4core-1.21.1-1.0.0.jar"
-hash = "e184825a4cc399ff48cdd1040032f7c281f41da50a832d82c9a5dd2e0f08e15b"
+hash = "22a45648bb42c104048ed6bfba70e80f662b8f32b4e6d689f52110159d3086db"
 
 [[files]]
 file = "mods/slice-and-dice.pw.toml"
@@ -1479,18 +1459,8 @@ hash = "15962183bec2468058c70e87aa32e902a08489b0f86741088cdc9aa958ba4931"
 metafile = true
 
 [[files]]
-file = "mods/the-twilight-forest.pw.toml"
-hash = "9088f93a00bc3242f0239a7115bdcbc4480e19c6120f5396fb3af27d77abda3e"
-metafile = true
-
-[[files]]
 file = "mods/towns-and-towers.pw.toml"
 hash = "a9afe82b3d1b4975dd9f8b3272898450aeb29365678b3779059977301f88c101"
-metafile = true
-
-[[files]]
-file = "mods/travelersbackpack.pw.toml"
-hash = "d1c08f9a86df0ee0b34639a7be62620834df6a13e216ef6f49b64e7ea5433d9c"
 metafile = true
 
 [[files]]
