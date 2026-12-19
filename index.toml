@@ -1401,7 +1401,7 @@ metafile = true
 
 [[files]]
 file = "mods/skm4core-1.21.1-1.0.0.jar"
-hash = "ea26e08a0d92412ad2dfb32876642e17557fc4b824067e8854a9969076a93362"
+hash = "98073940ed56cfec0be17746611e02e71731e2806d0b61431d61c34bec120ddc"
 
 [[files]]
 file = "mods/slice-and-dice.pw.toml"
