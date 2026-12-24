@@ -73,6 +73,7 @@ public final class Life extends Scene {
     @Override protected void enter() {
         pupils = new Part.Pupils(set.cast);
         for (Part p : parts) p.enter();
+        horizon = horizon.now(set.stage);
     }
 
     @Override protected void pose(float t) {

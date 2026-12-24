@@ -90,7 +90,10 @@ public final class You extends Scene {
         return new Vec3(Mth.lerp(over, low.x, end.pos().x), Mth.lerp(up, low.y, end.pos().y), Mth.lerp(over, low.z, end.pos().z));
     }
 
-    @Override protected void enter() { me = set.cast.self(); }
+    @Override protected void enter() {
+        me = set.cast.self();
+        horizon = horizon.now(set.stage);
+    }
 
     @Override protected void pose(float t) {
         // Wakes up in the new world: a look over the shoulder, one to the other side, a deep breath, then up after the camera.

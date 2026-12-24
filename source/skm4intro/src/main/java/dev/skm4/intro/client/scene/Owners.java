@@ -102,6 +102,7 @@ public final class Owners extends Scene {
     @Override protected void enter() {
         for (int i = 0; i < GROUP.length; i++) cast[i] = set.cast.actor(GROUP[i].skin, GROUP[i].slim);
         ridge.warm();
+        horizon = horizon.now(set.stage);
     }
 
     @Override protected void leave() { ridge.close(); }

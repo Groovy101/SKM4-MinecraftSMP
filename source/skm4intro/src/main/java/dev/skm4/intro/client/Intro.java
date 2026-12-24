@@ -130,7 +130,9 @@ public final class Intro {
     public static long daytime(long real) { return sun < 0 ? real : (long) sun; }
 
     /** True while the entrance of SKM4 Flow (or the core's) has to wait: during the film, and in the moment before it starts. */
-    public static boolean holdsEntrance() { return playing() || waiting && ready(); }
+    public static boolean holdsEntrance() { 
+        return playing() || waiting && (ready() || !Entrance.running() && Minecraft.getInstance().screen instanceof net.minecraft.client.gui.screens.PauseScreen);
+    }
 
     /** The server's word on whether this player is new. In a world of your own the memory of this computer counts instead. */
     public static void offered(boolean isNew, boolean byCommand) {
@@ -165,7 +167,10 @@ public final class Intro {
     private static void tick() {
         Minecraft mc = Minecraft.getInstance();
         if (!playing()) {
-            if (waiting && ready()) { waiting = false; start(); }
+            if (waiting && ready()) {
+                // Nobody looks at a window in the background. The game's own pause screen may come up there, and the film starts when they are back.
+                if (asked || mc.isWindowActive()) { waiting = false; start(); }
+            }
             else if (waiting && inGame(mc) && ++late > 100) {
                 // On a horse, gliding, a spectator: not now. Suddenly in the middle of play would be worse than at the next login.
                 waiting = false;

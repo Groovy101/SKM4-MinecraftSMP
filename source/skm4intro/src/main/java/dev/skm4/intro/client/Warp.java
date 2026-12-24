@@ -86,8 +86,11 @@ public final class Warp {
         LivingEntity who = e.getEntity();
         Warp w = known(who);
         if (w == null || w.away) return;
-        PoseStack p = e.getPoseStack();
-        if (e.getRenderer().getModel() instanceof PlayerModel<?> m) {
+        // A stack of its own: this happens inside the game's drawing of people, and an error half way must not leave anything behind there.
+        PoseStack p = new PoseStack();
+        p.mulPose(e.getPoseStack().last().pose());
+        e.getPoseStack().popPose();
+        if (e.getRenderer().getModel() instanceof PlayerModel<?> m) try {
             hand(w.right, HumanoidArm.RIGHT, m, who, p, e.getMultiBufferSource(), e.getPackedLight());
             hand(w.left, HumanoidArm.LEFT, m, who, p, e.getMultiBufferSource(), e.getPackedLight());
             if (who instanceof Actor) {
@@ -101,8 +104,9 @@ public final class Warp {
                 w.back.draw(p, e.getMultiBufferSource(), e.getPackedLight());
                 p.popPose();
             }
+        } catch (RuntimeException | LinkageError x) {
+            Intro.broken("Something in a hand or on a back", x);
         }
-        p.popPose();
     }
 
     public Vec3 hand(boolean right) { return right ? rightHand : leftHand; }

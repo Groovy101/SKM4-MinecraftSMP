@@ -130,6 +130,12 @@ final class Air extends RenderStateShard {
         private final double land;
         private final Vec3 middle;
 
+        /** By now more land may have loaded than at the start of the film. Then the haze belongs further out. */
+        Horizon now(Stage stage) {
+            Stage more = stage.wider();
+            return more == stage ? this : new Horizon(more);
+        }
+
         Horizon(Stage stage) {
             middle = stage.heart;
             int chunks = Minecraft.getInstance().options.getEffectiveRenderDistance();
