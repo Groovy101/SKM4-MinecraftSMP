@@ -19,7 +19,7 @@ public final class Campus {
         Isle.land(land, 0, 0, 10, 42, 31, 17, 1);
         Isle.land(landA, ARENA_X, ARENA_Y, ARENA_Z, 20, 20, 12, 2);
         Isle.land(landT, TOWN_X, TOWN_Y, TOWN_Z, 23, 17, 12, 4);
-        Build.Plan w = School.walls().sun(new Vec3(0.6, 0.24, 0.68)), r = School.roof().sun(sun), y = School.yard(land).sun(sun), a = Arena.plan(ARENA_X, ARENA_Y, ARENA_Z).sun(sun), t = Town.plan(TOWN_X, TOWN_Y, TOWN_Z, landT).sun(sun);
+        Build.Plan w = School.walls().sun(new Vec3(0.6, 0.24, 0.68)).lift(0.2F), r = School.roof().sun(sun), y = School.yard(land).sun(sun), a = Arena.plan(ARENA_X, ARENA_Y, ARENA_Z).sun(sun).lift(0.15F), t = Town.plan(TOWN_X, TOWN_Y, TOWN_Z, landT).sun(sun);
         for (Build.Plan p : new Build.Plan[] {land, landA, landT}) p.order(q -> -q.getY() + Ease.noise(q.getX() >> 2, q.getZ() >> 2) * 14);
         // From the left end to the right one, every storey a little after the one below it.
         w.order(q -> q.getX() + q.getY() * 1.3 + Ease.noise(q.getX() * 5 + q.getY(), q.getZ()) * 7);
@@ -126,14 +126,15 @@ public final class Campus {
 
     public void draw(WorldDraw w, Vec3 at, float t, float gone) {
         Heaven.draw(w, clouds, at, t);
+        Heaven.mist(w, at);
         isle.draw(w, at, 0, 1, Ease.span(t, 1.6F, 6.2F), Ease.span(gone, 0.32F, 0.92F), LAND);
         walls.draw(w, at, 0, 1, Ease.span(t, 4.2F, 10.2F), Ease.span(gone, 0.06F, 0.85F), WHIRL);
         roof.draw(w, at, 0, 1, Ease.span(t, 5.8F, 10.8F), Ease.span(gone, 0, 0.6F), TILES);
         yard.draw(w, at, 0, 1, Ease.span(t, 5.6F, 9.6F), Ease.span(gone, 0.1F, 0.8F), GROW);
         isleArena.draw(w, at, 0, 1, Ease.span(t, 7.5F, 10.6F), Ease.span(gone, 0.32F, 0.92F), LAND);
-        arena.draw(w, at, 0, 1, Ease.span(t, 9.9F, 14.0F), Ease.span(gone, 0.02F, 0.75F), WHEEL);
-        isleTown.draw(w, at, 0, 1, Ease.span(t, 9.5F, 12.9F), Ease.span(gone, 0.32F, 0.92F), LAND);
-        town.draw(w, at, 0, 1, Ease.span(t, 12.6F, 15.6F), Ease.span(gone, 0.05F, 0.8F), JUMP);
+        arena.draw(w, at, 0, 1, Ease.span(t, 9.8F, 13.9F), Ease.span(gone, 0.02F, 0.75F), WHEEL);
+        isleTown.draw(w, at, 0, 1, Ease.span(t, 9.2F, 12.5F), Ease.span(gone, 0.32F, 0.92F), LAND);
+        town.draw(w, at, 0, 1, Ease.span(t, 12.2F, 14.7F), Ease.span(gone, 0.05F, 0.8F), JUMP);
         if (w.solid()) flags(w, at, t, gone);
     }
 

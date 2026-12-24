@@ -123,7 +123,7 @@ public final class Build {
         private final Map<BlockPos, BlockState> blocks = new LinkedHashMap<>();
         private ToDoubleFunction<BlockPos> order;
         private Vec3 sun;
-        private boolean soft;
+        private float lift;
         private Collection<Plan> others = List.of();
 
         public Plan set(int x, int y, int z, BlockState s) {
@@ -146,8 +146,8 @@ public final class Build {
         /** Lit from this direction (as seen by the building, before it is turned), with shadows. Without this: like the game's own land. */
         public Plan sun(Vec3 to) { sun = to.normalize(); return this; }
 
-        /** For clouds: bright by itself and with pale shadows. */
-        public Plan soft() { soft = true; return this; }
+        /** 0 to 1: how much brighter and paler than real its shadows are. At 0.5 and above it shines by itself, like clouds. */
+        public Plan lift(float k) { lift = k; return this; }
 
         /** Others at the same origin that throw their shadows on this one. */
         public Plan beside(Plan... others) { this.others = List.of(others); return this; }
@@ -173,12 +173,12 @@ public final class Build {
         final int x0, y0, z0, w, h, d;
         final byte[] what, sky, lamp, lit;
         final Vec3 sun;
-        final boolean soft;
+        final float lift;
         static final int FULL = 1, DARK = 2, SHADOW = 4;
 
         Room(Plan plan) {
             sun = plan.sun;
-            soft = plan.soft;
+            lift = plan.lift;
             List<Plan> all = new ArrayList<>(plan.others);
             all.add(plan);
             int[] lo = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE}, hi = {-Integer.MAX_VALUE, -Integer.MAX_VALUE, -Integer.MAX_VALUE};
@@ -313,10 +313,10 @@ public final class Build {
                 float ao = 1 - 0.2F * shut;
                 boolean own = shape.glow > 7;
                 color[to + i] = own ? 0xFF000000 | s.tint() : Shape.color(plant ? 0 : s.nx(), plant ? 1 : s.ny(), plant ? 0 : s.nz(), sun, bright / n, ao, s.tint());
-                if (soft) color[to + i] = Shape.mix(color[to + i], 0xFFFFEFF0, 0.5F);
+                if (lift > 0) color[to + i] = Shape.mix(color[to + i], Shape.shine(s.tint()), lift);
                 // In the sun of the film it is brighter than the time of day would allow.
-                if (sun != null) glow = Math.max(glow, 5 * n + 9 * bright);
-                light[to + i] = own || soft ? LightTexture.FULL_BRIGHT : Math.round(glow / n * 16) | Math.round((7.5F + day / n / 2) * 16) << 16;
+                if (sun != null) glow = Math.max(glow, Math.min(14, 5 + 22 * lift) * (n - bright) + 14 * bright);
+                light[to + i] = own || lift >= 0.5F ? LightTexture.FULL_BRIGHT : Math.round(glow / n * 16) | Math.round((7.5F + day / n / 2) * 16) << 16;
             }
         }
     }
@@ -330,11 +330,14 @@ public final class Build {
         int stay = gone <= 0 ? size : size - Mth.clamp((int) (gone / gap) + 1, 0, size), left = gone <= 0 ? size : size - Mth.clamp((int) ((gone - share) / gap) + 1, 0, size);
         int stands = Math.min(landed, stay), whole = stands == size ? slices.length : stands / SLICE;
         float fogFrom = RenderSystem.getShaderFogStart(), fogTo = RenderSystem.getShaderFogEnd();
+        float[] fog = RenderSystem.getShaderFogColor().clone();
         try {
             if (!Float.isNaN(hazeFrom)) {
                 float most = Minecraft.getInstance().gameRenderer.getDepthFar() * 0.95F, k = Math.min(1, most / hazeTo);
                 RenderSystem.setShaderFogStart(hazeFrom * k);
                 RenderSystem.setShaderFogEnd(hazeTo * k);
+                float[] warm = Heaven.warm(fog, 0.6F);
+                RenderSystem.setShaderFogColor(warm[0], warm[1], warm[2]);
             }
             if (whole > 0) standing(w, origin, yaw, scale, whole);
             if (whole * SLICE >= Math.max(stands, Math.min(off, left))) return;
@@ -355,6 +358,7 @@ public final class Build {
         } finally {
             RenderSystem.setShaderFogStart(fogFrom);
             RenderSystem.setShaderFogEnd(fogTo);
+            RenderSystem.setShaderFogColor(fog[0], fog[1], fog[2], fog[3]);
         }
     }
 

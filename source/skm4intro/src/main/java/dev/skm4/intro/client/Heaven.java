@@ -43,7 +43,7 @@ public final class Heaven {
     public static synchronized Build clouds(Stage stage) {
         // The same ones for the whole film.
         if (over == stage && sea != null) return sea;
-        var p = new Build.Plan().sun(new Vec3(0.85, 0.42, 0.3)).soft();
+        var p = new Build.Plan().sun(new Vec3(0.85, 0.42, 0.3)).lift(0.6F);
         int far = 80, seed = 3;
         // So high up the land can't be seen, so there are hardly any holes.
         boolean shut = height(stage) > 200;
@@ -63,12 +63,12 @@ public final class Heaven {
     /** The clouds lie this far below the island and move on slowly. */
     public static void draw(WorldDraw w, Build clouds, Vec3 middle, float t) { clouds.draw(w, middle.add(t * 0.7 - 4, -52, t * 0.25 - 4), 0, PUFF, 1, 0, (p, i, n, k) -> Vec3.ZERO); }
 
-    /** Haze below the horizon, behind everything else. Without it the game shows a black floor there when the player's body is standing low. */
-    public static void depths(WorldDraw w) {
+    /** Haze below the horizon and the colours of the morning above it, behind everything else. Without it the game shows a black floor there when the player's
+     *  body is standing low. above: 0 leaves the sky as it is. */
+    public static void depths(WorldDraw w, float above) {
         if (!w.solid()) return;
         float far = Minecraft.getInstance().gameRenderer.getDepthFar() * 0.9F;
-        float[] fog = RenderSystem.getShaderFogColor(), rise = {0.045F, 0, -0.12F, -0.6F, -1}, alpha = {0, 1, 1, 1, 1};
-        int rgb = (int) (fog[0] * 255) << 16 | (int) (fog[1] * 255) << 8 | (int) (fog[2] * 255);
+        float[] rise = {0.52F, 0.2F, 0.05F, -0.05F, -0.4F, -1}, alpha = {0, 0.42F, 1, 1, 1, 1}, fog = RenderSystem.getShaderFogColor();
         var pose = w.pose().last().pose();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         RenderSystem.enableBlend();
@@ -78,10 +78,12 @@ public final class Heaven {
         RenderSystem.disableCull();
         try {
             var b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-            for (int i = 0; i < 32; i++) for (int j = 0; j < 4; j++) for (int c = 0; c < 4; c++) {
+            for (int i = 0; i < 32; i++) for (int j = 0; j < 5; j++) for (int c = 0; c < 4; c++) {
                 int row = c == 0 || c == 3 ? j : j + 1;
                 float a = (i + (c >= 2 ? 1 : 0)) * Mth.TWO_PI / 32, flat = Mth.sqrt(1 - rise[row] * rise[row]) * far;
-                b.addVertex(pose, Mth.cos(a) * flat, rise[row] * far, Mth.sin(a) * flat).setColor(Titles.argb(alpha[row], rgb));
+                b.addVertex(pose, Mth.cos(a) * flat, rise[row] * far, Mth.sin(a) * flat)
+                        // Rosier towards the sun, and only as far up as there is a sunrise.
+                        .setColor(argb(row < 2 ? alpha[row] * above : row == 2 ? Math.max(above, 0.6F) : 1, warm(fog, above * (0.6F + (row < 4 ? 0.3F * Mth.cos(a) : 0)))));
             }
             BufferUploader.drawWithShader(b.buildOrThrow());
         } finally {
@@ -90,6 +92,41 @@ public final class Heaven {
             RenderSystem.disableBlend();
         }
     }
+
+    /** Thin mist between the clouds: the land far below only shimmers through, and where it ends one doesn't see it end. */
+    public static void mist(WorldDraw w, Vec3 middle) {
+        if (w.solid()) return;
+        float[] c = warm(RenderSystem.getShaderFogColor(), 0.6F);
+        var pose = w.pose().last().pose();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
+        try {
+            var b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            float x = (float) (middle.x - w.cam().x), z = (float) (middle.z - w.cam().z), far = 420;
+            for (int i = 0; i < 4; i++) {
+                float y = (float) (middle.y - 62 + i * 5 - w.cam().y);
+                int color = argb(0.3F, c);
+                b.addVertex(pose, x - far, y, z - far).setColor(color);
+                b.addVertex(pose, x - far, y, z + far).setColor(color);
+                b.addVertex(pose, x + far, y, z + far).setColor(color);
+                b.addVertex(pose, x + far, y, z - far).setColor(color);
+            }
+            BufferUploader.drawWithShader(b.buildOrThrow());
+        } finally {
+            RenderSystem.enableCull();
+            RenderSystem.depthMask(true);
+            RenderSystem.disableBlend();
+        }
+    }
+
+    private static int argb(float alpha, float[] c) { return Titles.argb(alpha, (int) (c[0] * 255) << 16 | (int) (c[1] * 255) << 8 | (int) (c[2] * 255)); }
+
+    /** The haze of the morning: the game's own colour with rose and gold in it. */
+    static float[] warm(float[] fog, float k) { return new float[] {Mth.lerp(k, fog[0], 0.98F), Mth.lerp(k, fog[1], 0.76F), Mth.lerp(k, fog[2], 0.66F)}; }
 
     private static float puff(float x, float z, int seed) {
         int a = Mth.floor(x), b = Mth.floor(z);

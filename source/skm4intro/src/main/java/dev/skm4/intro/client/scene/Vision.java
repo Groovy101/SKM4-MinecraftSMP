@@ -33,7 +33,7 @@ import net.minecraft.world.phys.Vec3;
  * Bars: 0 the land, 2 the school rises, 4 through its corridor towards the sun, 6 everything, 7 it goes.
  */
 public final class Vision extends Scene {
-    private static final float RISE = 2 * Film.BAR, FLY = 4 * Film.BAR, WIDE = 6 * Film.BAR, GO = 15.4F;
+    private static final float RISE = 2 * Film.BAR, FLY = 4 * Film.BAR, WIDE = 6 * Film.BAR, GO = 15.5F;
     /** Where the light on the flying blocks comes from: not from the sun in the picture, or all of them would show their dark side. */
     private static final Vec3 SHINE = new Vec3(-0.35, 0.7, 0.5).normalize();
     private static final BlockState[] TOYS = {Blocks.BIRCH_PLANKS.defaultBlockState(), Blocks.SMOOTH_SANDSTONE.defaultBlockState(), Blocks.WAXED_CUT_COPPER.defaultBlockState(), Blocks.MANGROVE_PLANKS.defaultBlockState(),
@@ -103,7 +103,7 @@ public final class Vision extends Scene {
             return View.at(eye, to, Mth.lerp(out, 0, 2.5F) * (1 - out) * 3, 68).breathe(t, 0.5F);
         }
         float k = Ease.glide((t - WIDE) / (length - WIDE));
-        return View.at(wide.at(k), at(Mth.lerp(k, -9, -4), Mth.lerp(k, -1, 1), 12), 52).breathe(t, 0.6F);
+        return View.at(wide.at(k), at(Mth.lerp(k, -9, -4), Mth.lerp(k, -1, 1), 12), 49).breathe(t, 0.6F);
     }
 
     @Override protected float sun(float t) { return t < RISE ? Mth.lerp(Ease.out(t / 2.6F), 23150, 24050) : 24050 + (t - RISE) * 14; }
@@ -116,7 +116,7 @@ public final class Vision extends Scene {
     @Override protected void draw(WorldDraw w, float t) {
         Vec3 sun = Heaven.sun(sun(t));
         float gone = Ease.span(t, GO, length + 0.4F);
-        Heaven.depths(w);
+        Heaven.depths(w, t < RISE ? 0 : 1);
         if (t < RISE) {
             if (w.solid()) campus.warm();
             Swarm s = new Swarm(w, SHINE);

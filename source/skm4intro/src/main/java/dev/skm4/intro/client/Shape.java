@@ -103,6 +103,9 @@ final class Shape {
         return 0xFF000000 | (int) (Ease.clamp(r) * (tint >> 16 & 255)) << 16 | (int) (Ease.clamp(g) * (tint >> 8 & 255)) << 8 | (int) (Ease.clamp(b) * (tint & 255));
     }
 
+    /** The palest a colour can get: with a little rose in it. */
+    static int shine(int tint) { return 0xFF000000 | tint & 0xFF0000 | (tint >> 8 & 255) * 239 / 255 << 8 | (tint & 255) * 236 / 255; }
+
     static int mix(int a, int b, float k) {
         int q = (int) (k * 256), p = 256 - q;
         return 0xFF000000 | ((a >> 16 & 255) * p + (b >> 16 & 255) * q >> 8) << 16 | ((a >> 8 & 255) * p + (b >> 8 & 255) * q >> 8) << 8 | (a & 255) * p + (b & 255) * q >> 8;

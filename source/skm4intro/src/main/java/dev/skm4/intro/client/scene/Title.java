@@ -123,8 +123,9 @@ public final class Title extends Scene {
     }
 
     @Override protected void draw(WorldDraw w, float t) {
-        Heaven.depths(w);
+        Heaven.depths(w, 1);
         Heaven.draw(w, built[5], middle, 20 + t);
+        Heaven.mist(w, middle);
         built[4].draw(w, middle, YAW, 1, 1, 0, GATHER);
         for (int i = 0; i < 4; i++) letter(w, i, t);
         Swarm s = new Swarm(w, new Vec3(0.6, 0.6, 0.2).normalize());
@@ -178,7 +179,7 @@ public final class Title extends Scene {
             float n = Ease.noise(i, letter), m = Ease.noise(i + 300, letter), k = t / (0.6F + 0.7F * m), side = n * 2 - 1;
             if (k >= 1) continue;
             boolean cloud = i % 3 == 0;
-            float out = Ease.out(k) * (3 + 6 * m), size = cloud ? 0.55F * (1 - k) * Ease.out(k * 5) : 0.3F * (1 - k * k), y = cloud ? 0.3F + 1.6F * k : (9 + 6 * n) * t - 15 * t * t;
+            float out = Ease.out(k) * (3 + 6 * m), size = cloud ? 0.55F * (1 - k) * Ease.out(k * 5) : 0.3F * (1 - k * k), y = cloud ? 0.3F + 1.6F * k : (6 + 9 * Ease.noise(i + 600, letter)) * t - 15 * t * t;
             if (y < 0) continue;
             s.block(what[cloud ? 2 + i % 2 : i % 2], at(left[letter] + half + side * (half + out * 0.7F), y, (i % 2 == 0 ? 1.8 + out : -1.8 - out * 0.6F)), i, t * (3 + 5 * m), size, Swarm.DAY);
         }
