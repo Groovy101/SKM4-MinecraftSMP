@@ -49,6 +49,8 @@ public final class Intro {
     private static View view;
     private static Look.Grade grade = Look.PLAIN;
     private static float sun = -1;
+    /** The land is loaded this far around the player. Grows during the film. */
+    private static float known;
     /** Fading from the last picture into the game: 1 to 0. */
     private static float after;
     /** The camera crew holds the clock. Never set in the real game. */
@@ -70,6 +72,14 @@ public final class Intro {
         bus.addListener((RenderNameTagEvent e) -> { if (playing()) e.setCanRender(net.neoforged.neoforge.common.util.TriState.FALSE); });
         bus.addListener((SelectMusicEvent e) -> { if (playing()) e.overrideMusic(null); });
         bus.addListener(EventPriority.LOWEST, (ViewportEvent.ComputeFov e) -> { if (view != null) e.setFOV(view.fov()); });
+        bus.addListener(EventPriority.LOWEST, (ViewportEvent.RenderFog e) -> {
+            if (film == null || e.getMode() != net.minecraft.client.renderer.FogRenderer.FogMode.FOG_TERRAIN || view == null) return;
+            float far = Math.max(Math.max(60, edge(view)), (float) (view.pos().y - body.y) * 2.2F);
+            e.setNearPlaneDistance(far * 0.45F);
+            e.setFarPlaneDistance(far);
+            e.setFogShape(com.mojang.blaze3d.shaders.FogShape.CYLINDER);
+            e.setCanceled(true);
+        });
         // Stopped at the very first moment, because some mods do not draw their displays as a layer of the game's own.
         bus.addListener(EventPriority.HIGHEST, (RenderGuiEvent.Pre e) -> {
             if (!playing() || e.isCanceled()) return;
@@ -106,7 +116,8 @@ public final class Intro {
         }
     }
 
-    public static boolean playing() { return film != null; }
+    /** Also while the black card still waits for the land. */
+    public static boolean playing() { return screen != null; }
 
     public static View view() { return view; }
 
@@ -150,9 +161,9 @@ public final class Intro {
         Minecraft mc = Minecraft.getInstance();
         body = mc.player.position();
         level = mc.level;
-        Stage stage = Stage.survey(level, body);
-        if (stage == null) {
+        if (!Stage.possible(level)) {
             SKM4Intro.LOG.info("[SKM4 Intro] No open sky here, so there is nothing to film. The next time then.");
+            level = null;
             if (asked) mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.translatable("skm4intro.no_sky"), false);
             return;
         }
@@ -160,10 +171,20 @@ public final class Intro {
         black = 0;
         last = now();
         after = 0;
-        film = new Film(new Set(level, stage, new Cast(level), mc.player.getGameProfile().getName()));
+        view = above();
         mc.setScreen(screen = new FilmScreen());
         tell(IntroServer.WATCHING);
         SKM4Intro.LOG.info("[SKM4 Intro] The film starts");
+    }
+
+    /** Straight down on the land while it loads: the game only prepares what the camera can see. */
+    private static View above() { return new View(body.add(0, 110, 0), 0, 90, 0, 100); }
+
+    /** How far the camera can look before the loaded land ends. Haze hides that edge. */
+    private static float edge(View v) {
+        double cx = v.pos().x - body.x, cz = v.pos().z - body.z, a = v.yaw() * Mth.DEG_TO_RAD, dx = -Math.sin(a), dz = Math.cos(a);
+        double along = cx * dx + cz * dz, rest = cx * cx + cz * cz - known * known, under = along * along - rest;
+        return rest >= 0 || under < 0 ? 60 : (float) (Math.sqrt(under) - along);
     }
 
     private static double now() { return System.nanoTime() / 1.0e9; }
@@ -173,27 +194,32 @@ public final class Intro {
         last = n;
         if (after > 0) after = Math.max(0, after - (float) step / 0.9F);
         if (!playing()) return;
-        if (!Float.isNaN(held)) {
+        boolean crew = !Float.isNaN(held);
+        if (film == null) {
+            black += step;
+            if (black < 1.2 || loaded() < 0.95F && black < PATIENCE) return;
+            Minecraft mc = Minecraft.getInstance();
+            film = new Film(new Set(level, Stage.survey(level, body), new Cast(level), mc.player.getGameProfile().getName()));
+            time = 0;
+            if (!crew) Score.start();
+            known = Stage.loaded(level, body) - 12;
+            // Looking at the land took a moment, that is not part of the film.
+            last = now();
+        }
+        if (crew) {
             time = held;
         } else if (screen.frozen()) {
             step = 0;
-        } else if (time < 0) {
-            black += step;
-            if (black < 1.2 || loaded() < 0.95F && black < PATIENCE) {
-                // The camera already stands where the first picture will be, so the land there is what loads first.
-                show(0, false);
-                return;
-            }
-            time = 0;
-            Score.start();
         } else {
             time += (float) step;
         }
         if (time >= Film.END) { end(true); return; }
-        show(time, Float.isNaN(held));
+        show(time, !crew);
     }
 
     private static void show(float t, boolean live) {
+        float k = Stage.loaded(level, body) - 12;
+        known += Mth.clamp(k - known, -0.5F, 0.5F);
         view = film.frame(t, live);
         sun = film.sun(t);
         grade = film.grade(t);
@@ -207,6 +233,9 @@ public final class Intro {
             BlockPos p = BlockPos.containing(body.x + x * 24, 0, body.z + z * 24);
             if (mc.levelRenderer.isSectionCompiled(p.atY(level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ()) - 1))) done++;
         }
+        // Beyond that it is enough that the land is known, it can be drawn while the film already runs.
+        int cx = net.minecraft.core.SectionPos.blockToSectionCoord(body.x), cz = net.minecraft.core.SectionPos.blockToSectionCoord(body.z);
+        for (int i = 0; i < 8; i++, n++) if (Stage.here(level, cx + Math.round(5 * Mth.cos(i * Mth.PI / 4)), cz + Math.round(5 * Mth.sin(i * Mth.PI / 4)))) done++;
         return done / (float) n;
     }
 
@@ -214,7 +243,7 @@ public final class Intro {
     static void overlay(GuiGraphics g, int width, int height) {
         guard("The titles", () -> {
             if (!playing()) return;
-            if (time < 0) { Overlay.waiting(g, (float) black, width, height); return; }
+            if (film == null) { Overlay.waiting(g, (float) black, width, height); return; }
             Overlay.bars(g, grade, time, width, height);
             film.overlay(g, time, width, height);
         });
@@ -237,15 +266,16 @@ public final class Intro {
     private static void stop() {
         Film f = film;
         Screen s = screen;
+        boolean was = playing();
         film = null;
         screen = null;
         view = null;
         sun = -1;
         grade = Look.PLAIN;
         level = null;
-        if (f == null) return;
+        if (!was) return;
         try {
-            f.strike();
+            if (f != null) f.strike();
         } finally {
             Look.close();
             Score.fade();

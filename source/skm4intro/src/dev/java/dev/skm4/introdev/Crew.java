@@ -121,6 +121,7 @@ public final class Crew {
                 case "press" -> mc.screen.mouseClicked(1, 1, 0);
                 case "release" -> mc.screen.mouseReleased(1, 1, 0);
                 case "click" -> mc.screen.mouseClicked(Float.parseFloat(a[1]) * mc.screen.width, Float.parseFloat(a[2]) * mc.screen.height, 0);
+                case "biome" -> biome(mc, a[1]);
                 case "wait" -> wait = now() + Double.parseDouble(a[1]);
                 case "shot" -> { save = a[1]; settle = 1; }
                 case "free" -> Intro.held = Float.NaN;
@@ -133,6 +134,27 @@ public final class Crew {
             LOG.error("[crew] {}", line, e);
             say("failed " + line + ": " + e);
         }
+    }
+
+    /** Moves the player and the world spawn to the nearest biome of this kind. */
+    private void biome(Minecraft mc, String id) {
+        var server = mc.getSingleplayerServer();
+        var name = mc.player.getUUID();
+        server.execute(() -> {
+            var l = server.overworld();
+            var p = server.getPlayerList().getPlayer(name);
+            var found = l.findClosestBiome3d(b -> b.is(net.minecraft.resources.ResourceLocation.parse(id)), p.blockPosition(), 6400, 32, 64);
+            if (found == null) { say("no " + id + " here"); return; }
+            // A few steps into it, so it is not only its edge.
+            int x = found.getFirst().getX(), z = found.getFirst().getZ();
+            x += (int) (Math.signum(x - p.getX()) * 48); z += (int) (Math.signum(z - p.getZ()) * 48);
+            l.getChunk(x >> 4, z >> 4);
+            int y = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            p.teleportTo(l, x + 0.5, y, z + 0.5, 0, 0);
+            l.setDefaultSpawnPos(new net.minecraft.core.BlockPos(x, y, z), 0);
+            say(id + " at " + x + " " + y + " " + z);
+        });
+        wait = now() + 8;
     }
 
     private static void leave(Minecraft mc) {
