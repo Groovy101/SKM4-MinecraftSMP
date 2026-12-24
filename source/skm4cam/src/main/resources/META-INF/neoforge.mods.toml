@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="skm4cam"
+version="1.0.0"
+displayName="SKM4 Freecam"
+authors="SKM4 server team"
+description='''
+Free camera for admins: F4 flies the view around while your body stays where it is.
+'''
+
+[[mixins]]
+config="skm4cam.mixins.json"
+
+# Hook into AFKStation. Separate, so an update of that mod can only lose the hook, not crash the game.
+[[mixins]]
+config="skm4cam.compat.mixins.json"
+
+[[dependencies.skm4cam]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"

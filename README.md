@@ -21,6 +21,10 @@ git commit -am "..." && git push
 
 The check catches files whose committed bytes differ from what packwiz hashed (for example CRLF line endings), which would fail for every player. Then restart the server with server-kit/start.sh or start.bat so it pulls the same list. Players update on their next launch.
 
+## Freecam (admins)
+
+Operators press F4 to fly a camera through walls while their body stays where it is. F4 again brings them back. For everyone else F4 does nothing. The server log notes every use (`[SKM4 cam]`). Details: `source/skm4cam/README.md`.
+
 ## Map rules (Xaero)
 
 The server turns off cave view on the full-screen map (M), so players can't look for hidden caves and rooms. The minimap still shows caves while a player is underground, but nobody can pick a depth by hand.
