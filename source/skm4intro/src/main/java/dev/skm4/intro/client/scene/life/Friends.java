@@ -96,6 +96,12 @@ public final class Friends extends Part {
         Fx.drift(w, t, 60, 0xFFC4D2);
     }
 
+    /** Up with them when they jump. */
+    @Override public View camera(float t) {
+        View v = super.camera(t);
+        return new View(v.pos(), v.yaw(), v.pitch() - 6 * Ease.window(t / BEAT, 2.6F, 3.4F, 3.6F, 4.3F), v.roll(), v.fov());
+    }
+
     @Override public float sun(float t) { return 7600 + t * 18; }
     @Override public Look.Grade grade(float t) { return Look.PLAIN.warmth(0.3F).bloom(0.45F); }
 

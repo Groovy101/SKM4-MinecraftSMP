@@ -1,14 +1,11 @@
 package dev.skm4.intro.client;
 
-import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import dev.skm4.intro.SKM4Intro;
-import java.io.IOException;
-import java.io.InputStream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
@@ -22,15 +19,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
-/** Small things that the scenes draw themselves: single blocks and items, dust, sparks, a slice of pizza. */
+/** Small things that the scenes draw themselves: single blocks and items, dust, sparks, what people carry. */
 public final class Bits {
-    private static final ResourceLocation PIZZA = SKM4Intro.id("textures/prop/pizza.png");
-    /** Which pixels of the slice are there, one row of bits per line. */
-    private static int[] slice;
-
     private Bits() {}
 
     /** The light at a place, for things drawn there. Looks a little higher when the place itself is inside the ground. */
@@ -206,71 +201,73 @@ public final class Bits {
         Fx.glow(w, at, size * 0.35F, rgb, alpha * 0.8F);
     }
 
-    // ---- pizza ----
+    // ---- what people carry ----
 
-    /** In a hand, for Actor.carry. size 0 to 1: it pops up. The first is for an arm that points at the camera, the second for one that is raised, the third for one seen from the side. */
-    public static Warp.Prop pizza(float size) { return pizza(size, 0, 0); }
-    public static Warp.Prop pizzaUp(float size) { return pizza(size, 0, -90); }
-    public static Warp.Prop pizzaSide(float size) { return pizza(size, -90, 0); }
+    private static final ResourceLocation CLOTH = SKM4Intro.id("textures/prop/cloth.png");
 
-    private static Warp.Prop pizza(float size, float turn, float tip) {
-        return size <= 0.01F ? null : (p, buffers, light) -> {
-            p.translate(0, 0.1F, -0.02F);
-            p.mulPose(Axis.YP.rotationDegrees(turn));
-            p.mulPose(Axis.XP.rotationDegrees(tip));
-            p.mulPose(Axis.ZP.rotationDegrees(tip == 0 ? -12 : 12));
-            p.scale(0.54F * size, 0.54F * size, 0.54F * size);
-            p.translate(0, tip == 0 ? 0.3F : 0.42F, 0);
-            pizza(p, buffers, light);
+    /** A stick between two places. */
+    public static void rod(WorldDraw w, Vec3 a, Vec3 b, float thick, BlockState s, int light) {
+        double all = a.distanceTo(b);
+        if (!w.solid() || all < 0.01) return;
+        Vec3 d = b.subtract(a).normalize();
+        var turn = new org.joml.Quaternionf().rotationTo(0, 1, 0, (float) d.x, (float) d.y, (float) d.z);
+        int n = (int) Math.ceil(all);
+        for (int i = 0; i < n; i++) {
+            Vec3 at = a.lerp(b, i / (double) n).subtract(w.cam());
+            PoseStack p = w.pose();
+            p.pushPose();
+            p.translate(at.x, at.y, at.z);
+            p.mulPose(turn);
+            p.scale(thick, (float) all / n, thick);
+            p.translate(-0.5F, 0, -0.5F);
+            block(p, w.buffers(), s, light, -1);
+            p.popPose();
+        }
+    }
+
+    /** Cloth that hangs from its upper edge, which is at the origin and runs along x. blow: how far the wind lifts it towards z, 0 to 1. cape: the smaller one without letters. */
+    public static void cloth(PoseStack p, MultiBufferSource buffers, boolean cape, float wide, float tall, float t, float blow, int light) {
+        VertexConsumer v = buffers.getBuffer(RenderType.entityCutoutNoCull(CLOTH));
+        int n = 8;
+        float u0 = cape ? 0.5F : 0, u1 = (cape ? 46 : 25) / 64F, v1 = cape ? 22 / 32F : 1;
+        for (int i = 0; i < n; i++) for (int j = 0; j < 4; j++) for (int c = 0; c < 4; c++) {
+            float k = (i + (c == 1 || c == 2 ? 1 : 0)) / (float) n, x = (j + (c > 1 ? 1 : 0)) / 4F, wave = Mth.sin(t * 5.2F - k * 5 + x * 1.3F), slope = Mth.cos(t * 5.2F - k * 5 + x * 1.3F);
+            // Its own weight pulls it down, so it is lifted most at the lower end.
+            float out = tall * (blow * k * k * 0.75F + 0.07F * k * wave), down = tall * k * (1 - 0.22F * blow * k);
+            int shade = (int) (222 + 30 * slope * k);
+            v.addVertex(p.last(), (x - 0.5F) * wide + 0.05F * tall * k * Mth.sin(t * 3.1F - k * 3), -down, out).setColor(shade, shade, shade, 255).setUv(Mth.lerp(x, u0, u1), v1 * k)
+                    .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p.last(), 0, 1, 0);
+        }
+    }
+
+    /** One part of what is on somebody's back, in sixteenths of a block: x from the middle to the left, y down from the shoulders, z away from the back; then how big it is. */
+    public record Box(BlockState s, float x, float y, float z, float wide, float tall, float deep) {
+        public Box(Block b, float x, float y, float z, float wide, float tall, float deep) { this(b.defaultBlockState(), x, y, z, wide, tall, deep); }
+    }
+
+    /** For Actor.back. */
+    public static Warp.Prop pack(Box... all) {
+        var parts = new java.util.ArrayList<>(java.util.List.of(all));
+        // The straps in front.
+        for (int i = -1; i <= 1; i += 2) parts.add(new Box(Blocks.BROWN_TERRACOTTA, i * 2.7F, -0.1F, -4.5F, 1.2F, 7.5F, 0.3F));
+        return (p, buffers, light) -> {
+            for (Box b : parts) {
+                p.pushPose();
+                p.translate((b.x - b.wide / 2) / 16, b.y / 16, (2.1F + b.z) / 16);
+                p.scale(b.wide / 16, b.tall / 16, b.deep / 16);
+                block(p, buffers, b.s, light, -1);
+                p.popPose();
+            }
         };
     }
 
-    /** Flying about. at: its middle, turned to face the yaw. */
-    public static void pizza(WorldDraw w, Vec3 at, float size, float yaw, float roll, float tip) {
-        if (!w.solid() || size <= 0.01F) return;
-        PoseStack p = w.pose();
-        p.pushPose();
-        p.translate(at.x - w.cam().x, at.y - w.cam().y, at.z - w.cam().z);
-        p.mulPose(Axis.YP.rotationDegrees(-yaw));
-        p.mulPose(Axis.XP.rotationDegrees(tip));
-        p.mulPose(Axis.ZP.rotationDegrees(roll));
-        p.scale(size, size, size);
-        pizza(p, w.buffers(), light(w, at));
-        p.popPose();
-    }
-
-    /** One block tall, its middle at 0, a sixteenth thick like the game's own flat items: front, back, and an edge wherever a pixel has no neighbour. */
-    private static void pizza(PoseStack p, MultiBufferSource buffers, int light) {
-        if (slice == null) slice = pixels();
-        VertexConsumer v = buffers.getBuffer(RenderType.entityCutoutNoCull(PIZZA));
-        float d = 0.045F;
-        quad(p, v, light, 0, 0, 1, new float[][] {{0, 16, d}, {16, 16, d}, {16, 0, d}, {0, 0, d}}, -1, 0);
-        quad(p, v, light, 0, 0, -1, new float[][] {{16, 16, -d}, {0, 16, -d}, {0, 0, -d}, {16, 0, -d}}, -1, 0);
-        for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) {
-            if (!there(x, y)) continue;
-            if (!there(x - 1, y)) quad(p, v, light, -1, 0, 0, new float[][] {{x, y, -d}, {x, y + 1, -d}, {x, y + 1, d}, {x, y, d}}, x, y);
-            if (!there(x + 1, y)) quad(p, v, light, 1, 0, 0, new float[][] {{x + 1, y, d}, {x + 1, y + 1, d}, {x + 1, y + 1, -d}, {x + 1, y, -d}}, x, y);
-            if (!there(x, y - 1)) quad(p, v, light, 0, 1, 0, new float[][] {{x, y, -d}, {x, y, d}, {x + 1, y, d}, {x + 1, y, -d}}, x, y);
-            if (!there(x, y + 1)) quad(p, v, light, 0, -1, 0, new float[][] {{x, y + 1, d}, {x, y + 1, -d}, {x + 1, y + 1, -d}, {x + 1, y + 1, d}}, x, y);
-        }
-    }
-
-    private static boolean there(int x, int y) { return x >= 0 && y >= 0 && x < 16 && y < 16 && (slice[y] >> x & 1) != 0; }
-
-    /** Corners in pixels of the picture. px, py: take the colour of this one pixel, or -1 for the picture itself. */
-    private static void quad(PoseStack p, VertexConsumer v, int light, float nx, float ny, float nz, float[][] at, int px, int py) {
-        for (float[] a : at) v.addVertex(p.last(), a[0] / 16 - 0.5F, 0.5F - a[1] / 16, a[2]).setColor(-1)
-                .setUv(px < 0 ? a[0] / 16 : (px + 0.5F) / 16, px < 0 ? a[1] / 16 : (py + 0.5F) / 16).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p.last(), nx, ny, nz);
-    }
-
-    private static int[] pixels() {
-        int[] rows = new int[16];
-        try (InputStream in = Minecraft.getInstance().getResourceManager().open(PIZZA); NativeImage i = NativeImage.read(in)) {
-            for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) if ((i.getPixelRGBA(x * i.getWidth() / 16, y * i.getHeight() / 16) >>> 24) > 100) rows[y] |= 1 << x;
-        } catch (IOException e) {
-            // Without its edges it is only a little flatter.
-            SKM4Intro.LOG.warn("[SKM4 Intro] No pizza: {}", e.toString());
-        }
-        return rows;
+    /** For Actor.back too: hangs from the shoulders. */
+    public static Warp.Prop cape(float t, float blow) {
+        return (p, buffers, light) -> {
+            p.translate(0, 0.02F, 0.15F);
+            // The model stands on its head, the cloth does not.
+            p.scale(1, -1, 1);
+            cloth(p, buffers, true, 0.66F, 1.12F, t, blow, light);
+        };
     }
 }

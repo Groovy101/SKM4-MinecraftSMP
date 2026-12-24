@@ -1,366 +1,340 @@
 package dev.skm4.intro.client.scene;
 
 import dev.skm4.intro.client.*;
-import dev.skm4.intro.client.scene.life.Blossom;
+import dev.skm4.intro.client.Bits.Box;
+import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.model.PlayerModel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
-/** Mona falls out of the evening sun, Melly wants the pizza back. Four shots under a cherry tree, the low sun behind them. */
+/** The two principals lead a group of pupils up a ridge, out of the evening sun and to a lookout. Four shots: the empty trail, Mona, Melly, and everybody at the top. */
 public final class Owners extends Scene {
-    private static final float BAR = Film.BAR, BEAT = Moves.BEAT;
-    /** Mona hits the ground, together with the music. */
-    private static final float HIT = 2.61F, FALL = 1.75F;
-    private static final float CLOSE = 2 * BAR, MELLY = 3 * BAR, CHASE = 4 * BAR;
-    /** Melly stands still; they set off; they run into each other; the pizza comes down as two; back to back. */
-    private static final float STOP = MELLY + 0.9F, GO = CHASE + 0.42F, BUMP = CHASE + 3 * BEAT, FIVE = BUMP + BEAT, POSE = FIVE + 0.62F;
+    /** Mona's staff hits the ground together with the music, a few pictures after the cut. */
+    private static final float HIT = 2.61F, MONA = HIT - 0.11F, MELLY = 3 * Film.BAR, ALL = 4 * Film.BAR;
+    /** One whole cycle of walking, see Moves.walk. */
+    private static final float STRIDE = 2.3F;
 
-    private Shot hush, hero, both, gag;
-    private Actor mona, melly;
-    /** Their ways around the tree, seen from the mark: x right, z towards the camera. Melly gives up behind it and comes back another way. */
-    private Rail his, hers, back;
-    private Stage.Spot plaza;
-    private Blossom tree;
+    /** staff, pole (the banner), light, jogs or nothing: what this one does with the arms. back, side: the place in the line behind the first two. x, z: the place at the lookout, reached after so many seconds of the last shot. */
+    private record Hiker(String skin, boolean slim, String gear, double back, double side, double x, double z, float there, float seed, Warp.Prop pack) {}
+
+    private static final Hiker[] GROUP = {
+            new Hiker("mona", true, "staff", 0, 0.65, 2.7, 0.62, 2.7F, 0, null),
+            new Hiker("melly", true, "light", 0, -0.65, 2.6, -0.62, 2.75F, 3, null),
+            new Hiker("pupil_a", false, "pole", 2.1, 0.05, 0.7, -0.5, 2.9F, 1, Bits.pack(new Box(Blocks.BROWN_WOOL, 0, 1, 0, 7, 8, 3.5F), new Box(Blocks.BROWN_TERRACOTTA, 0, 4, 3.5F, 5, 4, 1.2F), new Box(Blocks.RED_WOOL, 0, -2.3F, 2.1F, 12, 3, 3))),
+            new Hiker("pupil_b", true, "staff light", 3.5, -0.85, 1.3, -2.75, 3.0F, 2, Bits.pack(new Box(Blocks.GREEN_WOOL, 0, 1.5F, 0, 6.5F, 7, 3), new Box(Blocks.ORANGE_WOOL, 0, -2, 2.1F, 11.5F, 2.8F, 2.8F))),
+            new Hiker("pupil_c", false, "staff", 3.8, 0.85, 1.1, 1.45, 3.05F, 4, Bits.pack(new Box(Blocks.BARREL, 0, 1, 0.1F, 10.5F, 9, 6), new Box(Blocks.CYAN_WOOL, 0, -2, 2.1F, 12, 2.8F, 2.8F))),
+            new Hiker("pupil_d", true, "staff", 5.3, -0.6, -0.6, -2.7, 3.2F, 5, Bits.pack(new Box(Blocks.SPRUCE_PLANKS, 0, -0.5F, 0.2F, 11, 12, 1), new Box(Blocks.IRON_BLOCK, 0, 4.8F, 1.2F, 2.4F, 2.4F, 0.7F))),
+            new Hiker("pupil_f", true, "waves", 5.6, 0.75, 0.5, 2.4, 3.25F, 6, Bits.pack(new Box(Blocks.YELLOW_WOOL, 0, 1.5F, 0, 6.5F, 7.5F, 3.2F), new Box(Blocks.BROWN_TERRACOTTA, 0, 4.5F, 3.2F, 4.5F, 3.5F, 1))),
+            new Hiker("pupil_g", false, "staff", 7.0, 0, 0.5, 3.1, 3.35F, 7, Bits.pack(new Box(Blocks.BROWN_WOOL, 0, 1, 0, 7, 8, 3.2F), new Box(Blocks.LIME_WOOL, 0, -2.2F, 2.1F, 12, 3, 3))),
+            new Hiker("pupil_e", false, "jogs", 12.5, 0.3, 1.5, -3.7, 3.6F, 8, Bits.pack(new Box(Blocks.CRAFTING_TABLE, 0, 0.5F, 0.1F, 11, 10, 7), new Box(Blocks.RED_WOOL, 0, -2.6F, 2.1F, 13, 3, 3.5F)))};
+
+    /** The way of one person through one shot, seen from the ridge. */
+    private static final class Way {
+        final Rail rail;
+        final float end;
+        private static final float BRAKE = 0.9F;
+
+        /** end: when they stand; 0 if they are still walking when the shot is over. */
+        Way(float end, Vec3... p) { rail = Rail.through(p); this.end = end; }
+
+        /** Blocks walked after u seconds: at an even pace, and gently to a stop. */
+        float far(float u) {
+            float v = rail.length / (end - BRAKE / 2), slow = Math.max(0, u - (end - BRAKE));
+            return u >= end ? rail.length : v * u - v * slow * slow / (2 * BRAKE);
+        }
+        Vec3 at(float u) { return rail.at(far(u) / rail.length); }
+        float pace(float u) { return (far(u + 0.02F) - far(u - 0.02F)) / 0.04F; }
+    }
+
+    private Ridge ridge;
     private Air.Horizon horizon;
-    private net.minecraft.world.level.block.state.BlockState ground;
+    private final Way[][] ways = new Way[3][GROUP.length];
+    private final Actor[] cast = new Actor[GROUP.length];
 
     public Owners(float from, float to) { super("owners", from, to); }
 
+    private static int shot(float t) { return t < MONA ? 0 : t < MELLY ? 1 : t < ALL ? 2 : 3; }
+    private static final float[] BEGUN = {0, MONA, MELLY, ALL};
+
     @Override protected void prepare() {
-        plaza = place(set.stage);
+        ridge = new Ridge(set.stage);
         horizon = new Air.Horizon(set.stage);
-        // The sun goes down in the west, so the camera looks there, with the sun left of the middle.
-        float east = 290;
-        hush = Shot.find(set.stage, plaza, east, 180, CLOSE, (m, t) -> {
-            float k = Ease.glide(t / CLOSE);
-            return new Shot.Frame(m.air(-1.6 + 0.9 * k, 0.55 + 0.05 * k, 7.2 - 2.3 * k), m.air(0.1, 1.9 - 0.45 * k, 0), 44);
-        }, new Vec3(0, 1.7, 0), new Vec3(0, 0.4, 0), new Vec3(0, 5, 0), new Vec3(-0.95, 1.7, 0), new Vec3(0.95, 1.7, 0));
-        float side = hush.mark.yaw();
-        hero = Shot.find(set.stage, plaza, side, 60, BAR, (m, t) -> {
-            float k = Ease.glide(t / BAR);
-            return new Shot.Frame(m.air(0.95 - 0.3 * k, 0.72 + 0.1 * k, 3.7 - 0.5 * k), m.air(0.64 - 0.06 * k, 1.36, 0), 40);
-        }, new Vec3(0, 1.7, 0), new Vec3(0, 0.9, 0));
-        both = Shot.find(set.stage, plaza, side, 60, BAR, (m, t) -> {
-            float k = Ease.glide(t / BAR);
-            return new Shot.Frame(m.air(-0.5 + 0.9 * k, 1.0 + 0.1 * k, 5.2 - 0.5 * k), m.air(0.5 + 0.1 * k, 1.3, 0), 44);
-        }, new Vec3(-0.95, 1.7, 0), new Vec3(0.95, 1.7, 0), new Vec3(2.6, 1, 0));
-        gag = Shot.find(set.stage, plaza, side, 60, length - CHASE, (m, t) -> {
-            float k = Ease.glide(t / (length - CHASE)), b = Ease.smooth(t + CHASE, BUMP - 0.3F, POSE);
-            // Turns a little after them, comes back for the end and keeps moving in.
-            float look = 1.5F * Ease.window(t + CHASE, GO - 0.2F, GO + 0.6F, BUMP - 0.45F, BUMP + 0.1F);
-            return new Shot.Frame(m.air(0.35 - 0.35 * k, 1.25 - 0.35 * b, 5.0 - 0.8 * k - 0.35 * b), m.air(look, 1.35 + 0.12 * b, 0), 48 - 3 * b);
-        }, new Vec3(-0.6, 1.7, 0), new Vec3(0.6, 1.7, 0), new Vec3(2.6, 1.3, -0.4), new Vec3(4, 1.3, -2));
-        his = Rail.through(new Vec3(-0.95, 0, 0), new Vec3(-0.1, 0, -1.2), new Vec3(1.2, 0, -2.9), new Vec3(2.6, 0, -3.5), new Vec3(4.0, 0, -2.5), new Vec3(3.7, 0, -0.9), new Vec3(2.0, 0, 0.1), new Vec3(0.55, 0, 0.05));
-        hers = Rail.through(new Vec3(0.95, 0, 0), new Vec3(0.3, 0, -0.9), new Vec3(0.9, 0, -2.3), new Vec3(1.9, 0, -3.3));
-        back = Rail.through(new Vec3(1.9, 0, -3.3), new Vec3(0.6, 0, -2.5), new Vec3(-0.45, 0, -1.2), new Vec3(-0.5, 0, 0.05));
-        tree = new Blossom(hush.mark, 2.6, -2, -3.8, -3.1);
-        var under = plaza.deck() ? net.minecraft.world.level.block.Blocks.SPRUCE_PLANKS.defaultBlockState() : set.level.getBlockState(net.minecraft.core.BlockPos.containing(plaza.at().add(0, -0.5, 0)));
-        ground = under.isAir() ? net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState() : under;
+        for (int i = 0; i < GROUP.length; i++) {
+            Hiker h = GROUP[i];
+            // Up the slope, all at the same pace. The rail is longer than the shot.
+            Vec3[] up = new Vec3[7];
+            for (int j = 0; j < up.length; j++) { double x = -16.2 + j * 2 - h.back; up[j] = new Vec3(x, 0, Ridge.bend(x) + h.side); }
+            ways[0][i] = new Way(5.45F, up);
+            // While the two of them look ahead, the others come up behind them.
+            double x = -8.4 - 0.55 * h.back, z = h.gear.equals("pole") ? -1.5 : h.side * 2.6 + (i % 2 == 0 ? -0.5 : 0.8);
+            if (i > 1) ways[1][i] = new Way(6.0F, new Vec3(x - 6.5, 0, Ridge.bend(x - 6.5) + h.side), new Vec3(x - 3, 0, Ridge.bend(x - 3) + (h.side + z) / 2), new Vec3(x, 0, z));
+            double from = -1.6 - h.back;
+            ways[2][i] = i < 2 ? new Way(h.there, new Vec3(from, 0, h.side), new Vec3(h.x, 0, h.z)) : new Way(h.there, new Vec3(from, 0, h.side), new Vec3(Mth.lerp(0.5, from, h.x), 0, Mth.lerp(0.3, h.side, h.z)), new Vec3(h.x - 0.9, 0, Mth.lerp(0.85, h.side, h.z)), new Vec3(h.x, 0, h.z));
+        }
 
-        Vec3 at = plaza.at();
-        cue(HIT - FALL, () -> { Score.sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.5F, 0.7F); Score.sound(SoundEvents.CHERRY_LEAVES_BREAK, at, 0.8F, 0.5F); });
-        cue(HIT - 1.2F, () -> { Score.sound(SoundEvents.FIREWORK_ROCKET_LAUNCH, at.add(0, 12, 0), 0.55F, 0.7F); Score.sound(SoundEvents.PARROT_FLY, at, 1, 0.8F); });
-        cue(HIT, () -> { Score.sound(SoundEvents.MACE_SMASH_GROUND_HEAVY, at, 0.9F, 1); Score.sound(SoundEvents.GENERIC_EXPLODE.value(), at, 1.4F, 0.35F); });
-        cue(CLOSE + 0.35F, () -> Score.sound(SoundEvents.ITEM_PICKUP, at, 0.8F, 0.8F));
-        cue(MELLY, () -> Score.sound(SoundEvents.PLAYER_ATTACK_SWEEP, at, 0.7F, 0.8F));
-        cue(MELLY + 0.25F, () -> Score.sound(SoundEvents.SAND_BREAK, at, 0.8F, 0.8F));
-        cue(MELLY + 2 * BEAT, () -> Score.sound(SoundEvents.CAT_HISS, at, 1.3F, 0.35F));
-        for (int i = 0; i < 9; i++) { float t = GO + 0.08F + i * 0.13F; cue(t, () -> Score.sound(SoundEvents.GRASS_STEP, on(hisWay(t)), 1.3F, 0.8F)); }
-        cue(BUMP, () -> { Score.sound(SoundEvents.SLIME_BLOCK_HIT, at, 0.8F, 1); Score.sound(SoundEvents.PLAYER_SMALL_FALL, at, 0.8F, 0.8F); });
-        cue(FIVE, () -> { Score.sound(SoundEvents.PLAYER_ATTACK_CRIT, at, 1.2F, 0.9F); Score.sound(SoundEvents.PLAYER_LEVELUP, at, 1.3F, 0.4F); });
-        cue(POSE + 0.05F, () -> Score.sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F, 0.9F));
-    }
-
-    /** The plaza if one can see the evening sky from there. In a wood or a dip it gets a floor above the trees. */
-    private static Stage.Spot place(Stage st) {
-        Stage.Spot s = Mark.free(st, st.plaza);
-        if (!s.deck() && open(st, s.at())) return s;
-        Stage.Spot d = s.deck() ? s : Mark.free(st, new Stage.Spot(s.at(), 6, true, s.floor()));
-        int up = 0;
-        while (up < 14 && !open(st, d.at().add(0, up, 0))) up += 2;
-        // A mountain in the west is not worth a climb.
-        return new Stage.Spot(d.at().add(0, up < 14 ? up : 0, 0), 6, true, d.floor());
-    }
-
-    private static boolean open(Stage st, Vec3 at) {
-        for (int b = 160; b <= 240; b += 10) if (Air.skyline(st, at.add(0, 1.6, 0), b) > 7) return false;
-        return true;
-    }
-
-    /** Where Mona is on the way down, seen from the mark: out of the sun, slower and slower to the eye because it comes straight at the camera. */
-    private Vec3 fall(float dt) {
-        float k = Math.max(0, -dt / FALL);
-        return hush.mark.air(-10 * k * k, 0, -80 * Math.pow(k, 1.6)).add(0, hush.mark.on(0, 0).y - plaza.at().y + 34 * k, 0);
+        Vec3 top = ridge.at(-5, 0, 0);
+        cue(0, () -> Score.sound(SoundEvents.ELYTRA_FLYING, 0.75F, 0.09F));
+        cue(0.35F, () -> Score.sound(SoundEvents.GOAT_HORN_SOUND_VARIANTS.getFirst().value(), ridge.at(-16, 0, 0), 0.8F, 0.5F));
+        for (int i = 0; i < 5; i++) cue(0.25F + i * 0.5F, () -> Score.sound(SoundEvents.GRAVEL_STEP, ridge.at(-9, 0, 0), 0.85F, 0.35F));
+        cue(HIT, () -> {
+            Score.sound(SoundEvents.BELL_BLOCK, top, 0.5F, 0.8F);
+            Score.sound(SoundEvents.WOOD_PLACE, top, 0.6F, 1);
+            Score.sound(SoundEvents.MACE_SMASH_GROUND, top, 0.7F, 0.45F);
+        });
+        for (int i = 0; i < 3; i++) cue(MELLY + 0.08F + i * 0.28F, () -> Score.sound(SoundEvents.GRASS_STEP, top, 1, 0.6F));
+        cue(MELLY + 0.4F, () -> Score.sound(SoundEvents.SPYGLASS_USE, top, 1, 0.8F));
+        cue(MELLY + 1.15F, () -> Score.sound(SoundEvents.SPYGLASS_STOP_USING, top, 0.9F, 0.7F));
+        cue(ALL, () -> Score.sound(SoundEvents.BELL_BLOCK, top, 0.6F, 0.45F));
+        for (int i = 0; i < 15; i++) {
+            int n = i;
+            cue(ALL + 0.05F + i * 0.2F, () -> {
+                Score.sound(n % 3 == 0 ? SoundEvents.GRAVEL_STEP : SoundEvents.GRASS_STEP, ridge.at(n % 4 - 2, 0, 0), 0.85F + n % 4 * 0.08F, 0.5F);
+                if (n % 5 == 1) Score.sound(SoundEvents.BAMBOO_WOOD_HIT, ridge.at(0, 0, 0), 0.7F, 0.45F);
+            });
+        }
+        cue(ALL + 2.75F, () -> Score.sound(SoundEvents.WOOD_PLACE, ridge.at(2, 0, 0), 0.6F, 0.7F));
     }
 
     @Override protected void enter() {
-        mona = set.cast.actor("mona", true);
-        melly = set.cast.actor("melly", true);
+        for (int i = 0; i < GROUP.length; i++) cast[i] = set.cast.actor(GROUP[i].skin, GROUP[i].slim);
+        ridge.warm();
     }
 
-    private Shot shot(float t) { return t < CLOSE ? hush : t < MELLY ? hero : t < CHASE ? both : gag; }
-    private float begun(float t) { return t < CLOSE ? 0 : t < MELLY ? CLOSE : t < CHASE ? MELLY : CHASE; }
+    @Override protected void leave() { ridge.close(); }
 
     @Override protected View camera(float t) {
-        View v = shot(t).at(t - begun(t)).breathe(t, 0.9F);
-        // The ground trembles under him, and once more when they run into each other.
-        float dt = t - HIT, shake = dt > 0 ? (float) Math.exp(-3.8 * dt) : 0;
-        float a = shake * 2.6F * Mth.sin(dt * 47) + 0.5F * Moves.wobble(t - BUMP), b = shake * 1.3F * Mth.sin(dt * 39 + 1);
-        // Looks up at what is coming, and down with it.
-        float up = 7 * Ease.window(t, 0.2F, HIT - 1.0F, HIT - 0.7F, HIT + 0.02F);
-        return new View(v.pos(), v.yaw() + b, v.pitch() + a - up, v.roll() + b * 0.8F, v.fov());
+        int n = shot(t);
+        float u = t - BEGUN[n];
+        View v = switch (n) {
+            case 0 -> {
+                float k = Ease.glide(u / MONA);
+                yield see(4.4 - 1.5 * k, 0.5 + 0.35 * k, 2.0 - 0.4 * k, -9, 1.5 + 0.35 * k, -1.7, 44);
+            }
+            case 1 -> {
+                // From the foot of the staff up to him, and then only a little nearer.
+                float up = Ease.smooth(u, 0.45F, 1.75F), k = Ease.glide(u / (MELLY - MONA));
+                yield see(Mth.lerp(up, -2.75, -1.85) + 0.3 * k, Mth.lerp(up, 0.3, 0.95) + 0.12 * k, Mth.lerp(up, 0.75, 1.0) - 0.15 * k, Mth.lerp(up, -4.4, -5), Mth.lerp(up, 0.3, 1.5), Mth.lerp(up, 0.35, -0.62), 43 - 2 * k);
+            }
+            case 2 -> {
+                float k = Ease.glide(u / (ALL - MELLY));
+                yield see(-0.75 - 0.35 * k, 1.12 + 0.08 * k, 1.35 - 0.2 * k, -5, 1.36, -1.0, 42);
+            }
+            default -> {
+                // Down from above the ridge to the feet of those who arrive.
+                float k = Ease.smooth(Ease.glide(u / 3.7F)), on = Ease.glide(u / (length - ALL));
+                yield see(Mth.lerp(k, 9.8, 8.6) - 0.5 * on, Mth.lerp(k, 4.2, 0.7), Mth.lerp(k, 5.0, 1.6) - 0.1 * on, Mth.lerp(k, -4.5, 2.2), Mth.lerp(k, 0.1, 1.42), Mth.lerp(k, -0.7, -0.1), Mth.lerp(k, 48, 41));
+            }
+        };
+        // The ground answers the staff.
+        float dt = t - HIT, shake = dt > 0 ? (float) Math.exp(-6 * dt) : 0;
+        return new View(v.pos(), v.yaw() + shake * 0.35F * Mth.sin(dt * 39 + 1), v.pitch() + shake * 0.9F * Mth.sin(dt * 47), v.roll(), v.fov()).breathe(t, 0.8F);
     }
 
-    private Vec3 on(Vec3 p) { return gag.mark.along(p.x, p.z); }
+    private View see(double x, double y, double z, double ax, double ay, double az, float fov) { return View.at(ridge.at(x, y, z), ridge.at(ax, ay, az), fov); }
 
-    /** Off quickly, evenly round the tree. */
-    private Vec3 hisWay(float t) { return his.at(round(t)); }
-    private static float round(float t) { float k = Ease.span(t, GO, BUMP); return 0.5F * k + 0.5F * Mth.sin(k * Mth.HALF_PI); }
-
-    private static final float TURN = BUMP - 0.62F;
-    private Vec3 herWay(float t) { return t < TURN ? hers.at(Ease.smooth(t, GO + 0.1F, TURN + 0.1F) / Ease.smooth(TURN, GO + 0.1F, TURN + 0.1F)) : back.at(Ease.glide(Ease.span(t, TURN, BUMP))); }
+    private static final float EAST = -90;
 
     @Override protected void pose(float t) {
-        if (t < HIT - FALL * 0.75F) mona.away();
-        else if (t < CLOSE) arrive(t);
-        else if (t < MELLY) greet(t);
-        else if (t < CHASE) meet(t);
-        else chase(t);
-        if (t < MELLY) melly.away();
-    }
-
-    private void arrive(float t) {
-        Mark m = hush.mark;
-        float dt = t - HIT, up = Ease.span(dt, 1.0F, 1.45F);
-        mona.put(dt < 0 ? fall(dt) : m.on(0, 0), m.face(dt < 0 ? 500 * -dt / FALL - 14 : -14 + 6 * Ease.smooth(up)));
-        // Rows with his arms like somebody who has not planned this, but lands like somebody who has.
-        var standing = Moves.both(Moves.idle(t, 0), Moves.hips());
-        mona.gesture(dt < 0 ? Moves.fall(t) : up < 1 && up > 0 ? Moves.mix(Moves.land(1), standing, Ease.pop(up)) : up > 0 ? standing : Moves.land(1));
-        mona.squash(dt < 0 ? 1.28F : up > 0 ? 1 + 0.14F * Mth.sin(up * Mth.PI) - 0.06F * Moves.wobble(dt - 1.45F) : 1 - 0.45F * Moves.wobble(dt));
-        // First down at the ground, then slowly up into the camera.
-        float lift = Ease.pop(Ease.span(dt, 0.55F, 0.95F));
-        Vec3 eye = hush.at(t).pos();
-        float yaw = Mark.towards(mona.position(), eye);
-        // Shakes the dust out of his ears.
-        float shake = Ease.window(dt, 0.95F, 1.05F, 1.35F, 1.5F) * Mth.sin(dt * 32) * 16;
-        mona.look(Mth.rotLerp(lift, mona.yBodyRot, yaw) + shake, dt < 0 ? 25 : Mth.lerp(lift, 48, up > 0 ? -9 + 3 * up : -22 + 13 * Ease.smooth(up)));
-    }
-
-    private void greet(float t) {
-        Mark m = hero.mark;
-        float dt = t - CLOSE, out = Ease.pop(Ease.span(dt, 0.35F, 0.7F)), wave = Ease.smooth(dt, 0.85F, 1.15F);
-        mona.put(m.on(0, 0), m.face(6));
-        var stand = Moves.idle(t, 0);
-        // Behind the back - and there it is.
-        var hidden = Moves.both(stand, Moves.mix(Moves.hips(), Moves.hide(), Ease.smooth(dt, 0, 0.3F)));
-        var shown = Moves.both(stand, Moves.show(1.0F));
-        var waving = Moves.both(shown, Moves.waveLeft(t));
-        mona.gesture(dt < 0.35F ? hidden : wave == 0 ? Moves.mix(hidden, shown, out) : Moves.mix(shown, waving, Ease.pop(wave)));
-        mona.carry(Bits.pizza(Ease.pop(Ease.span(dt, 0.3F, 0.55F))), null);
-        mona.squash(1 - 0.06F * Ease.window(dt, 0.1F, 0.3F, 0.32F, 0.42F) + 0.05F * Moves.arc(Ease.span(dt, 0.35F, 0.7F)) + 0.012F * Mth.sin(dt * 11) * wave);
-        Vec3 eye = hero.at(dt).pos();
-        mona.lookAt(eye);
-        // A glance at the pizza first, he is proud of it.
-        float glance = Ease.window(dt, 0.35F, 0.5F, 0.75F, 0.95F);
-        mona.look(mona.getYHeadRot() + 24 * glance, mona.getXRot() + 22 * glance);
-    }
-
-    private void meet(float t) {
-        Mark m = both.mark;
-        float dt = t - MELLY, slide = Ease.clamp(dt / (STOP - MELLY)), brake = 1 - (1 - slide) * (1 - slide) * (1 - slide), seen = Ease.smooth(dt, 0.35F, 0.6F), hide = Ease.smooth(dt, 1.75F, 2.05F);
-        Vec3 eye = both.at(dt).pos();
-        float x = Mth.lerp(brake, 6.5F, 0.95F) + 0.12F * Moves.wobble(t - STOP);
-        // Turns twice while sliding in, leaning back against it.
-        float around = 720 * (1 - Ease.out(slide)), settle = Moves.wobble(t - STOP);
-        melly.put(m.along(x, 0).lerp(m.on(x, 0), slide), m.face(-28));
-        var stand = Moves.both(Moves.idle(t, 5), Moves.hips());
-        var ask = Moves.both(Moves.both(Moves.idle(t, 5), Moves.hips()), Moves.point(true));
-        float pointing = Ease.pop(Ease.span(dt, 1.15F, 1.4F));
-        melly.gesture(slide < 1 ? Moves.both(Moves.rest(), Moves.mix(Moves.cheer(t), Moves.shrug(1), slide)) : pointing == 0 ? Moves.mix(Moves.both(Moves.rest(), Moves.shrug(1)), stand, Ease.pop(Ease.span(t, STOP, STOP + 0.25F))) : Moves.mix(stand, ask, pointing));
-        melly.turn(0, slide < 1 ? 20 * (1 - slide * slide) : -9 * settle, around, 0);
-        melly.squash(1 - 0.05F * (1 - slide) + 0.09F * settle);
-        if (slide < 0.8F) melly.lookAt(eye); else melly.lookAt(m.air(-0.95, 1.55, 1.1));
-
-        // He munches, jumps when something orange shoots past, and lets the pizza vanish.
-        float fright = Ease.span(dt, 0.32F, 0.72F), hop = 0.42F * Moves.arc(fright);
-        mona.put(m.on(-0.95, 0).add(0, hop, 0), m.face(18 + 22 * seen));
-        var stay = Moves.idle(t, 0);
-        var eating = Moves.both(stay, Moves.eat(t));
-        var shocked = Moves.both(stay, Moves.mix(Moves.show(1.0F), Moves.cheer(t), 0.55F));
-        var calm = Moves.both(stay, Moves.show(1.0F));
-        var hiding = Moves.both(stay, Moves.hide());
-        mona.gesture(fright == 0 ? eating : dt < 0.8F ? Moves.mix(eating, shocked, Ease.smooth(fright * 3)) : hide == 0 ? Moves.mix(shocked, calm, Ease.pop(Ease.span(dt, 0.8F, 1.1F))) : Moves.mix(calm, hiding, Ease.pop(hide)));
-        mona.carry(dt < 0.8F ? Bits.pizzaSide(1) : Bits.pizza(1), null);
-        mona.squash(Moves.spring(dt - 0.32F, 0.4F));
-        mona.lookAt(m.air(0.95, 1.6, 1.1));
-        if (fright == 0) mona.look(m.face(8), 3);
-        // Looks anywhere but at Melly.
-        if (hide > 0) mona.look(Mth.rotLerp(hide, mona.getYHeadRot(), m.face(-28)), Mth.lerp(hide, mona.getXRot(), -24));
-    }
-
-    private void chase(float t) {
-        Mark m = gag.mark;
-        float bump = t - BUMP, five = t - FIVE, pose = Ease.smooth(t, POSE - 0.45F, POSE);
-        if (t < BUMP) {
-            // He tiptoes for a moment, then he is gone.
-            float ready = Ease.window(t, GO - 0.4F, GO - 0.1F, GO - 0.06F, GO + 0.02F);
-            Vec3 at = hisWay(t), next = hisWay(t + 0.04F);
-            boolean off = t > GO;
-            float along = his.length * round(t);
-            mona.put(on(at), off ? Mark.towards(on(at), on(next)) : m.face(18 + 125 * Ease.smooth(t, GO - 0.3F, GO)));
-            var hidden = Moves.both(Moves.idle(t, 0), Moves.hide());
-            mona.gesture(off ? Moves.both(Moves.run(along), Moves.raise()) : hidden);
-            mona.carry(off ? Bits.pizzaUp(1) : Bits.pizza(1), null);
-            mona.tilt(off ? 12 - 8 * Ease.smooth(t, BUMP - 0.2F, BUMP) : -14 * ready, off ? -9 : 0);
-            mona.squash(1 - 0.16F * ready + (off ? 0.08F * (1 - Ease.span(t, GO, GO + 0.3F)) : 0));
-            // Whistles; and when he comes round the tree he looks back over his shoulder instead of ahead.
-            if (!off) mona.look(m.face(-28 + 10 * Mth.sin(t * 9)), -24);
-            else mona.look(mona.yBodyRot - 70 * Ease.window(t, BUMP - 0.6F, BUMP - 0.4F, BUMP - 0.1F, BUMP + 0.1F), -4);
-
-            float ready2 = Ease.window(t, GO - 0.1F, GO + 0.12F, GO + 0.16F, GO + 0.22F);
-            Vec3 h = herWay(t), later = herWay(t + 0.04F);
-            boolean on = t > GO + 0.12F;
-            // Where she goes, and the quick turn behind the tree.
-            Vec3 in = on(herWay(TURN - 0.05F)), end = on(herWay(TURN - 0.01F));
-            float around = Ease.smooth(t, TURN - 0.02F, TURN + 0.14F), ahead = on && t < TURN - 0.05F ? Mark.towards(on(h), on(later)) : Mark.towards(in, end);
-            melly.put(on(h), !on ? m.face(-28 - 152 * Ease.smooth(t, GO - 0.1F, GO + 0.12F)) : t < TURN - 0.02F ? ahead : Mth.rotLerp(around, ahead, Mark.towards(on(h), on(back.at(Ease.glide(Ease.span(t, TURN, BUMP)) + 0.05F)))));
-            float path = t < TURN ? hers.length * Ease.smooth(t, GO + 0.1F, TURN + 0.1F) : hers.length + back.length * Ease.glide(Ease.span(t, TURN, BUMP));
-            // Both hands out for the pizza.
-            melly.gesture(on ? Moves.both(Moves.run(path), Moves.mix(Moves.cheer(t), Moves.fish(0.3F), 0.8F)) : Moves.both(Moves.idle(t, 5), Moves.mix(Moves.hips(), Moves.shrug(1), Ease.smooth(t, CHASE, CHASE + 0.35F))));
-            melly.tilt(on ? 14 : -12 * ready2, 0);
-            melly.squash(1 - 0.13F * ready2);
-            if (!on) melly.lookAt(on(at).add(0, 1.5, 0));
-            return;
+        int n = shot(t);
+        float u = t - BEGUN[n];
+        for (int i = 0; i < GROUP.length; i++) {
+            if (n == 0) walk(i, ways[0][i], t, u);
+            else if (n == 3) walk(i, ways[2][i], t, u);
+            else if (i > 1) walk(i, ways[1][i], t, t - MONA + 0.8F);
         }
-        // Thrown back by each other, looking up after the pizza; then a leap, a slap of hands; then back to back.
-        float back = Ease.out(Ease.span(bump, 0, 0.3F)), dizzy = Moves.wobble(bump), jump = Ease.span(t, FIVE - 0.3F, FIVE + 0.3F), hop = 0.5F * Moves.arc(jump);
-        float gap = 0.52F + 0.4F * back - 0.2F * Ease.smooth(t, FIVE - 0.4F, FIVE) - 0.3F * pose;
-        Vec3 eye = gag.at(t - CHASE).pos(), slice = m.air(0, flight(t), 0.1);
-        for (int i = 0; i < 2; i++) {
-            Actor who = i == 0 ? mona : melly;
-            // Mona is on the right now.
-            int side = i == 0 ? 1 : -1;
-            who.put(m.on(side * gap, 0).add(0, hop, 0), m.face(-side * Mth.lerp(pose, 64, -36)));
-            var stand = Moves.idle(t, i * 5);
-            var hit = Moves.both(stand, Moves.shrug(1.1F));
-            // The hands further from the camera slap, the nearer ones catch, so that no arm is in front of a face. Back to back it is the other way round.
-            var catching = i == 0 ? Moves.both(stand, Moves.both(Moves.highFive(), Moves.showLeft(0.6F))) : Moves.both(stand, Moves.both(Moves.highFiveLeft(), Moves.show(0.6F)));
-            var proud = i == 0 ? Moves.both(stand, Moves.raiseLeft()) : Moves.both(stand, Moves.raise());
-            who.gesture(pose > 0 ? Moves.mix(catching, proud, pose < 1 ? Ease.pop(pose) : 1) : Moves.mix(hit, catching, Ease.smooth(t, FIVE - 0.45F, FIVE - 0.08F)));
-            who.squash(bump < FIVE - 0.3F - BUMP - 0.25F ? 1 - 0.3F * dizzy : Moves.spring(t - (FIVE - 0.3F), 0.6F));
-            who.tilt(-16 * Math.max(0, dizzy) - 5 * pose, 0);
-            if (t > FIVE) { var half = pose > 0.5F ? Bits.pizzaUp(1) : Bits.pizzaSide(1); who.carry(i == 0 ? null : half, i == 0 ? half : null); }
-            if (t < FIVE - 0.1F) who.lookAt(slice); else if (pose == 0) who.lookAt(m.air(-side * gap, 1.6 + hop, 0.9));
-            else { float yaw = Mark.towards(who.position(), eye); who.look(Mth.rotLerp(pose, m.face(-side * 64), yaw), -3 * pose); }
+        if (n == 1 || n == 2) mona(t);
+        if (n == 1) cast[1].away();
+        if (n == 2) melly(t, u);
+    }
+
+    /** What the group does on the way and at the lookout. */
+    private void walk(int i, Way way, float t, float u) {
+        Hiker h = GROUP[i];
+        Actor a = cast[i];
+        Vec3 p = way.at(u), next = way.at(u + 0.06F), before = way.at(u - 0.06F);
+        float far = way.far(u) + h.seed * 0.37F, pace = Math.max(0, way.pace(u)), going = Ease.clamp(pace / 1.6F);
+        boolean last = u > way.end - 1.2F && t > ALL;
+        float yaw = Mark.towards(ridge.on(before.x, before.z), ridge.on(next.x, next.z));
+        // Those at the sides turn a little to the middle.
+        float rest = EAST + (float) h.z * (i < 2 ? 3 : 5);
+        a.put(ridge.on(p.x, p.z), way.far(u) >= way.rail.length - 0.01F ? rest : Mth.rotLerp(last ? 1 - going : 0, yaw, rest));
+        boolean jogs = h.gear.equals("jogs") && t > ALL;
+        var body = Moves.mix(Moves.idle(t, h.seed), jogs ? Moves.run(far) : Moves.walk(far, Math.min(1, pace / 2)), going);
+        a.gesture(arms(h, body, t, far, going, i == 0));
+        a.back(i < 2 ? Bits.cape(t + i, 0.28F + 0.2F * going + 0.08F * Mth.sin(t * 1.7F + i)) : h.pack);
+        a.tilt(4 * going * (jogs ? 2 : 1), 0);
+        // Over the land, each a little differently; some look at each other on the way.
+        float to = i == 0 ? 8 : i == 1 ? -10 : 9 * Mth.sin(h.seed * 2.1F), side = 0;
+        if (h.gear.equals("waves")) side = -45 * Ease.window(t, ALL + 0.6F, ALL + 0.9F, ALL + 2.0F, ALL + 2.4F);
+        if (i == 3) side = 35 * Ease.window(t, ALL + 1.2F, ALL + 1.5F, ALL + 2.1F, ALL + 2.5F);
+        if (i < 2) side = (i == 0 ? -32 : 32) * Ease.window(t, ALL + 0.7F + i * 0.15F, ALL + 1.1F, ALL + 1.7F, ALL + 2.1F);
+        a.look(Mth.rotLerp(last ? 1 - going : 0, a.yBodyRot, EAST + to) + side, (i < 2 ? -4 : -7) + (going > 0.5F ? 3 : 0));
+        if (jogs) { float puff = Ease.window(u, way.end - 0.1F, way.end + 0.05F, way.end + 0.15F, way.end + 0.5F); a.squash(1 - 0.05F * puff); }
+    }
+
+    private Consumer<PlayerModel<?>> arms(Hiker h, Consumer<PlayerModel<?>> body, float t, float far, float going, boolean first) {
+        if (h.gear.equals("pole")) return Moves.both(body, Moves.pole());
+        if (h.gear.contains("staff")) body = Moves.both(body, Moves.staff(reach(far, going)));
+        if (h.gear.contains("light")) body = Moves.both(body, Moves.light(0.75F + 0.06F * Mth.sin(far * 5)));
+        // He stands like somebody who has arrived.
+        if (first) body = Moves.mix(body, Moves.both(body, m -> { m.leftArm.xRot = 0.42F; m.leftArm.yRot = -0.5F; m.leftArm.zRot = -0.62F; }), 1 - going);
+        if (h.gear.equals("waves")) body = Moves.mix(body, Moves.both(body, Moves.wave(t)), Ease.window(t, ALL + 0.6F, ALL + 0.95F, ALL + 1.9F, ALL + 2.3F));
+        return body;
+    }
+
+    /** The staff goes with every whole stride: set down in front, passed, swung forward again. */
+    private static float cycle(float far) { return Mth.frac(far / STRIDE + 0.5F); }
+    private static float reach(float far, float going) { return Mth.lerp(going, 0.92F, 0.74F + 0.28F * Mth.cos(cycle(far) * Mth.TWO_PI)); }
+
+    /** Where the staff of somebody who walks touches the ground, or how high it is lifted on the way to the next place. */
+    private static Vec3 foot(Actor a, float far, float going) {
+        float c = cycle(far), swing = Ease.smooth(c, 0.5F, 1), ahead = c < 0.5F ? 0.66F - STRIDE * c : Mth.lerp(swing, 0.66F - STRIDE * 0.5F, 0.66F), up = c < 0.5F ? 0 : 0.2F * Moves.arc((c - 0.5F) * 2);
+        Vec3 f = Vec3.directionFromRotation(0, a.yBodyRot);
+        return a.position().add(f.scale(Mth.lerp(going, 0.5F, ahead))).add(new Vec3(-f.z, 0, f.x).scale(0.52)).add(0, up * going, 0);
+    }
+
+    /** Down comes the staff; then he stands and looks out over the land. */
+    private void mona(float t) {
+        Actor a = cast[0];
+        float dt = t - HIT, lifted = dt < 0 ? 1 : 0, up = Ease.smooth(dt, 0.7F, 2.2F), look = t - MELLY;
+        float z = t < MELLY ? 0.05F : 0.72F;
+        a.put(ridge.on(-5, z), EAST + 7);
+        var stand = Moves.both(Moves.idle(t, 0), Moves.staff(0.95F + 0.35F * lifted * Ease.clamp(-dt / 0.11F)));
+        a.gesture(Moves.both(stand, m -> { m.leftArm.xRot = 0.42F; m.leftArm.yRot = -0.5F; m.leftArm.zRot = -0.62F; }));
+        a.back(Bits.cape(t, 0.42F + 0.1F * Mth.sin(t * 1.7F)));
+        // From the ground up to the far hills, slowly along them; then to where Melly points.
+        float along = t < MELLY ? Mth.lerp(Ease.smooth(dt, 1.4F, 3.9F), -20, 20) : 0;
+        a.look(EAST + 7 + along, Mth.lerp(up, 16, -5));
+        if (t >= MELLY) {
+            float meet = Ease.window(look, 0.25F, 0.65F, 1.15F, 1.6F), nod = Ease.window(look, 1.65F, 1.8F, 1.82F, 2.0F);
+            a.look(EAST + 7 + 13 * (1 - Ease.smooth(look, 0.1F, 0.5F)) - 48 * meet - 10 * Ease.smooth(look, 1.2F, 1.6F), -5 + 9 * nod + 4 * meet);
         }
     }
 
-    /** The middle of the thrown pizza over the ground. */
-    private static float flight(float t) { float k = Ease.span(t, BUMP, FIVE); return 1.5F + 0.55F * k + 0.95F * Moves.arc(k); }
+    /** Steps up beside him, looks through the spyglass, and shows the way. */
+    private void melly(float t, float u) {
+        Actor a = cast[1];
+        float k = Ease.clamp(u / 0.75F), far = 1.5F * (1 - (1 - k) * (1 - k)), going = 1 - k, spy = Ease.window(u, 0.4F, 0.72F, 1.1F, 1.4F), show = Ease.smooth(u, 1.15F, 1.6F);
+        a.put(ridge.on(-6.45 + far, -0.62), EAST - 4);
+        a.look(EAST - 4 + 24 * Ease.window(u, 0.05F, 0.25F, 0.35F, 0.6F) - 7 * show, -4);
+        var body = Moves.both(Moves.mix(Moves.idle(t, 3), Moves.walk(far, 0.9F), going), Moves.light(0.7F));
+        a.gesture(Moves.mix(Moves.mix(body, Moves.both(body, Moves.point(1.27F)), show), Moves.both(body, Moves.spy()), spy));
+        a.back(Bits.cape(t + 1, 0.4F + 0.1F * Mth.sin(t * 1.7F + 1)));
+    }
+
+    // ---- drawing ----
 
     @Override protected void draw(WorldDraw w, float t) {
-        Vec3 sun = Look.sun(set.level), foot = hush.mark.on(0, 0);
+        Vec3 sun = Look.sun(set.level);
+        int n = shot(t);
+        float u = t - BEGUN[n];
         if (w.solid()) {
             Bits.sky(w, 0xEE9040, 0xD8707C, 0x4654A8, 0.93F);
             Air.glow(w, sun, 24, 0xFF8A34, 0.22F);
-            Air.glow(w, sun, 7, 0xFFE0A0, 0.6F);
+            Air.glow(w, sun, 6, 0xFFE0A0, 0.45F);
             horizon.draw(w);
+            ridge.draw(w);
         } else {
             horizon.edge(w);
-            Air.rays(w, t, sun, plaza.at().add(sun.scale(22)), 22, 0xFFB868, 0.045F);
+            Air.rays(w, t, sun, ridge.at(0, 1, 0).add(sun.scale(24)), 22, 0xFFB868, 0.035F);
+            // Mist that the wind carries over the crest.
+            for (int i = 0; i < 9; i++) {
+                float k = Mth.frac(t * 0.07F + Ease.noise(i, 71)), x = -20 + 24 * k;
+                Fx.glow(w, ridge.at(x, Ridge.high(x) + 0.3 + 0.5 * Ease.noise(i, 72), 9 * Ease.noise(i, 73) - 5.5), 2.6F + 1.6F * Ease.noise(i, 74), 0xFFC48A, 0.09F * Moves.arc(k));
+            }
+            // Birds far out, on their way home.
+            Air.birds(w, t, ridge.at(-60 + 2.2 * t, 13, -32 + 1.5 * t), new Vec3(2.2, 0.1, 1.5), 9, 0.8F, 0x3A2430, 0.9F);
+            gust(w, t);
         }
-        Deck.draw(w, plaza);
-        tree.draw(w, t, Moves.wobble(t - HIT) + 0.5F * Moves.wobble(t - BUMP));
-        Mark m = shot(t).mark;
-        float dt = t - HIT;
-        if (t > HIT) lit(w, mona, sun);
-        if (t >= MELLY) lit(w, melly, sun);
-        if (t < CLOSE) {
-            // First only a glint in the evening sky, then somebody with a tail of light, and a shadow that closes in on the ground.
-            if (dt < 0 && dt > -FALL) {
-                float k = -dt / FALL, come = Ease.smooth(dt, -FALL, -FALL + 0.35F);
-                Vec3 at = fall(dt).add(0, 0.9, 0);
-                Bits.glint(w, at, (1.2F + 9 * k) * (0.8F + 0.2F * Mth.sin(t * 21)), 0xFFE9B8, come * (0.35F + 0.65F * k));
-                Fx.glow(w, at, 1.3F + 3.5F * k, Look.GOLD, 0.55F * come);
-                for (int i = 1; i < 16; i++) if (dt - i * 0.022F > -FALL) Fx.glow(w, fall(dt - i * 0.022F).add(0, 0.9, 0), (1.0F + 3 * k) * (1 - i / 20F), i < 5 ? 0xFFE0A0 : Look.GOLD, 0.34F * come * (1 - i / 16F));
-                for (int i = 0; i < 26; i++) {
-                    float late = 0.02F + 0.35F * Ease.noise(i, 41);
-                    if (dt - late > -FALL) Air.petal(w, fall(dt - late).add(Ease.noise(i, 42) * 1.6 - 0.8, 0.4 + Ease.noise(i, 43) * 1.4 - late, Ease.noise(i, 44) * 1.6 - 0.8), t * 9 + i, 0.13, i % 3 == 0 ? 0xFFF0D0 : 0xFFB7CC, 1 - late * 2.4F);
-                }
-                Bits.shadow(w, foot, new Vec3(0, 1, 0), 0, 0.5F + 2.4F * k, 0.75F * (1 - k) * come);
-            }
-            // The birds have noticed it first.
-            for (int i = 0; i < 7; i++) {
-                float up = t - 0.75F - i * 0.08F, left = -2.2F - 0.9F * (i % 4), rise = 1.1F + 0.45F * (i % 3);
-                if (up > 0) Air.birds(w, t + i, tree.crown.add(hush.mark.air(-2 + left * up, -0.8 + 0.2 * i + rise * up, -1 + 0.4 * i - 1.5 * up).subtract(plaza.at())), hush.mark.air(left, rise, -1.5).subtract(plaza.at()), 1, 0.3F, 0x3A2C34, 1);
-            }
-            Fx.whirl(w, foot, 1.9F, dt < 0 ? 0.24F * Ease.span(t, 0.1F, HIT) + 0.24F * Ease.in(Ease.span(dt, -0.35F, 0)) : 0.5F + 0.5F * Ease.span(dt, 0, 1.2F), 0xFFC0D4);
-            // Splinters of the ground.
-            if (dt > 0 && dt < 1.1F) for (int i = 0; i < 16; i++) {
-                float a = i * 2.4F, n = Ease.noise(i, 51), far = (1.6F + 2.6F * n) * dt, high = (3.4F + 2.4F * Ease.noise(i, 52)) * dt - 6.5F * dt * dt;
-                if (high > -0.05F) Bits.block(w, ground, foot.add(Mth.cos(a) * (0.5 + far), high, Mth.sin(a) * (0.5 + far)), 0.12F + 0.1F * n, 0.12F + 0.1F * n, dt * 500 * (n + 0.3F), dt * 700 * n, Bits.light(w, foot.add(0, 1, 0)));
-            }
-            Bits.dust(w, foot, 4.0F, dt / 1.6F, 54, 1, 0xF0DDBC);
-            Bits.dust(w, foot, 2.2F, (dt - 0.05F) / 1.9F, 22, 2, 0xD6C8AA);
-            Bits.sparks(w, foot.add(0, 0.2, 0), dt, 2, 30, 3, 0xFFD070);
-            if (dt > 0) {
-                Fx.ring(w, foot.add(0, 0.05, 0), 5.5F, Ease.out(dt / 0.9F), Look.GOLD);
-                Fx.ring(w, foot.add(0, 0.05, 0), 3.2F, Ease.out((dt - 0.12F) / 0.9F), Look.CREAM);
-                if (dt < 1.7F) Fx.burst(w, foot.add(0, 0.6, 0), 5, dt / 1.7F, 70, Look.GOLD);
-                Fx.burst(w, tree.crown, 4.2F, dt / 1.75F, 90, 0xFFB7CC);
-            }
-        } else if (t < CHASE && t >= MELLY) {
-            float slide = t - MELLY;
-            for (int i = 0; i < 6; i++) { float at = i * 0.11F; Bits.dust(w, m.along(Mth.lerp(1 - (float) Math.pow(1 - at / 0.9F, 3), 6.5F, 0.95F), 0.1), 1.1F, (slide - at) / 0.8F, 8, 20 + i, 0xE2D6BC); }
-            float k = (slide - 0.55F) / 1.3F;
-            if (k > 0 && k < 1) Fx.burst(w, m.air(0.95, 0.8, 0), 3, k, 34, 0xFF8A1E);
-        } else if (t >= CHASE) {
-            for (int i = 0; i < 11; i++) { float at = GO + i * 0.13F; if (at < BUMP) Bits.dust(w, on(hisWay(at)), 0.9F, (t - at) / 0.8F, 6, 40 + i, 0xE2D6BC); }
-            Bits.dust(w, m.on(0, 0), 1.8F, (t - BUMP) / 0.9F, 18, 60, 0xE2D6BC);
-            Bits.sparks(w, m.air(0, 1.4, 0.3), t - BUMP, 1, 16, 9, 0xFFE0A0);
-            if (t > BUMP && t < FIVE) {
-                // It turns over and over, and near the top there are suddenly two of it.
-                float k = Ease.span(t, BUMP, FIVE), apart = 0.62F * Ease.smooth(k, 0.45F, 1);
-                Vec3 at = m.air(0, flight(t), 0.1);
-                Bits.pizza(w, at.add(m.air(-apart, 0, 0).subtract(m.air(0, 0, 0))), 0.72F, m.yaw(), 540 * k, 30 * Mth.sin(k * 9));
-                if (k > 0.45F) Bits.pizza(w, at.add(m.air(apart, 0, 0).subtract(m.air(0, 0, 0))), 0.72F * Ease.pop(Ease.span(k, 0.45F, 0.6F)), m.yaw(), -540 * k, -30 * Mth.sin(k * 9));
-                Bits.sparks(w, m.air(0, flight(BUMP + 0.45F * (FIVE - BUMP)), 0.1), t - BUMP - 0.45F * (FIVE - BUMP), 0.9F, 14, 12, Look.GOLD);
-            }
-            float five = t - FIVE;
-            Bits.sparks(w, m.air(0, 2.3, 0), five, 1.4F, 26, 14, 0xFFE9B0);
-            if (five > 0 && five < 1.5F) {
-                Fx.burst(w, m.air(0, 2.4, 0), 4, five / 1.5F, 60, Look.GOLD);
-                Fx.ring(w, m.on(0, 0).add(0, 0.05, 0), 4, Ease.out((five - 0.3F) / 0.9F), Look.GOLD);
-            }
-            Bits.dust(w, m.on(0, 0), 1.6F, (five - 0.3F) / 0.9F, 14, 61, 0xE2D6BC);
+        for (int i = 0; i < GROUP.length; i++) if (n != 1 || i != 1) gear(w, i, t, n, u, sun);
+        if (n == 1) {
+            Vec3 foot = ridge.on(-4.42, 0.55);
+            float dt = t - HIT;
+            Fx.ring(w, foot.add(0, 0.06, 0), 1.6F, Ease.out(dt / 1.1F), Look.GOLD);
+            Bits.dust(w, foot, 1.0F, dt / 1.1F, 18, 3, 0xE6D2AE);
+            if (dt > 0 && dt < 1.6F) Fx.burst(w, foot.add(0, 0.1, 0), 2.2F, dt / 1.6F, 26, 0xFFC4D2);
         }
-        // A last sparkle on both slices.
-        if (t > POSE) for (int i = -1; i <= 1; i += 2) Bits.glint(w, m.air(i * 0.6, 1.98, 0.3), 0.8F, 0xFFF0C8, Ease.window(t, POSE, POSE + 0.12F, POSE + 0.2F, POSE + 0.75F));
-        Fx.drift(w, t, 60, 0xFFC4D2);
+        Fx.drift(w, t, 70, 0xFFC4D2);
     }
 
-    private static void lit(WorldDraw w, Actor who, Vec3 sun) {
-        Vec3 p = who.position();
-        Bits.shadow(w, p, sun, 1.7F, 0.42F, 0.55F);
-        Bits.rim(w, p, 0xFFC070, 0.4F);
+    /** Petals that the wind takes out of the tree and along the trail. */
+    private void gust(WorldDraw w, float t) {
+        for (int i = 0; i < 90; i++) {
+            float a = Ease.noise(i, 81), b = Ease.noise(i, 82), c = Ease.noise(i, 83), life = 3.4F + 2 * a, k = Mth.frac((t + 20) / life + b);
+            float x = -7 + 6 * c + 13 * k, y = 4.6F + 1.8F * a - 4.6F * k + 0.5F * Mth.sin(k * 9 + i), z = -8.5F + 5 * b + (3 + 8 * a) * k * k + 0.4F * Mth.sin(k * 7 + i * 2);
+            Air.petal(w, ridge.at(x, Math.max(y, 0.05), z), t * (3 + 3 * a) + i, 0.07 + 0.03 * c, i % 4 == 0 ? 0xFFF0DC : 0xFFB3CC, Math.min(1, 6 * Moves.arc(k)));
+        }
+    }
+
+    /** What they hold, and their light and shadow. */
+    private void gear(WorldDraw w, int i, float t, int n, float u, Vec3 sun) {
+        Hiker h = GROUP[i];
+        Actor a = cast[i];
+        Vec3 right = a.hand(true), left = a.hand(false), f = Vec3.directionFromRotation(0, a.yBodyRot), at = a.position();
+        int light = Bits.light(w, at.add(0, 1, 0));
+        if (at.x > ridge.at(Ridge.CREST, 0, 0).x) Bits.shadow(w, at, sun, 1.7F, 0.42F, 0.5F);
+        Bits.rim(w, at, 0xFFC070, i < 2 ? 0.18F : 0.10F);
+        if (h.gear.contains("staff")) {
+            Way way = n == 0 ? ways[0][i] : n == 3 ? ways[2][i] : i > 1 ? ways[1][i] : null;
+            float dt = t - HIT;
+            Vec3 foot = way == null ? ridge.on(-4.42, n == 1 ? 0.55 : 1.22).add(0, 0.05 + Math.max(0, -dt) * 4, 0)
+                    : foot(a, way.far(n == 1 || n == 2 ? t - MONA + 0.8F : u) + h.seed * 0.37F, Ease.clamp(Math.max(0, way.pace(n == 1 || n == 2 ? t - MONA + 0.8F : u)) / 1.6F));
+            Vec3 way2 = right.subtract(foot).normalize(), top = foot.add(way2.scale(i == 0 ? 2.05 : 1.8));
+            Bits.rod(w, foot, top, i == 0 ? 0.085F : 0.075F, (i == 0 ? Blocks.STRIPPED_DARK_OAK_LOG : Blocks.STRIPPED_SPRUCE_LOG).defaultBlockState(), light);
+            if (i == 0) {
+                Bits.rod(w, top, top.add(way2.scale(0.13)), 0.15F, Blocks.GOLD_BLOCK.defaultBlockState(), light);
+                Bits.rod(w, foot.add(way2.scale(0.02)), foot.add(way2.scale(0.12)), 0.11F, Blocks.GOLD_BLOCK.defaultBlockState(), light);
+            }
+        }
+        if (h.gear.contains("light")) {
+            Vec3 hangs = left.add(0, -0.36, 0).add(f.scale(0.03 * Mth.sin(t * 4 + i)));
+            Bits.block(w, Blocks.LANTERN.defaultBlockState(), hangs, 0.62F, 0.62F, -a.yBodyRot, 0, 0xF000F0);
+            Fx.glow(w, hangs.add(0, 0.16, 0), 0.95F, 0xFFB050, 0.42F + 0.05F * Mth.sin(t * 11 + i));
+        }
+        if (h.gear.equals("pole")) {
+            Vec3 foot = right.add(0, -0.55, 0), top = right.add(f.scale(0.04)).add(0, 2.35, 0), across = new Vec3(-f.z, 0, f.x).scale(0.72);
+            Bits.rod(w, foot, top, 0.08F, Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState(), light);
+            Bits.rod(w, top.add(0, -0.12, 0).subtract(across), top.add(0, -0.12, 0).add(across), 0.07F, Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState(), light);
+            Bits.rod(w, top, top.add(0, 0.14, 0), 0.14F, Blocks.GOLD_BLOCK.defaultBlockState(), light);
+            if (w.solid()) {
+                Vec3 c = top.add(f.scale(0.06)).add(0, -0.12, 0).subtract(w.cam());
+                var p = w.pose();
+                p.pushPose();
+                p.translate(c.x, c.y, c.z);
+                p.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-a.yBodyRot));
+                Bits.cloth(p, w.buffers(), false, 1.3F, 1.66F, t, 0.22F + 0.12F * Mth.sin(t * 1.3F), light);
+                p.popPose();
+            }
+        }
+        if (i == 1) {
+            float spy = n == 2 ? Ease.window(u, 0.4F, 0.72F, 1.1F, 1.4F) : 0, show = n == 2 ? Ease.smooth(u, 1.15F, 1.6F) : 0;
+            Vec3 look = Vec3.directionFromRotation(a.getXRot(), a.getYHeadRot()), dir = f.scale(0.6).add(0, -0.5, 0).normalize().lerp(look, Math.max(spy, show)).normalize(), eye = right.add(0, 0.05 * spy, 0);
+            Bits.rod(w, eye.subtract(dir.scale(0.30)), eye.add(dir.scale(0.06)), 0.07F, Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState(), light);
+            Bits.rod(w, eye.add(dir.scale(0.04)), eye.add(dir.scale(0.34)), 0.095F, Blocks.GOLD_BLOCK.defaultBlockState(), light);
+            if (n == 2) Bits.glint(w, eye.add(dir.scale(0.4)), 0.75F, 0xFFF0C8, Ease.window(u, 0.72F, 0.84F, 0.9F, 1.15F));
+        }
     }
 
     @Override protected void overlay(GuiGraphics g, float t, int width, int height) {
-        Component role = Component.translatable("skm4intro.owners.role"), a = Component.translatable("skm4intro.owners.mona"), b = Component.translatable("skm4intro.owners.melly");
-        Titles.card(g, a, role, t, HIT + 0.75F, MELLY - 0.1F, true, width, height);
-        Titles.speech(g, a, Component.translatable("skm4intro.owners.mona.says"), t, CLOSE + 0.5F, MELLY - 0.05F, width, height);
-        Titles.card(g, b, role, t, STOP - 0.25F, CHASE + 0.1F, true, width, height);
-        Titles.speech(g, b, Component.translatable("skm4intro.owners.melly.says"), t, STOP + 0.2F, CHASE + 0.55F, width, height);
+        Component role = Component.translatable("skm4intro.owners.role");
+        Titles.card(g, Component.translatable("skm4intro.owners.mona"), role, t, HIT + 1.3F, MELLY - 0.02F, true, width, height);
+        Titles.card(g, Component.translatable("skm4intro.owners.melly"), role, t, MELLY + 0.3F, ALL - 0.02F, true, width, height);
+        Titles.line(g, Component.translatable("skm4intro.owners.1"), t, ALL + 0.3F, ALL + 2.15F, width, height);
+        Titles.line(g, Component.translatable("skm4intro.owners.2"), t, ALL + 2.2F, length - 0.05F, width, height);
     }
 
     /** The sun stands a little over the hills and goes down slowly. */
-    private static final float EARLY = 36000 - Air.when(12), LATE = 36000 - Air.when(6);
+    private static final float EARLY = 36000 - Air.when(12), LATE = 36000 - Air.when(7);
     @Override protected float sun(float t) { return Mth.lerp(t / length, EARLY, LATE); }
 
     @Override protected Look.Grade grade(float t) {
-        float far = (float) camera(t).pos().distanceTo(plaza.at().add(0, 1.3, 0)), flash = t < HIT ? 0 : (float) Math.exp(-7 * (t - HIT));
-        return new Look.Grade(0.45F, 1.1F + 0.3F * flash, 0.34F, 0.5F, 0, 0, far, t < CLOSE ? 0.4F : t < MELLY ? 0.85F : 0.55F);
+        int n = shot(t);
+        Vec3 sharp = n == 0 ? ridge.at(-7, 1, 0) : n < 3 ? ridge.at(-5, 1.3, 0.1) : ridge.at(1, 1, 0);
+        float far = (float) camera(t).pos().distanceTo(sharp);
+        return new Look.Grade(0.45F, 1.1F, 0.34F, 0.5F, 0, 0, far, n == 0 ? 0.25F : n == 3 ? 0.3F : 0.75F);
     }
 }
