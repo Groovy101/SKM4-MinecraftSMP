@@ -164,7 +164,7 @@ public final class Compiler extends Scene {
 
     // ---- him ----
 
-    @Override protected void enter() { hero = set.cast.actor("groovy101", false); }
+    @Override protected void enter() { hero = set.cast.actor("stranger", false); }
 
     @Override protected void leave() { hero = null; }
 
