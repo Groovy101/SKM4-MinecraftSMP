@@ -186,6 +186,7 @@ public final class Builders extends Part {
         return false;
     }
 
+    @Override public int side() { return 1; }
     @Override public float sun(float t) { return 2300 + t * 18; }
     @Override public Look.Grade grade(float t) { return Look.PLAIN.warmth(0.3F); }
 

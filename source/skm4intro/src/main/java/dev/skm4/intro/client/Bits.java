@@ -1,16 +1,20 @@
 package dev.skm4.intro.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import dev.skm4.intro.SKM4Intro;
 import java.io.IOException;
 import java.io.InputStream;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
@@ -142,6 +146,64 @@ public final class Bits {
             v.addVertex(m, (float) c.x + tip.x, (float) c.y + tip.y, (float) c.z + tip.z).setColor(none);
             v.addVertex(m, (float) c.x - side.x, (float) c.y - side.y, (float) c.z - side.z).setColor(bright);
         }
+    }
+
+    // ---- the light of a film ----
+
+    private static final RenderType SKY = RenderType.create("skm4intro_sky", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1 << 13, false, false, RenderType.CompositeState.builder()
+            .setShaderState(new RenderStateShard.ShaderStateShard(GameRenderer::getPositionColorShader)).setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
+            .setCullState(RenderStateShard.NO_CULL).setWriteMaskState(RenderStateShard.COLOR_WRITE).createCompositeState(false));
+
+    /** Lays colours over the sky, behind all land: low just over the horizon, mid a little above, high from halfway up. The game's own sky is pale there, and white in snow. */
+    public static void sky(WorldDraw w, int low, int mid, int high, float alpha) {
+        if (!w.solid() || alpha <= 0) return;
+        VertexConsumer v = w.buffers().getBuffer(SKY);
+        var m = w.pose().last();
+        int chunks = Minecraft.getInstance().options.getEffectiveRenderDistance(), n = 24;
+        float far = Math.min(Math.max(chunks * 35, 180), chunks * 60);
+        float[] up = {-6, 3, 8, 14, 24, 40, 90};
+        for (int j = 0; j < up.length - 1; j++) for (int i = 0; i < n; i++) for (int c = 0; c < 4; c++) {
+            float e = up[c == 1 || c == 2 ? j + 1 : j], a = (c < 2 ? i : i + 1) * Mth.TWO_PI / n, flat = Mth.cos(e * Mth.DEG_TO_RAD) * far;
+            v.addVertex(m, Mth.cos(a) * flat, Mth.sin(e * Mth.DEG_TO_RAD) * far, Mth.sin(a) * flat).setColor(Titles.argb(alpha, Fx.blend(Fx.blend(low, mid, Ease.span(e, 0, 14)), high, Ease.span(e, 14, 40))));
+        }
+    }
+
+    /** The long shadow of somebody in a low sun. The game only has a round spot, and none at all on our own floors. sun: the way to it. */
+    public static void shadow(WorldDraw w, Vec3 feet, Vec3 sun, float tall, float wide, float alpha) {
+        if (w.solid() || alpha <= 0.01F || sun.y < 0.02) return;
+        double flat = Math.sqrt(sun.x * sun.x + sun.z * sun.z), len = Math.min(tall * flat / sun.y, 4.6);
+        Vec3 way = flat < 0.01 ? new Vec3(1, 0, 0) : new Vec3(-sun.x / flat, 0, -sun.z / flat), side = new Vec3(-way.z, 0, way.x).scale(wide), a = feet.add(way.scale(-0.45 * wide)).add(0, 0.03, 0).subtract(w.cam()), b = feet.add(way.scale(len + wide)).add(0, 0.03, 0).subtract(w.cam());
+        VertexConsumer v = w.buffers().getBuffer(Fx.SHADE);
+        var m = w.pose().last();
+        // Shade is a little blue.
+        int c = Fx.dim(0xFFF0D8, alpha);
+        v.addVertex(m, a.subtract(side).toVector3f()).setUv(0, 0).setColor(c);
+        v.addVertex(m, a.add(side).toVector3f()).setUv(0, 1).setColor(c);
+        v.addVertex(m, b.add(side).toVector3f()).setUv(0.5F, 1).setColor(c);
+        v.addVertex(m, b.subtract(side).toVector3f()).setUv(0.5F, 0).setColor(c);
+    }
+
+    /** Light from behind: a soft glow behind somebody, so that the outline stands out from what is there. */
+    public static void rim(WorldDraw w, Vec3 feet, int rgb, float alpha) {
+        Vec3 back = feet.subtract(w.cam()).multiply(1, 0, 1).normalize();
+        Fx.glow(w, feet.add(back.scale(0.7)).add(0, 1.15, 0), 1.55F, rgb, alpha);
+    }
+
+    /** A star of light with four points. */
+    public static void glint(WorldDraw w, Vec3 at, float size, int rgb, float alpha) {
+        if (w.solid() || alpha <= 0.01F || size <= 0) return;
+        Vec3 c = at.subtract(w.cam());
+        int color = Fx.dim(rgb, alpha);
+        VertexConsumer v = w.buffers().getBuffer(Fx.LIGHT);
+        for (int i = 0; i < 2; i++) {
+            var a = new org.joml.Vector3f(i == 0 ? size : size * 0.05F, 0, 0).rotate(w.camera().rotation());
+            var b = new org.joml.Vector3f(0, i == 0 ? size * 0.05F : size, 0).rotate(w.camera().rotation());
+            for (int k = 0; k < 4; k++) {
+                float p = k == 0 || k == 3 ? -1 : 1, q = k < 2 ? -1 : 1;
+                v.addVertex(w.pose().last(), (float) c.x + a.x * p + b.x * q, (float) c.y + a.y * p + b.y * q, (float) c.z + a.z * p + b.z * q).setUv(p > 0 ? 0.5F : 0, q > 0 ? 0 : 1).setColor(color);
+            }
+        }
+        Fx.glow(w, at, size * 0.35F, rgb, alpha * 0.8F);
     }
 
     // ---- pizza ----

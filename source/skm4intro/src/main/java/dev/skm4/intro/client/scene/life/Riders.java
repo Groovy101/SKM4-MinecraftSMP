@@ -252,7 +252,7 @@ public final class Riders extends Part {
         Bits.dust(w, new Vec3(straw.x, at(height, s) + 1.1, straw.z), 1.1F, (t - TOP * BEAT + 0.1F) / 0.9F, 14, 5, 0xE8C85A);
     }
 
-    @Override public float sun(float t) { return 24000 + 500 + t * 20; }
+    @Override public float sun(float t) { return 25400 + t * 20; }
     @Override public Look.Grade grade(float t) { return Look.PLAIN.warmth(0.4F).focus(6, 0.3F); }
 
     @Override public void sounds(Cues c) {

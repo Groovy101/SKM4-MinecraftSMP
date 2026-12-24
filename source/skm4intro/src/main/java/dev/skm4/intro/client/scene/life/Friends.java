@@ -43,6 +43,8 @@ public final class Friends extends Part {
         for (int i = 0; i < 5; i++) {
             float late = i * 0.05F, up = JUMP + late, down = FLAT + late * 2, k = Ease.span(b, up, down), a = RAY[i] * Mth.DEG_TO_RAD, dt = (b - down) * BEAT;
             float r = Mth.lerp(k, 1.75F, FEET), x = Mth.sin(a) * r, z = Mth.cos(a) * r * (k < 1 ? Mth.lerp(k, 0.85F, 1) : 1);
+            // While they dance nobody hides behind somebody else.
+            x += (1 - k) * (i == 2 ? 0.45F : i == 4 ? -0.85F : 0);
             Vec3 dancing = m.on(x, z), at = new Vec3(dancing.x, Mth.lerp(k, dancing.y, floor + 0.02), dancing.z);
             float hop = style[i] == 1 ? 0.16F * Math.abs(Mth.sin(b * Mth.PI)) : style[i] == 2 ? 0.1F * Math.abs(Mth.sin(b * Mth.PI)) : 0;
             if (b > up) hop = 0.95F * Moves.arc(k);
