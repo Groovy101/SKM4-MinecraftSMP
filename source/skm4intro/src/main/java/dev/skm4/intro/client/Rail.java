@@ -54,20 +54,22 @@ public final class Rail {
 
     /** The same path, but nowhere closer than this to the highest thing under it (trees too). It rises and sinks gently, long before and after the obstacle. */
     public Rail over(Stage stage, float clearance) {
-        double[] least = new double[N + 1];
+        double[] lift = new double[N + 1];
         for (int i = 0; i <= N; i++) {
             double top = -1.0e9;
             for (int x = -3; x <= 3; x += 3) for (int z = -3; z <= 3; z += 3) top = Math.max(top, stage.top(at[i].x + x, at[i].z + z));
-            least[i] = top + clearance;
+            lift[i] = Math.max(0, top + clearance - at[i].y);
         }
-        // A ramp of at most this many blocks up per block forward: every height is carried on to its neighbours, losing a little each step.
-        double step = length / N * 0.35;
+        int reach = 18;
+        // Only what the land adds is smoothed, the path's own rise and fall stay as they were drawn. Taking the highest of the neighbourhood first
+        // makes sure that the average below can't cut into a peak again.
         double[] y = new double[N + 1];
-        for (int i = 0; i <= N; i++) y[i] = Math.max(at[i].y, least[i]);
+        for (int i = 0; i <= N; i++) for (int d = -reach; d <= reach; d++) y[i] = Math.max(y[i], lift[Mth.clamp(i + d, 0, N)]);
+        // A ramp of at most this many blocks up per block forward: every lift is carried on to its neighbours, losing a little each step.
+        double step = length / N * 0.35;
         for (int i = 1; i <= N; i++) y[i] = Math.max(y[i], y[i - 1] - step);
         for (int i = N - 1; i >= 0; i--) y[i] = Math.max(y[i], y[i + 1] - step);
         Vec3[] out = new Vec3[N + 1];
-        int reach = 18;
         for (int i = 0; i <= N; i++) {
             double sum = 0, weight = 0;
             for (int d = -reach; d <= reach; d++) {
@@ -75,7 +77,7 @@ public final class Rail {
                 sum += y[Mth.clamp(i + d, 0, N)] * w;
                 weight += w;
             }
-            out[i] = new Vec3(at[i].x, sum / weight, at[i].z);
+            out[i] = new Vec3(at[i].x, at[i].y + sum / weight, at[i].z);
         }
         return new Rail(out);
     }
