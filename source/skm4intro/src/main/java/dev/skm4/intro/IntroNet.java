@@ -1,0 +1,41 @@
+package dev.skm4.intro;
+
+import dev.skm4.intro.client.Intro;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+
+/** Two small messages: "you may see the film" and "I am watching" or "I am done". */
+public final class IntroNet {
+    /** isNew: this server has never shown the player this edition. asked: the player typed /intro. */
+    record Offer(boolean isNew, boolean asked) implements CustomPacketPayload {
+        static final Type<Offer> TYPE = new Type<>(SKM4Intro.id("offer"));
+        static final StreamCodec<ByteBuf, Offer> CODEC = StreamCodec.composite(ByteBufCodecs.BOOL, Offer::isNew, ByteBufCodecs.BOOL, Offer::asked, Offer::new);
+
+        @Override public Type<Offer> type() { return TYPE; }
+    }
+
+    record State(int state) implements CustomPacketPayload {
+        static final Type<State> TYPE = new Type<>(SKM4Intro.id("state"));
+        static final StreamCodec<ByteBuf, State> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, State::state, State::new);
+
+        @Override public Type<State> type() { return TYPE; }
+    }
+
+    private IntroNet() {}
+
+    static void register(RegisterPayloadHandlersEvent e) {
+        // Optional: a player whose pack is older or newer than the server can still join.
+        var r = e.registrar("1").optional();
+        r.playToClient(Offer.TYPE, Offer.CODEC, (p, ctx) -> Intro.offered(p.isNew, p.asked));
+        r.playToServer(State.TYPE, State.CODEC, (p, ctx) -> { if (ctx.player() instanceof ServerPlayer sp) IntroServer.state(sp, p.state); });
+    }
+
+    /** From the client. A server without this mod is simply not told. */
+    public static void report(net.neoforged.neoforge.common.extensions.ICommonPacketListener c, int state) {
+        if (c.hasChannel(State.TYPE)) c.send(new State(state));
+    }
+}

@@ -1,0 +1,7 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+[[mods]]
+modId="skm4introdev"
+version="0"
+displayName="SKM4 Intro camera crew"

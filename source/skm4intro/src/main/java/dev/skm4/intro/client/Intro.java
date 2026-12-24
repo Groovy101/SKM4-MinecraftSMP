@@ -1,0 +1,267 @@
+package dev.skm4.intro.client;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import dev.skm4.intro.IntroServer;
+import dev.skm4.intro.SKM4Intro;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.fml.ModLoadingContext;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.event.RenderHighlightEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.RenderNameTagEvent;
+import net.neoforged.neoforge.client.event.SelectMusicEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.client.gui.ConfigurationScreen;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+import net.neoforged.neoforge.common.NeoForge;
+
+/** When the film starts and ends, and everything that has to be put back afterwards. */
+public final class Intro {
+    /** How long the black card waits for the land to load. */
+    private static final double PATIENCE = 14;
+    /** A step of the clock is never longer than this, so a hiccup makes the film late instead of jumping. */
+    private static final double STEP = 0.25;
+
+    /** The server's offer, until the moment is right. */
+    private static boolean waiting, asked;
+    private static Film film;
+    private static ClientLevel level;
+    private static Vec3 body;
+    private static FilmScreen screen;
+    /** Seconds of the film; below 0 the black card waits for the land. */
+    private static float time;
+    private static double black, last;
+    private static View view;
+    private static Look.Grade grade = Look.PLAIN;
+    private static float sun = -1;
+    /** Fading from the last picture into the game: 1 to 0. */
+    private static float after;
+    /** The camera crew holds the clock. Never set in the real game. */
+    public static float held = Float.NaN;
+
+    private Intro() {}
+
+    public static void register() {
+        var mod = ModLoadingContext.get().getActiveContainer();
+        mod.registerConfig(ModConfig.Type.CLIENT, IntroConfig.SPEC);
+        mod.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+        var bus = NeoForge.EVENT_BUS;
+        bus.addListener((ClientPlayerNetworkEvent.LoggingIn e) -> { stop(); waiting = false; });
+        bus.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> { stop(); waiting = false; });
+        bus.addListener((ClientTickEvent.Post e) -> guard("The film", Intro::tick));
+        bus.addListener(EventPriority.HIGHEST, (RenderFrameEvent.Pre e) -> guard("A picture", Intro::frame));
+        bus.addListener((RenderHandEvent e) -> { if (playing()) e.setCanceled(true); });
+        bus.addListener((RenderHighlightEvent.Block e) -> { if (playing()) e.setCanceled(true); });
+        bus.addListener((RenderNameTagEvent e) -> { if (playing()) e.setCanRender(net.neoforged.neoforge.common.util.TriState.FALSE); });
+        bus.addListener((SelectMusicEvent e) -> { if (playing()) e.overrideMusic(null); });
+        bus.addListener(EventPriority.LOWEST, (ViewportEvent.ComputeFov e) -> { if (view != null) e.setFOV(view.fov()); });
+        // Stopped at the very first moment, because some mods do not draw their displays as a layer of the game's own.
+        bus.addListener(EventPriority.HIGHEST, (RenderGuiEvent.Pre e) -> {
+            if (!playing() || e.isCanceled()) return;
+            e.setCanceled(true);
+            guard("The look", () -> { if (time >= 0) Look.apply(grade, time); });
+        });
+        bus.addListener((RenderGuiEvent.Post e) -> { if (after > 0) flash(e.getGuiGraphics()); });
+        bus.addListener((RenderLevelStageEvent e) -> {
+            boolean solid = e.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES;
+            if (film == null || time < 0 || !solid && e.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+            guard("Drawing in the world", () -> {
+                MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+                var pose = e.getPoseStack();
+                pose.pushPose();
+                try {
+                    film.draw(new WorldDraw(pose, buffers, e.getCamera(), e.getCamera().getPosition(), level, solid), time);
+                } finally {
+                    pose.popPose();
+                    buffers.endBatch();
+                    RenderSystem.setShaderColor(1, 1, 1, 1);
+                }
+            });
+        });
+    }
+
+    /** Nothing in here may ever cost somebody their game: on any error the film ends and everything is put back to normal. */
+    static void guard(String what, Runnable r) {
+        try {
+            r.run();
+        } catch (RuntimeException | LinkageError e) {
+            SKM4Intro.LOG.error("[SKM4 Intro] {} failed, the film ends here", what, e);
+            waiting = false;
+            end(true);
+        }
+    }
+
+    public static boolean playing() { return film != null; }
+
+    public static View view() { return view; }
+
+    public static long daytime(long real) { return sun < 0 ? real : (long) sun; }
+
+    /** True while the entrance of SKM4 Flow (or the core's) has to wait: during the film, and in the moment before it starts. */
+    public static boolean holdsEntrance() { return playing() || waiting && ready(); }
+
+    /** The server's word on whether this player is new. In a world of your own the memory of this computer counts instead. */
+    public static void offered(boolean isNew, boolean byCommand) {
+        Minecraft mc = Minecraft.getInstance();
+        if (playing()) return;
+        if (byCommand) { waiting = asked = true; return; }
+        boolean first = mc.hasSingleplayerServer() ? !Seen.already() : isNew;
+        waiting = first && IntroConfig.play();
+        asked = false;
+    }
+
+    private static boolean ready() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.player != null && mc.level != null && mc.player.isAlive() && (mc.screen == null || mc.screen instanceof ChatScreen) && mc.getOverlay() == null
+                && mc.getCameraEntity() == mc.player
+                // A server with passwords keeps players as blind spectators until they have typed theirs.
+                && !mc.player.isSpectator() && !mc.player.hasEffect(MobEffects.BLINDNESS) && !mc.player.isSleeping() && mc.player.getVehicle() == null;
+    }
+
+    private static void tick() {
+        Minecraft mc = Minecraft.getInstance();
+        if (!playing()) {
+            if (waiting && ready()) { waiting = false; start(); }
+            return;
+        }
+        if (mc.player == null || mc.level != level || !mc.player.isAlive()) { end(false); return; }
+        // Somebody new can't be hurt while watching. Whoever asked for the film again can, and then the game goes first.
+        if (mc.player.hurtTime > 0 || mc.player.isSpectator() || mc.player.position().distanceToSqr(body) > 100) { end(false); return; }
+        if (mc.screen == null) mc.setScreen(screen);
+        else if (mc.screen != screen) end(false);
+    }
+
+    private static void start() {
+        Minecraft mc = Minecraft.getInstance();
+        body = mc.player.position();
+        level = mc.level;
+        Stage stage = Stage.survey(level, body);
+        if (stage == null) {
+            SKM4Intro.LOG.info("[SKM4 Intro] No open sky here, so there is nothing to film. The next time then.");
+            if (asked) mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.translatable("skm4intro.no_sky"), false);
+            return;
+        }
+        time = -1;
+        black = 0;
+        last = now();
+        after = 0;
+        film = new Film(new Set(level, stage, new Cast(level), mc.player.getGameProfile().getName()));
+        mc.setScreen(screen = new FilmScreen());
+        tell(IntroServer.WATCHING);
+        SKM4Intro.LOG.info("[SKM4 Intro] The film starts");
+    }
+
+    private static double now() { return System.nanoTime() / 1.0e9; }
+
+    private static void frame() {
+        double n = now(), step = Mth.clamp(n - last, 0, STEP);
+        last = n;
+        if (after > 0) after = Math.max(0, after - (float) step / 0.9F);
+        if (!playing()) return;
+        if (!Float.isNaN(held)) {
+            time = held;
+        } else if (screen.frozen()) {
+            step = 0;
+        } else if (time < 0) {
+            black += step;
+            if (black < 1.2 || loaded() < 0.95F && black < PATIENCE) {
+                // The camera already stands where the first picture will be, so the land there is what loads first.
+                show(0, false);
+                return;
+            }
+            time = 0;
+            Score.start();
+        } else {
+            time += (float) step;
+        }
+        if (time >= Film.END) { end(true); return; }
+        show(time, Float.isNaN(held));
+    }
+
+    private static void show(float t, boolean live) {
+        view = film.frame(t, live);
+        sun = film.sun(t);
+        grade = film.grade(t);
+    }
+
+    /** How much of the land around the middle can be drawn already. */
+    private static float loaded() {
+        Minecraft mc = Minecraft.getInstance();
+        int done = 0, n = 0;
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++, n++) {
+            BlockPos p = BlockPos.containing(body.x + x * 24, 0, body.z + z * 24);
+            if (mc.levelRenderer.isSectionCompiled(p.atY(level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ()) - 1))) done++;
+        }
+        return done / (float) n;
+    }
+
+    /** Called by the film screen, for everything that lies on the picture. */
+    static void overlay(GuiGraphics g, int width, int height) {
+        guard("The titles", () -> {
+            if (!playing()) return;
+            if (time < 0) { Overlay.waiting(g, (float) black, width, height); return; }
+            Overlay.bars(g, grade, time, width, height);
+            film.overlay(g, time, width, height);
+        });
+    }
+
+    /** The player said yes to the skip question. */
+    static void skip() { end(true); }
+
+    /** seen: it counts as watched. Otherwise it comes again at the next login. */
+    private static void end(boolean seen) {
+        if (!playing()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (seen && mc.hasSingleplayerServer()) Seen.remember();
+        tell(seen ? IntroServer.DONE : IntroServer.BROKEN_OFF);
+        if (seen) after = 1;
+        SKM4Intro.LOG.info("[SKM4 Intro] The film ends at {} s{}", String.format(java.util.Locale.ROOT, "%.1f", time), seen ? "" : ", broken off");
+        stop();
+    }
+
+    private static void stop() {
+        Film f = film;
+        Screen s = screen;
+        film = null;
+        screen = null;
+        view = null;
+        sun = -1;
+        grade = Look.PLAIN;
+        level = null;
+        if (f == null) return;
+        try {
+            f.strike();
+        } finally {
+            Look.close();
+            Score.fade();
+            Minecraft mc = Minecraft.getInstance();
+            mc.getSoundManager().resume();
+            if (s != null && mc.screen == s) mc.setScreen(null);
+        }
+    }
+
+    private static void tell(int state) {
+        var c = Minecraft.getInstance().getConnection();
+        if (c != null) dev.skm4.intro.IntroNet.report(c, state);
+    }
+
+    private static void flash(GuiGraphics g) { g.fill(0, 0, g.guiWidth(), g.guiHeight(), Titles.argb(Ease.smooth(after), Look.CREAM)); }
+
+    /** For the camera crew. */
+    public static float time() { return time; }
+}

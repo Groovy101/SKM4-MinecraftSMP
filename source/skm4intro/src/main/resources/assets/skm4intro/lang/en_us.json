@@ -1,0 +1,12 @@
+{
+  "skm4intro.configuration.title": "SKM4 Intro",
+  "skm4intro.configuration.play": "Introduction for new players",
+  "skm4intro.configuration.look": "Film colours",
+  "skm4intro.configuration.blur": "Soft background",
+  "skm4intro.no_sky": "The introduction needs open sky. Go outside and type /intro again.",
+  "skm4intro.skip.hold": "Hold left click to skip",
+  "skm4intro.skip.title": "Skip the server introduction?",
+  "skm4intro.skip.note": "You can watch it later with /intro",
+  "skm4intro.skip.yes": "Skip it",
+  "skm4intro.skip.no": "Keep watching"
+}

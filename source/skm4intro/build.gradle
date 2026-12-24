@@ -1,0 +1,30 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.151'
+}
+version = mod_version
+group = 'dev.skm4'
+base { archivesName = 'skm4intro-1.21.1' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+// The camera crew: creates test worlds and saves pictures of any moment. Never part of the jar.
+sourceSets { dev { compileClasspath += main.output; runtimeClasspath += main.output } }
+
+neoForge {
+    version = '21.1.268'          // same as the pack
+    addModdingDependenciesTo(sourceSets.dev)
+    mods {
+        skm4intro { sourceSet sourceSets.main }
+        skm4introdev { sourceSet sourceSets.dev }
+    }
+    runs {
+        client { client(); sourceSet = sourceSets.dev; loadedMods = [mods.skm4intro, mods.skm4introdev]; gameDirectory = file(findProperty('runDir') ?: 'run') }
+        player { client(); loadedMods = [mods.skm4intro]; gameDirectory = file('run-player') }
+        server { server(); loadedMods = [mods.skm4intro]; programArgument '--nogui'; gameDirectory = file('run-server') }
+        configureEach { systemProperty 'forge.logging.console.level', 'info' }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 21 }
+processResources { inputs.property 'version', version; filesMatching('META-INF/neoforge.mods.toml') { expand version: version } }
+jar { manifest { attributes 'Implementation-Version': version } }
