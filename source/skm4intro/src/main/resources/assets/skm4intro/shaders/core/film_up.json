@@ -1,0 +1,28 @@
+{
+ "vertex": "skm4intro:film",
+ "fragment": "skm4intro:film_up",
+ "samplers": [
+  {
+   "name": "Src"
+  }
+ ],
+ "uniforms": [
+  {
+   "name": "Texel",
+   "type": "float",
+   "count": 2,
+   "values": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Amount",
+   "type": "float",
+   "count": 1,
+   "values": [
+    0.0
+   ]
+  }
+ ]
+}

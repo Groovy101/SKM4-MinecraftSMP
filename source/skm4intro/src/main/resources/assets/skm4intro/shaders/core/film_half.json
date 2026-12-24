@@ -1,0 +1,32 @@
+{
+ "vertex": "skm4intro:film",
+ "fragment": "skm4intro:film_half",
+ "samplers": [
+  {
+   "name": "Scene"
+  },
+  {
+   "name": "Far"
+  }
+ ],
+ "uniforms": [
+  {
+   "name": "Texel",
+   "type": "float",
+   "count": 2,
+   "values": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Focus",
+   "type": "float",
+   "count": 2,
+   "values": [
+    0.0,
+    0.0
+   ]
+  }
+ ]
+}
