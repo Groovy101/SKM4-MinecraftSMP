@@ -8,7 +8,7 @@ import net.minecraft.util.Mth;
 /**
  * What the actors can do, for Actor.gesture(). Every move follows from t (seconds) or from a k between 0 and 1, so the same moment always looks the same.
  * Two kinds: moves of the whole body (rest, idle, walk, run, dance, sit, ride ...) set everything except where the head looks;
- * moves of the arms (wave, clap, cheer, point ...) leave the rest of the body as it is, so they can be laid over the first kind:
+ * moves of the arms (wave, cheer, point ...) leave the rest of the body as it is, so they can be laid over the first kind:
  *   actor.gesture(Moves.both(Moves.sit(t), Moves.wave(t)))
  * Whole-body squash, tilting and somersaults are Actor.squash, tilt and turn; wobble() and arc() help with those.
  */
@@ -175,21 +175,6 @@ public final class Moves {
         };
     }
 
-    /** Down on one knee with a fist on the ground, the other arm thrown back: how heroes land. k: how low. */
-    public static Consumer<PlayerModel<?>> land(float k) {
-        return mix(rest(), m -> {
-            clear(m);
-            legs(m, 1.25F, -1.05F, 0.12F);
-            m.rightLeg.setPos(-2.4F, 13, -1.5F);
-            m.leftLeg.setPos(2.2F, 13, 1);
-            arm(m, true, 0.35F, 0.05F, 0);
-            arm(m, false, -0.95F, 0.95F, 0);
-            torso(m, 0.72F, 0.22F, 0.1F);
-            m.rightArm.xRot = -0.3F;
-            shift(m, 7.2F, 0);
-        }, k);
-    }
-
     /** In the air: arms and legs row about. */
     public static Consumer<PlayerModel<?>> fall(float t) {
         float a = Mth.sin(t * 19), b = Mth.cos(t * 17);
@@ -311,12 +296,6 @@ public final class Moves {
     public static Consumer<PlayerModel<?>> cheer(float t) {
         float s = Mth.sin(t * 13);
         return m -> { arm(m, true, 0.1F, 2.65F + 0.22F * s, 0); arm(m, false, 0.1F, 2.65F - 0.22F * s, 0); m.head.xRot -= 0.12F; };
-    }
-
-    /** Claps on every beat and in between. */
-    public static Consumer<PlayerModel<?>> clap(float t) {
-        float open = Math.abs(Mth.sin(t * 2 * PI / BEAT));
-        return m -> { arm(m, true, 1.45F, 0, 0.62F - 0.75F * open); arm(m, false, 1.4F, 0, 0.62F - 0.75F * open); };
     }
 
     /** Shows the way with the right arm, a little to the side. */
