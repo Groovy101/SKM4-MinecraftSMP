@@ -1,5 +1,7 @@
 package dev.skm4.intro.client.scene;
 
+import net.minecraft.sounds.SoundEvents;
+import dev.skm4.intro.client.Score;
 import dev.skm4.intro.client.Actor;
 import dev.skm4.intro.client.Build;
 import dev.skm4.intro.client.Dais;
@@ -43,7 +45,14 @@ public final class Title extends Scene {
             new Role("mona", true, -1.2, 16.4, 2.22F), new Role("melly", true, 1.1, 16.8, 2.78F), new Role("groovy101", false, 3.5, 16.3, 3.33F),
             new Role("pupil_a", false, -6.3, 15.8, 3.89F), new Role("pupil_b", true, -3.8, 16.2, 4.17F), new Role("pupil_c", false, 6.0, 15.9, 4.44F)};
 
-    public Title(float from, float to) { super("title", from, to); }
+    public Title(float from, float to) {
+        super("title", from, to);
+        for (int i = 0; i < 4; i++) {
+            int n = i;
+            cue(hit(i), () -> { Score.sound(SoundEvents.MACE_SMASH_GROUND_HEAVY, 0.7F + n * 0.06F, 0.7F); Score.sound(SoundEvents.ANVIL_LAND, 0.5F + n * 0.06F, 0.12F); });
+        }
+        cue(hit(3) + 0.1F, () -> Score.sound(SoundEvents.FIREWORK_ROCKET_TWINKLE, 0.9F, 0.5F));
+    }
 
     private static float hit(int letter) { return letter * BEAT; }
 

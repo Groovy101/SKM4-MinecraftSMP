@@ -1,5 +1,8 @@
 package dev.skm4.intro.client.scene;
 
+import dev.skm4.intro.client.Moves;
+import net.minecraft.sounds.SoundEvents;
+import dev.skm4.intro.client.Score;
 import dev.skm4.intro.client.Arena;
 import dev.skm4.intro.client.Build;
 import dev.skm4.intro.client.Ease;
@@ -49,7 +52,19 @@ public final class Vision extends Scene {
     private Vec3 middle, focus;
     private Rail lift, circle, hall, wide;
 
-    public Vision(float from, float to) { super("vision", from, to); }
+    public Vision(float from, float to) {
+        super("vision", from, to);
+        // The drop.
+        cue(0, () -> { Score.sound(SoundEvents.GENERIC_EXPLODE.value(), 0.6F, 0.5F); Score.sound(SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 0.7F, 0.5F); });
+        cue(0.4F, () -> Score.sound(SoundEvents.ELYTRA_FLYING, 1.3F, 0.18F));
+        // Blocks falling into place, sixteenth notes that never sound quite the same.
+        for (int i = 0; i < 44; i++) {
+            int n = i;
+            cue(4.44F + i * Moves.BEAT / 4, () -> Score.sound(n % 3 == 0 ? SoundEvents.WOOD_PLACE : n % 3 == 1 ? SoundEvents.STONE_PLACE : SoundEvents.COPPER_PLACE, 0.8F + 0.5F * Ease.noise(n, 90), 0.10F + 0.14F * Ease.noise(n, 91)));
+        }
+        for (int i = 0; i < 6; i++) { int n = i; cue(12.22F + i * Moves.BEAT * 0.75F, () -> Score.sound(SoundEvents.WOOD_PLACE, 0.7F + n * 0.08F, 0.45F)); }
+        cue(15.5F, () -> { Score.sound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.7F, 0.9F); Score.sound(SoundEvents.ELYTRA_FLYING, 1.6F, 0.12F); });
+    }
 
     @Override protected void prepare() {
         var stage = set.stage;

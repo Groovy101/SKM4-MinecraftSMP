@@ -1,5 +1,7 @@
 package dev.skm4.intro.client.scene;
 
+import net.minecraft.sounds.SoundEvents;
+import dev.skm4.intro.client.Score;
 import dev.skm4.intro.client.Actor;
 import dev.skm4.intro.client.Cast;
 import dev.skm4.intro.client.Ease;
@@ -38,7 +40,13 @@ public final class Land extends Scene {
     private final Dolphin[] dolphins = new Dolphin[3];
     private boolean sea;
 
-    public Land(float from, float to) { super("land", from, to); }
+    public Land(float from, float to) {
+        super("land", from, to);
+        cue(0.1F, () -> Score.sound(SoundEvents.ELYTRA_FLYING, 1.2F, 0.12F));
+        // The three flyers come past one after the other.
+        for (int i = 0; i < 3; i++) { int n = i; cue(CUT + LATE[i], () -> Score.sound(SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.9F + n * 0.12F, 0.4F)); }
+        cue(FULL, () -> Score.sound(SoundEvents.FIREWORK_ROCKET_TWINKLE, 1, 0.45F));
+    }
 
     // ---- where ----
 

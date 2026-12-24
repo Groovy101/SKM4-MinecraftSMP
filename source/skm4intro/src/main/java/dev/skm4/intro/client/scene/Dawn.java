@@ -1,5 +1,7 @@
 package dev.skm4.intro.client.scene;
 
+import net.minecraft.sounds.SoundEvents;
+import dev.skm4.intro.client.Score;
 import dev.skm4.intro.client.Actor;
 import dev.skm4.intro.client.Cast;
 import dev.skm4.intro.client.Ease;
@@ -40,7 +42,11 @@ public final class Dawn extends Scene {
     private Actor pupil;
     private Boat boat;
 
-    public Dawn(float from, float to) { super("dawn", from, to); }
+    public Dawn(float from, float to) {
+        super("dawn", from, to);
+        cue(3.2F, () -> Score.sound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.6F, 0.35F));
+        cue(length - 0.7F, () -> Score.sound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.9F, 0.8F));
+    }
 
     @Override protected void prepare() {
         seat = look();

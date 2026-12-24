@@ -1,5 +1,7 @@
 package dev.skm4.intro.client.scene;
 
+import net.minecraft.sounds.SoundEvents;
+import dev.skm4.intro.client.Score;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.skm4.intro.client.Actor;
@@ -55,7 +57,16 @@ public final class Compiler extends Scene {
     private static final ItemStack LOG = new ItemStack(Items.OAK_LOG);
     private Actor hero;
 
-    public Compiler(float from, float to) { super("compiler", from, to); }
+    public Compiler(float from, float to) {
+        super("compiler", from, to);
+        // Typing in the dark, and things waking up.
+        for (int i = 0; i < 14; i++) { int n = i; cue(0.35F + i * 0.13F + 0.05F * Ease.noise(i, 70), () -> Score.sound(SoundEvents.UI_BUTTON_CLICK.value(), 1.6F + 0.3F * Ease.noise(n, 71), 0.07F)); }
+        cue(FACE, () -> Score.sound(SoundEvents.BEACON_ACTIVATE, 1.3F, 0.5F));
+        cue(RISE, () -> Score.sound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.8F, 0.8F));
+        cue(TOYS, () -> Score.sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F, 0.8F));
+        cue(CALL, () -> Score.sound(SoundEvents.BEACON_POWER_SELECT, 1.4F, 0.6F));
+        cue(SNAP, () -> { Score.sound(SoundEvents.PLAYER_ATTACK_CRIT, 0.6F, 0.8F); Score.sound(SoundEvents.BEACON_DEACTIVATE, 1.5F, 0.4F); });
+    }
 
     // ---- before the film ----
 
