@@ -106,7 +106,7 @@ public final class FairServer {
     }
 
     /** With MixAuth anybody can stand here under a friend's name until the password is in. Nothing may stick to that name before. */
-    static boolean isReallyThem(ServerPlayer sp) {
+    public static boolean isReallyThem(ServerPlayer sp) {
         if (pendingAuth == null) {
             return true;
         }

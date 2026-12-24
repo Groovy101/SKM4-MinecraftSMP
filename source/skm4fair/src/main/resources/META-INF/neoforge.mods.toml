@@ -22,6 +22,10 @@ config="skm4fair.admin.mixins.json"
 [[mixins]]
 config="skm4fair.sodium.mixins.json"
 
+# Keeps players from overwriting the server's rules for Xaero's maps.
+[[mixins]]
+config="skm4fair.xaero.mixins.json"
+
 [[dependencies.skm4fair]]
 modId="minecraft"
 type="required"

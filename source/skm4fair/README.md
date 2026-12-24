@@ -33,6 +33,14 @@ What was found is only shown to admins, or a cheater would try until nothing is 
 "This is fine" closes one flag for one player. If it was red and comes back after it was gone, it opens again. "Allow for everyone"
 approves the file, so nobody is flagged for it again; "Flag again" takes that back.
 
+## The map rules
+
+The pack switches off the cave view on Xaero's full-screen map with a rule on the server. Xaero's library lets anybody with a changed
+game overwrite such a rule (seen in XaeroLib 1.7.3), so this add-on only lets admins do that, and only after they have logged in. A
+blocked try is a line in the server log. After an update of Xaero's mods, look whether
+`ServerPlayerConfigSynchronizer.onCreateConfigProfilePacket` still has that name: if not, the server starts all the same, but without
+this protection.
+
 ## What it can't do
 
 A player's game answers the questions about itself, so somebody who can write mods can make it lie. Only the ore count is out of
@@ -47,8 +55,8 @@ The list of approved files is read from the `packUrl` that players sync from, so
 
 ## Build
 
-`gradle build` in this folder, with Java 21. The jar is `build/libs/skm4fair-1.21.1-1.0.0.jar`. The first build downloads Sodium and
-Iris to `libs/`; they are only compiled against, not shipped. The core comes from the pack's `mods/` folder.
+`gradle build` in this folder, with Java 21. The jar is `build/libs/skm4fair-1.21.1-1.0.0.jar`. The first build downloads Sodium,
+Iris and Xaero's Minimap to `libs/`; they are only compiled against, not shipped. The core comes from the pack's `mods/` folder.
 
 To ship a new build, first run `python3 tools/history.py ../.. src/main/resources/skm4fair/pack_history.json`, so players on an
 older pack version are recognised too. Build, copy the jar to `mods/` and run `packwiz refresh`.

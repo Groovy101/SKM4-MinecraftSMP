@@ -21,6 +21,7 @@ neoForge {
 def looked = [
     'https://cdn.modrinth.com/data/AANobbMI/versions/npJ9iftz/sodium-neoforge-0.8.15%2Bmc1.21.1.jar',
     'https://cdn.modrinth.com/data/YL57xq9U/versions/KduFYu4t/iris-neoforge-1.8.14-beta.1%2Bmc1.21.1.jar',
+    'https://cdn.modrinth.com/data/1bokaNcj/versions/irjR7dHk/xaerominimap-neoforge-1.21.1-26.6.0.jar',
 ]
 def fetchLibs = tasks.register('fetchLibs') {
     def dir = file('libs')
@@ -32,9 +33,9 @@ def fetchLibs = tasks.register('fetchLibs') {
             if (!jar.exists()) {
                 new URI(url).toURL().withInputStream { i -> jar.withOutputStream { o -> o << i } }
             }
-            // Sodium's classes sit in a jar inside its jar.
+            // The classes of Sodium and of Xaero's library sit in a jar inside the jar.
             new java.util.zip.ZipFile(jar).withCloseable { z ->
-                z.entries().findAll { it.name.startsWith('META-INF/jarjar/net.caffeinemc.sodium') && it.name.endsWith('.jar') }.each { e ->
+                z.entries().findAll { it.name ==~ 'META-INF/jarjar/(net.caffeinemc.sodium|xaerolib).*[.]jar' }.each { e ->
                     new File(dir, e.name.substring(e.name.lastIndexOf('/') + 1)).bytes = z.getInputStream(e).bytes
                 }
             }

@@ -25,6 +25,10 @@ The check catches files whose committed bytes differ from what packwiz hashed (f
 
 Operators press F4 to fly a camera through walls while their body stays where it is. F4 again brings them back. For everyone else F4 does nothing. The server log notes every use (`[SKM4 cam]`). Details: `source/skm4cam/README.md`.
 
+## Fair play (admins)
+
+The server checks every player's game for x-ray, from a mod or a resource pack. Admins get a chat message when somebody is flagged and see who and why in `/admin`, page "Fair play" (or `/fairplay`). Nobody is punished automatically. Both sides need the same version, so restart the server right after it goes live. Details and limits: `source/skm4fair/README.md`.
+
 ## Map rules (Xaero)
 
 The server turns off cave view on the full-screen map (M), so players can't look for hidden caves and rooms. The minimap still shows caves while a player is underground, but nobody can pick a depth by hand.
