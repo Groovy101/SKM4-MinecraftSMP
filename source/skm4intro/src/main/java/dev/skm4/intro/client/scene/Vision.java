@@ -74,7 +74,7 @@ public final class Vision extends Scene {
             loose.add(new Loose(new Vec3(x, y - 0.5, z), s, start, 0.7F + 0.3F * Ease.noise(i, 6)));
         }
         circle = Rail.through(at(-52, 9, 60), at(-46, 13, 57), at(-37, 18, 53));
-        hall = Rail.through(at(-5, School.CORRIDOR_Y + 2.0F, School.CORRIDOR_Z), at(10, School.CORRIDOR_Y + 1.9F, School.CORRIDOR_Z), at(24, School.CORRIDOR_Y + 2.3F, School.CORRIDOR_Z), at(33, School.CORRIDOR_Y + 4, 4.5));
+        hall = Rail.through(at(2, School.CORRIDOR_Y + 2.0F, School.CORRIDOR_Z), at(13, School.CORRIDOR_Y + 1.9F, School.CORRIDOR_Z), at(24, School.CORRIDOR_Y + 2.3F, School.CORRIDOR_Z), at(33, School.CORRIDOR_Y + 4, 4.5));
         wide = Rail.through(at(-88, 26, 90), at(-100, 31, 100), at(-111, 35, 110));
     }
 

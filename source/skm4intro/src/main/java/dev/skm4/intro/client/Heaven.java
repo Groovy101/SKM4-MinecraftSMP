@@ -24,13 +24,13 @@ public final class Heaven {
     private Heaven() {}
 
     /**
-     * Above every hill around the spawn, below the upper end of the world. If possible under the game's own clouds (192) and not too high, because the
-     * game doesn't draw land that is further down than its render distance; over mountains it has to be above them.
+     * Above every hill around the spawn, below the upper end of the world. Always above the game's own clouds (192), or they would hide the sun.
+     * Not higher than it has to be, because the game doesn't draw land that is further down than its render distance.
      */
     public static float height(Stage stage) {
         float top = (float) stage.heart.y;
         for (int x = -112; x <= 112; x += 7) for (int z = -112; z <= 112; z += 7) top = Math.max(top, stage.top(stage.heart.x + x, stage.heart.z + z));
-        return top + 42 <= 154 ? Math.max(130, Math.round(top + 42)) : Mth.clamp(Math.round(top + 50), 236, 272);
+        return Mth.clamp(Math.round(top + 50), 200, 272);
     }
 
     /** The direction to the sun at this time of day (in ticks). It rises exactly in the east, at +x. */
@@ -46,7 +46,7 @@ public final class Heaven {
         var p = new Build.Plan().sun(new Vec3(0.85, 0.42, 0.3)).lift(0.6F);
         int far = 80, seed = 3;
         // So high up the land can't be seen, so there are hardly any holes.
-        boolean shut = height(stage) > 200;
+        boolean shut = height(stage) > 214;
         for (int x = -far; x <= far; x++) for (int z = -far; z <= far; z++) {
             float r = Mth.sqrt(x * x + z * z);
             if (r > far) continue;
@@ -109,7 +109,7 @@ public final class Heaven {
             float x = (float) (middle.x - w.cam().x), z = (float) (middle.z - w.cam().z), far = 420;
             for (int i = 0; i < 4; i++) {
                 float y = (float) (middle.y - 62 + i * 5 - w.cam().y);
-                int color = argb(0.3F, c);
+                int color = argb(0.17F, c);
                 b.addVertex(pose, x - far, y, z - far).setColor(color);
                 b.addVertex(pose, x - far, y, z + far).setColor(color);
                 b.addVertex(pose, x + far, y, z + far).setColor(color);

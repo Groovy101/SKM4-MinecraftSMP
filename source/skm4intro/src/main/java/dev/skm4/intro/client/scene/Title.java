@@ -91,7 +91,7 @@ public final class Title extends Scene {
             float hop = a < 0.42F ? 1.5F * (1 - a / 0.42F) * (1 + 1.6F * a / 0.42F) : 0, wave = 5.4F + i * 0.13F, w = t - wave;
             if (w > 0) hop += 0.32F * Math.max(0, Mth.sin(w * 5.655F * 2)) * (1 - Ease.smooth(w, 1.1F, 2.2F));
             Vec3 at = at(r.x, hop, r.z);
-            float yaw = View.at(at, v.pos(), 0).yaw() * 0.7F + 90 * 0.3F, bend = Mth.sin(t * 2.83F + i) * 0.05F, k = Ease.window(t, wave - 0.25F, wave + 0.2F, 9.6F + i * 0.1F, 10.3F + i * 0.1F), land = a < 0.42F ? 1 : (float) Math.exp(-6 * (a - 0.42F));
+            float yaw = Mth.rotLerp(0.7F, YAW, View.at(at, v.pos(), 0).yaw()), bend = Mth.sin(t * 2.83F + i) * 0.05F, k = Ease.window(t, wave - 0.25F, wave + 0.2F, 9.6F + i * 0.1F, 10.3F + i * 0.1F), land = a < 0.42F ? 1 : (float) Math.exp(-6 * (a - 0.42F));
             boolean both = i == 1 || i == 3;
             int n = i;
             cast[i].put(at, yaw).lookAt(v.pos());
@@ -188,15 +188,15 @@ public final class Title extends Scene {
     @Override protected void overlay(GuiGraphics g, float t, int width, int height) {
         // The name bigger and a little higher than the season under it.
         var pose = g.pose();
-        float big = 1.5F, line = height * 0.75F;
+        float big = 1.5F, line = height * 0.815F;
         pose.pushPose();
-        pose.translate(width / 2F, line + height * 0.035F, 0);
+        pose.translate(width / 2F, line + height * 0.008F, 0);
         pose.scale(big, big, 1);
         pose.translate(-width / 2F, -line, 0);
         Titles.line(g, Component.translatable("skm4intro.title.name"), t, 3.2F, 10.4F, width, height);
         pose.popPose();
         pose.pushPose();
-        pose.translate(0, height * 0.105F, 0);
+        pose.translate(0, height * 0.062F, 0);
         Titles.line(g, Component.translatable("skm4intro.title.season"), t, 4.3F, 10.4F, width, height);
         pose.popPose();
     }
