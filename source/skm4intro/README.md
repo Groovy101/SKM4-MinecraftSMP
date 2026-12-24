@@ -7,8 +7,8 @@ A film of almost two minutes for everybody who joins the server, or makes a worl
 | 0:00 | Dawn: from the stars down to an empty land, until the sun rises |
 | 0:15 | Land: over the hills, with three flyers |
 | 0:29 | Life: build, fight, farm, ride, or do none of that |
-| 0:51 | Owners: Mona and Melly |
-| 1:05 | Compiler: Groovy101 and all the mods |
+| 0:51 | Principals: Mona and Melly, the server owners, lead an expedition |
+| 1:05 | Compiler: somebody in the dark and all the mods. Who it is stays unsaid on purpose |
 | 1:21 | Vision: a school, an arena and a town that nobody has built yet |
 | 1:39 | Title |
 | 1:50 | You: the viewer, and up into SKM4 Flow's entrance |

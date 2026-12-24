@@ -42,7 +42,7 @@ public final class Title extends Scene {
     private record Role(String skin, boolean slim, double x, double z, float in) {}
     /** Like for a class photo: the three in the middle, pupils left and right. */
     private static final Role[] ROLES = {
-            new Role("mona", true, -1.2, 16.4, 2.22F), new Role("melly", true, 1.1, 16.8, 2.78F), new Role("groovy101", false, 3.5, 16.3, 3.33F),
+            new Role("mona", true, -1.2, 16.4, 2.22F), new Role("melly", true, 1.1, 16.8, 2.78F), new Role("stranger", false, 3.5, 16.3, 3.33F),
             new Role("pupil_a", false, -6.3, 15.8, 3.89F), new Role("pupil_b", true, -3.8, 16.2, 4.17F), new Role("pupil_c", false, 6.0, 15.9, 4.44F)};
 
     public Title(float from, float to) {
