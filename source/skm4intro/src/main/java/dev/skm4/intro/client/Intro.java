@@ -72,14 +72,6 @@ public final class Intro {
         bus.addListener((RenderNameTagEvent e) -> { if (playing()) e.setCanRender(net.neoforged.neoforge.common.util.TriState.FALSE); });
         bus.addListener((SelectMusicEvent e) -> { if (playing()) e.overrideMusic(null); });
         bus.addListener(EventPriority.LOWEST, (ViewportEvent.ComputeFov e) -> { if (view != null) e.setFOV(view.fov()); });
-        bus.addListener(EventPriority.LOWEST, (ViewportEvent.RenderFog e) -> {
-            if (film == null || e.getMode() != net.minecraft.client.renderer.FogRenderer.FogMode.FOG_TERRAIN || view == null) return;
-            float far = Math.max(Math.max(60, edge(view)), (float) (view.pos().y - body.y) * 2.2F);
-            e.setNearPlaneDistance(far * 0.45F);
-            e.setFarPlaneDistance(far);
-            e.setFogShape(com.mojang.blaze3d.shaders.FogShape.CYLINDER);
-            e.setCanceled(true);
-        });
         // Stopped at the very first moment, because some mods do not draw their displays as a layer of the game's own.
         bus.addListener(EventPriority.HIGHEST, (RenderGuiEvent.Pre e) -> {
             if (!playing() || e.isCanceled()) return;
@@ -173,12 +165,22 @@ public final class Intro {
         after = 0;
         view = above();
         mc.setScreen(screen = new FilmScreen());
+        Horizons.show(false);
         tell(IntroServer.WATCHING);
         SKM4Intro.LOG.info("[SKM4 Intro] The film starts");
     }
 
     /** Straight down on the land while it loads: the game only prepares what the camera can see. */
     private static View above() { return new View(body.add(0, 110, 0), 0, 90, 0, 100); }
+
+    /** After the game and every other mod have decided about the fog of the land. Some of them (Distant Horizons) switch it off altogether. */
+    public static void haze() {
+        if (film == null || view == null) return;
+        float far = Math.max(Math.max(60, edge(view)), (float) (view.pos().y - body.y) * 2.2F);
+        RenderSystem.setShaderFogStart(far * 0.45F);
+        RenderSystem.setShaderFogEnd(far);
+        RenderSystem.setShaderFogShape(com.mojang.blaze3d.shaders.FogShape.CYLINDER);
+    }
 
     /** How far the camera can look before the loaded land ends. Haze hides that edge. */
     private static float edge(View v) {
@@ -277,6 +279,7 @@ public final class Intro {
         try {
             if (f != null) f.strike();
         } finally {
+            Horizons.show(true);
             Look.close();
             Score.fade();
             Minecraft mc = Minecraft.getInstance();

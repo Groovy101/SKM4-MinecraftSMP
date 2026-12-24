@@ -11,4 +11,8 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class LevelDataMixin {
     @ModifyReturnValue(method = "getDayTime", at = @At("RETURN"))
     private long skm4intro$sun(long real) { return Intro.daytime(real); }
+
+    /** The game paints a black floor under the sky for a player who stands low. The camera of the film flies high above them. */
+    @ModifyReturnValue(method = "getHorizonHeight", at = @At("RETURN"))
+    private double skm4intro$noVoid(double real) { return Intro.playing() ? -4096 : real; }
 }
