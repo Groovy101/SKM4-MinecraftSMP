@@ -1,8 +1,10 @@
 package dev.skm4.intro.client.scene.life;
 
 import dev.skm4.intro.client.*;
+import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.Vec3;
 
 /** One of the five little pictures. t counts from its own beginning, b is the same in beats of the music (there are eight). */
@@ -33,8 +35,16 @@ public abstract class Part {
     protected Set set;
     protected Shot shot;
 
+    /** Makes the picture brighter where trees keep the light away. */
+    public float lift = 1;
+    /** 0: there is sky behind the actors, 1: only trees or a slope. */
+    public float wood;
+
     /** Looks for the camera's place. */
-    public void prepare(Set set, Stage.Spot spot) { this.set = set; }
+    public void prepare(Set set, Stage.Spot spot) {
+        this.set = set;
+        lift = 1 + 0.035F * Math.min(6, 15 - set.level.getBrightness(LightLayer.SKY, BlockPos.containing(spot.at()).above()));
+    }
     public void enter() {}
     /** Animals and things that are not in the picture while another part is on. */
     public void away() {}
@@ -44,6 +54,17 @@ public abstract class Part {
     public abstract float sun(float t);
     public Look.Grade grade(float t) { return Look.PLAIN; }
     public void sounds(Cues c) {}
+    /** On which side the word is, see Titles.word. */
+    public int side() { return -1; }
+    /** How strong the beams of sunlight are. */
+    public float shafts() { return 0.05F; }
+
+    /** A shadow on the ground and light from behind for somebody who stands here. up: how high the feet are in the air. */
+    protected void lit(WorldDraw w, Vec3 feet, double up) {
+        Vec3 sun = Look.sun(set.level);
+        Bits.shadow(w, new Vec3(feet.x, feet.y - up, feet.z), sun, 1.5F, 0.42F, (float) (0.5 / (1 + up)));
+        Bits.rim(w, feet, 0xFFE0A0, 0.22F);
+    }
 
     protected static void sound(SoundEvent s, Vec3 at, float pitch, float volume) { Score.sound(s, at, pitch, volume); }
     /** Feet, cloth and small things that all parts need. */

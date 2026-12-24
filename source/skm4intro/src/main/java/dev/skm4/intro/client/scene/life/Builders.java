@@ -186,6 +186,13 @@ public final class Builders extends Part {
         return false;
     }
 
+    /** Looks up after her when she jumps. */
+    @Override public View camera(float t) {
+        View v = super.camera(t);
+        return new View(v.pos(), v.yaw(), v.pitch() - 6 * Ease.window(t / BEAT, SLAM - 2.1F, SLAM - 1.1F, SLAM - 0.7F, SLAM + 0.3F), v.roll(), v.fov());
+    }
+
+    @Override public int side() { return 1; }
     @Override public float sun(float t) { return 2300 + t * 18; }
     @Override public Look.Grade grade(float t) { return Look.PLAIN.warmth(0.3F); }
 

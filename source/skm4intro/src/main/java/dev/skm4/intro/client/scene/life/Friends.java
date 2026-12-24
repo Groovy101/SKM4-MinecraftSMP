@@ -43,6 +43,8 @@ public final class Friends extends Part {
         for (int i = 0; i < 5; i++) {
             float late = i * 0.05F, up = JUMP + late, down = FLAT + late * 2, k = Ease.span(b, up, down), a = RAY[i] * Mth.DEG_TO_RAD, dt = (b - down) * BEAT;
             float r = Mth.lerp(k, 1.75F, FEET), x = Mth.sin(a) * r, z = Mth.cos(a) * r * (k < 1 ? Mth.lerp(k, 0.85F, 1) : 1);
+            // While they dance nobody hides behind somebody else.
+            x += (1 - k) * (i == 2 ? 0.45F : i == 4 ? -0.85F : 0);
             Vec3 dancing = m.on(x, z), at = new Vec3(dancing.x, Mth.lerp(k, dancing.y, floor + 0.02), dancing.z);
             float hop = style[i] == 1 ? 0.16F * Math.abs(Mth.sin(b * Mth.PI)) : style[i] == 2 ? 0.1F * Math.abs(Mth.sin(b * Mth.PI)) : 0;
             if (b > up) hop = 0.95F * Moves.arc(k);
@@ -92,6 +94,12 @@ public final class Friends extends Part {
         float k = (b - FLAT) * BEAT / 1.8F;
         if (k > 0 && k < 1) Fx.burst(w, m.air(0, 0.4, 0), 4.5F, k, 60, 0xFFB7C8);
         Fx.drift(w, t, 60, 0xFFC4D2);
+    }
+
+    /** Up with them when they jump. */
+    @Override public View camera(float t) {
+        View v = super.camera(t);
+        return new View(v.pos(), v.yaw(), v.pitch() - 6 * Ease.window(t / BEAT, 2.6F, 3.4F, 3.6F, 4.3F), v.roll(), v.fov());
     }
 
     @Override public float sun(float t) { return 7600 + t * 18; }

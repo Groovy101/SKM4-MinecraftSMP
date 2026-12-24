@@ -51,7 +51,7 @@ public final class Riders extends Part {
                 if (cost < least) { least = cost; from = a; along = dir; side = out; }
             }
         }
-        road = from == null || least > 14;
+        road = from == null || least > 9;
         if (road) {
             // Straight along the grid, so that the planks lie well.
             least = Float.MAX_VALUE;
@@ -140,8 +140,8 @@ public final class Riders extends Part {
     @Override public View camera(float t) {
         float k = Ease.glide(t / LENGTH), s = way(t) + 0.3F - 0.35F * k;
         Vec3 aim = from.add(along.scale(s));
-        // Follows the jump only halfway, so that they really rise in the picture.
-        float up = 0.4F * jump(t);
+        // Follows the jump not all the way, so that they really rise in the picture.
+        float up = 0.75F * jump(t);
         return View.at(eye(t, closer), new Vec3(aim.x, at(calm, s) + 1.65 + up, aim.z), Math.min(80, 46 / (0.35F + 0.65F * closer))).breathe(t * 1.6F, 1.3F);
     }
 
@@ -252,7 +252,7 @@ public final class Riders extends Part {
         Bits.dust(w, new Vec3(straw.x, at(height, s) + 1.1, straw.z), 1.1F, (t - TOP * BEAT + 0.1F) / 0.9F, 14, 5, 0xE8C85A);
     }
 
-    @Override public float sun(float t) { return 24000 + 500 + t * 20; }
+    @Override public float sun(float t) { return 25400 + t * 20; }
     @Override public Look.Grade grade(float t) { return Look.PLAIN.warmth(0.4F).focus(6, 0.3F); }
 
     @Override public void sounds(Cues c) {

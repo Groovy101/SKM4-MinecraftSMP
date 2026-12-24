@@ -8,7 +8,7 @@ import net.minecraft.util.Mth;
 /**
  * What the actors can do, for Actor.gesture(). Every move follows from t (seconds) or from a k between 0 and 1, so the same moment always looks the same.
  * Two kinds: moves of the whole body (rest, idle, walk, run, dance, sit, ride ...) set everything except where the head looks;
- * moves of the arms (wave, clap, cheer, point ...) leave the rest of the body as it is, so they can be laid over the first kind:
+ * moves of the arms (wave, cheer, point ...) leave the rest of the body as it is, so they can be laid over the first kind:
  *   actor.gesture(Moves.both(Moves.sit(t), Moves.wave(t)))
  * Whole-body squash, tilting and somersaults are Actor.squash, tilt and turn; wobble() and arc() help with those.
  */
@@ -175,21 +175,6 @@ public final class Moves {
         };
     }
 
-    /** Down on one knee with a fist on the ground, the other arm thrown back: how heroes land. k: how low. */
-    public static Consumer<PlayerModel<?>> land(float k) {
-        return mix(rest(), m -> {
-            clear(m);
-            legs(m, 1.25F, -1.05F, 0.12F);
-            m.rightLeg.setPos(-2.4F, 13, -1.5F);
-            m.leftLeg.setPos(2.2F, 13, 1);
-            arm(m, true, 0.35F, 0.05F, 0);
-            arm(m, false, -0.95F, 0.95F, 0);
-            torso(m, 0.72F, 0.22F, 0.1F);
-            m.rightArm.xRot = -0.3F;
-            shift(m, 7.2F, 0);
-        }, k);
-    }
-
     /** In the air: arms and legs row about. */
     public static Consumer<PlayerModel<?>> fall(float t) {
         float a = Mth.sin(t * 19), b = Mth.cos(t * 17);
@@ -313,16 +298,8 @@ public final class Moves {
         return m -> { arm(m, true, 0.1F, 2.65F + 0.22F * s, 0); arm(m, false, 0.1F, 2.65F - 0.22F * s, 0); m.head.xRot -= 0.12F; };
     }
 
-    /** Claps on every beat and in between. */
-    public static Consumer<PlayerModel<?>> clap(float t) {
-        float open = Math.abs(Mth.sin(t * 2 * PI / BEAT));
-        return m -> { arm(m, true, 1.45F, 0, 0.62F - 0.75F * open); arm(m, false, 1.4F, 0, 0.62F - 0.75F * open); };
-    }
-
-    /** Points ahead with the right arm, or where the head looks if at is true. */
-    public static Consumer<PlayerModel<?>> point(boolean at) {
-        return m -> { arm(m, true, PI / 2 - (at ? m.head.xRot : 0), 0, at ? -m.head.yRot : 0); };
-    }
+    /** Shows the way with the right arm, a little to the side. */
+    public static Consumer<PlayerModel<?>> point(float high) { return m -> arm(m, true, high, 0, -0.28F); }
 
     /** Hands on the hips. */
     public static Consumer<PlayerModel<?>> hips() {
@@ -340,29 +317,11 @@ public final class Moves {
         };
     }
 
-    /** The right hand goes up for a high five. */
-    public static Consumer<PlayerModel<?>> highFive() { return m -> arm(m, true, 2.15F, 0, 0); }
-
-    public static Consumer<PlayerModel<?>> highFiveLeft() { return m -> arm(m, false, 2.15F, 0, 0); }
-
     /** Holds up what is in the right hand, for everybody to see. */
     public static Consumer<PlayerModel<?>> raise() { return m -> arm(m, true, 2.75F, 0.2F, 0); }
 
-    public static Consumer<PlayerModel<?>> raiseLeft() { return m -> arm(m, false, 2.75F, 0.2F, 0); }
-
-    /** Holds the right hand in front, to show or offer something. high: 0 hangs down, 1.1 is as high as the chest. */
-    public static Consumer<PlayerModel<?>> show(float high) { return m -> arm(m, true, high, 0.05F, 0.08F); }
-
-    public static Consumer<PlayerModel<?>> showLeft(float high) { return m -> arm(m, false, high, 0.05F, 0.08F); }
-
     /** Carries something big over the head with both hands. */
     public static Consumer<PlayerModel<?>> carry() { return m -> { arm(m, true, 3.0F, -0.06F, 0); arm(m, false, 3.0F, -0.06F, 0); }; }
-
-    /** The right hand goes to the mouth and back. */
-    public static Consumer<PlayerModel<?>> eat(float t) { return m -> { arm(m, true, 1.62F + 0.13F * Mth.sin(t * 22), 0, 0.5F); m.head.xRot += 0.06F * Mth.sin(t * 22); }; }
-
-    /** The right hand hides something behind the back. */
-    public static Consumer<PlayerModel<?>> hide() { return m -> arm(m, true, -0.75F, -0.1F, 0.7F); }
 
     /** With both hands from above, like with a hammer or a hoe. raised: see blow(). */
     public static Consumer<PlayerModel<?>> hammer(float raised) {
@@ -382,4 +341,16 @@ public final class Moves {
 
     /** Both hands on a fishing rod. pull 0 to 1. */
     public static Consumer<PlayerModel<?>> fish(float pull) { return m -> { arm(m, true, 1.05F + 0.95F * pull, 0, 0.18F); arm(m, false, 0.95F + 0.9F * pull, 0, 0.55F); }; }
+
+    /** The arm with a walking staff or a pole. forward: like arm(), about 0.45 to 1. */
+    public static Consumer<PlayerModel<?>> staff(float forward) { return m -> arm(m, true, forward, 0.27F, 0); }
+
+    /** The left hand carries a light in front, a little to the side. */
+    public static Consumer<PlayerModel<?>> light(float high) { return m -> arm(m, false, high, 0.22F, 0); }
+
+    /** Both hands on a pole in front of the chest. */
+    public static Consumer<PlayerModel<?>> pole() { return m -> { arm(m, true, 1.3F, 0, 0.3F); arm(m, false, 0.85F, 0, 0.5F); }; }
+
+    /** Looks through a spyglass in the right hand. */
+    public static Consumer<PlayerModel<?>> spy() { return m -> arm(m, true, 1.92F - m.head.xRot, 0, 0.26F - m.head.yRot); }
 }

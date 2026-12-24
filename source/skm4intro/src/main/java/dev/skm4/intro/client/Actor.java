@@ -91,6 +91,12 @@ public final class Actor extends RemotePlayer {
     /** Things that are no items, in the right and left hand. Until the next put(). */
     public Actor carry(Warp.Prop right, Warp.Prop left) { warp.right = right; warp.left = left; return this; }
 
+    /** On the back: a pack or a cape. Until the next put(). */
+    public Actor back(Warp.Prop p) { warp.back = p; return this; }
+
+    /** Where this hand is in the world, for things that the scene draws itself. Known once the actor has been drawn in this picture. */
+    public Vec3 hand(boolean right) { return warp.hand(right); }
+
     /** Uses what is in the other hand, so that a shield is held the way it is when it guards. */
     public Actor guard(boolean on) {
         if (isUsingItem() != on) {
