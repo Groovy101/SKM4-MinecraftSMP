@@ -78,13 +78,21 @@ final class Shape {
             for (int j = 0; j < 2; j++) v[i * 5 + 3 + j] = Float.intBitsToFloat(raw[i * stride + 4 + j]);
         }
         int tint = 0xFFFFFF;
-        if (q.isTinted()) try { tint = Minecraft.getInstance().getBlockColors().getColor(s, null, null, q.getTintIndex()) & 0xFFFFFF; } catch (RuntimeException ignored) { }
+        if (q.isTinted()) try { tint = Minecraft.getInstance().getBlockColors().getColor(s, null, null, q.getTintIndex()) & 0xFFFFFF; } catch (RuntimeException | LinkageError ignored) { }
+        // Mods that ask the land for its colour have no answer when there is no land.
+        if (q.isTinted() && tint == 0xFFFFFF) tint = green(s);
         // Without a biome the game's own green is a dull one.
         if (q.isTinted() && (s.is(Blocks.GRASS_BLOCK) || s.is(Blocks.SHORT_GRASS))) tint = 0xA4DE5E;
         float ax = v[5] - v[0], ay = v[6] - v[1], az = v[7] - v[2], bx = v[10] - v[0], by = v[11] - v[1], bz = v[12] - v[2];
         float nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx, l = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
         if (l < 1.0e-6F) { nx = 0; ny = 1; nz = 0; l = 1; }
         return new Side(layer, cull, q.getDirection(), q.isShade(), tint, v, nx / l, ny / l, nz / l);
+    }
+
+    private static int green(BlockState s) {
+        if (s.is(Blocks.CHERRY_LEAVES) || s.is(Blocks.AZALEA_LEAVES) || s.is(Blocks.FLOWERING_AZALEA_LEAVES)) return 0xFFFFFF;
+        if (s.getBlock() instanceof LeavesBlock) return s.is(Blocks.BIRCH_LEAVES) ? 0x80A755 : s.is(Blocks.SPRUCE_LEAVES) ? 0x619961 : 0x48B518;
+        return s.is(Blocks.SHORT_GRASS) || s.is(Blocks.TALL_GRASS) || s.is(Blocks.GRASS_BLOCK) || s.is(Blocks.FERN) || s.is(Blocks.LARGE_FERN) || s.is(Blocks.POTTED_FERN) ? 0x91BD59 : 0xFFFFFF;
     }
 
     /** The colour of a side that looks this way. lit: how much of the sun reaches it, ao: 1 open, less in corners. sun null: like the game's own land. */

@@ -217,6 +217,17 @@ public final class Fx {
         corner(w, vc, a, dim(rgb, sa)); corner(w, vc, b, dim(rgb, sb)); corner(w, vc, c, dim(rgb, sc)); corner(w, vc, d, dim(rgb, sd));
     }
 
+    /** A soft round shadow on level ground. */
+    public static void shadow(WorldDraw w, Vec3 at, float radius, float alpha) {
+        if (w.solid() || alpha <= 0.01F) return;
+        VertexConsumer vc = w.buffers().getBuffer(SHADE);
+        Matrix4f m = w.pose().last().pose();
+        for (int i = 0; i < 4; i++) {
+            int a = i == 1 || i == 2 ? 1 : 0, b = i > 1 ? 1 : 0;
+            vc.addVertex(m, (float) (at.x - w.cam().x) + radius * (a * 2 - 1), (float) (at.y - w.cam().y) + 0.03F, (float) (at.z - w.cam().z) + radius * (b * 2 - 1)).setUv(a * 0.5F, b).setColor(dim(0xFFFFFF, alpha));
+        }
+    }
+
     private static void corner(WorldDraw w, VertexConsumer vc, Vec3 p, int color) {
         vc.addVertex(w.pose().last().pose(), (float) (p.x - w.cam().x), (float) (p.y - w.cam().y), (float) (p.z - w.cam().z)).setUv(0.75F, 0.5F).setColor(color);
     }

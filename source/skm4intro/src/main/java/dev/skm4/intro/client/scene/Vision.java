@@ -226,9 +226,11 @@ public final class Vision extends Scene {
         if (w.solid() || r <= 0.5F || fade <= 0) return;
         float in = Math.max(0, r - 9), high = 2.5F + 3 * fade;
         for (int j = 0; j < RAYS; j++) {
-            Vec3 a = onLand(r, j, 0.4F), b = onLand(r, j + 1, 0.4F);
-            Fx.sheet(w, Look.GOLD, onLand(in, j, 0.4F), 0, a, 0.8F * fade, b, 0.8F * fade, onLand(in, j + 1, 0.4F), 0);
-            Fx.sheet(w, 0xFFE3A0, a, 0.8F * fade, a.add(0, high, 0), 0, b.add(0, high, 0), 0, b, 0.8F * fade);
+            Vec3 a = onLand(r, j, 0.4F), b = onLand(r, j + 1, 0.4F), c = onLand(in, j, 0.4F);
+            // Not up the side of a tree.
+            float flat = fade * (1 - Ease.smooth((float) Math.max(Math.abs(a.y - b.y), Math.abs(a.y - c.y)), 3, 7));
+            Fx.sheet(w, Look.GOLD, c, 0, a, 0.8F * flat, b, 0.8F * flat, onLand(in, j + 1, 0.4F), 0);
+            Fx.sheet(w, 0xFFE3A0, a, 0.8F * flat, a.add(0, high, 0), 0, b.add(0, high, 0), 0, b, 0.8F * flat);
         }
     }
 
