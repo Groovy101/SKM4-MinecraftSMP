@@ -313,7 +313,7 @@ public final class Build {
                 float ao = 1 - 0.2F * shut;
                 boolean own = shape.glow > 7;
                 color[to + i] = own ? 0xFF000000 | s.tint() : Shape.color(plant ? 0 : s.nx(), plant ? 1 : s.ny(), plant ? 0 : s.nz(), sun, bright / n, ao, s.tint());
-                if (lift > 0) color[to + i] = Shape.mix(color[to + i], Shape.shine(s.tint()), lift);
+                if (lift > 0) color[to + i] = Shape.mix(color[to + i], Shape.shine(s.tint(), lift), lift);
                 // In the sun of the film it is brighter than the time of day would allow.
                 if (sun != null) glow = Math.max(glow, Math.min(14, 5 + 22 * lift) * (n - bright) + 14 * bright);
                 light[to + i] = own || lift >= 0.5F ? LightTexture.FULL_BRIGHT : Math.round(glow / n * 16) | Math.round((7.5F + day / n / 2) * 16) << 16;
@@ -336,7 +336,7 @@ public final class Build {
                 float most = Minecraft.getInstance().gameRenderer.getDepthFar() * 0.95F, k = Math.min(1, most / hazeTo);
                 RenderSystem.setShaderFogStart(hazeFrom * k);
                 RenderSystem.setShaderFogEnd(hazeTo * k);
-                float[] warm = Heaven.warm(fog, 0.6F);
+                float[] warm = Heaven.warm(fog, 0.68F);
                 RenderSystem.setShaderFogColor(warm[0], warm[1], warm[2]);
             }
             if (whole > 0) standing(w, origin, yaw, scale, whole);

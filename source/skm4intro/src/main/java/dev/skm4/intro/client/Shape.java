@@ -104,7 +104,10 @@ final class Shape {
     }
 
     /** The palest a colour can get: with a little rose in it. */
-    static int shine(int tint) { return 0xFF000000 | tint & 0xFF0000 | (tint >> 8 & 255) * 239 / 255 << 8 | (tint & 255) * 236 / 255; }
+    static int shine(int tint, float lift) {
+        float g = 1 - 0.3F * lift, r = 1 - 0.1F * lift;
+        return 0xFF000000 | (int) ((tint >> 16 & 255) * r) << 16 | (int) ((tint >> 8 & 255) * g) << 8 | (int) ((tint & 255) * g);
+    }
 
     static int mix(int a, int b, float k) {
         int q = (int) (k * 256), p = 256 - q;

@@ -71,7 +71,7 @@ public final class Campus {
             float r = up(k), a = Ease.noise(p.getX() >> 2, p.getZ() >> 2);
             return new Vec3(Mth.cos(a * 6.28F + r) * 14 * r, -(34 + 26 * a) * r, Mth.sin(a * 6.28F + r) * 14 * r);
         }
-        @Override public float share() { return 0.38F; }
+        @Override public float share() { return 0.24F; }
         @Override public float leaveSize(BlockPos p, int i, float k) { return 1 - Ease.out(k * 1.6F); }
         @Override public float turn(BlockPos p, int i, float k) { return 0; }
         @Override public float size(BlockPos p, int i, float k) { return Ease.out(k * 2.5F); }

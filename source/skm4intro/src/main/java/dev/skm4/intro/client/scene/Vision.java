@@ -110,19 +110,19 @@ public final class Vision extends Scene {
 
     @Override protected Look.Grade grade(float t) {
         float flash = t < 0.9F ? 0.95F * (1 - Ease.out(t / 0.9F)) : 0.55F * Ease.in(Ease.span(t, length - 1.1F, length));
-        return Look.PLAIN.warmth(0.5F).bloom(0.55F + 0.5F * flash).fade(flash, Look.CREAM);
+        return new Look.Grade(0.25F, 0.95F, 0.16F + 0.4F * flash, 0.5F, flash, Look.CREAM, 0, 0);
     }
 
     @Override protected void draw(WorldDraw w, float t) {
         Vec3 sun = Heaven.sun(sun(t));
-        float gone = Ease.span(t, GO, length + 0.4F);
+        float gone = Ease.span(t, GO, length);
         Heaven.depths(w, t < RISE ? 0 : 1);
         if (t < RISE) {
             if (w.solid()) campus.warm();
             Swarm s = new Swarm(w, SHINE);
             stream(s, w.cam(), t, w.solid());
             s.draw();
-            Heaven.burst(w, sun, 190, 150, t, 0xFFC873, 0.75F + 0.6F * (float) Math.exp(-2.5 * t));
+            Heaven.burst(w, sun, 190, 150, t, 0xFFC873, 0.42F + 0.6F * (float) Math.exp(-2.5 * t));
             Fx.ring(w, focus.add(0, 0.2, 0), 50, Ease.span(t, 0, 1.3F), Look.GOLD);
             Fx.beam(w, focus, 5, 140, Look.GOLD, 0.35F * Ease.window(t, 0, 0.4F, 3, RISE));
             Fx.burst(w, focus.add(0, 3, 0), 40, Ease.span(t, 0, 2.2F), 160, 0xFFC1D6);
@@ -130,7 +130,7 @@ public final class Vision extends Scene {
             campus.draw(w, middle, t, gone);
             if (w.solid() && t < FLY) { Swarm s = new Swarm(w, SHINE); rising(s, t); s.draw(); }
             if (gone > 0) { Swarm s = new Swarm(w, SHINE); if (w.solid()) petals(s, t); s.draw(); }
-            Heaven.burst(w, sun, 330, 260, t, 0xFFC873, 0.85F + 0.5F * Ease.span(t, GO, length));
+            Heaven.burst(w, sun, 330, 260, t, 0xFFC873, 0.5F + 0.4F * Ease.span(t, GO, length));
             campus.lights(w, middle, t, gone);
         }
         Fx.drift(w, t, 70, 0xFFC1D6);

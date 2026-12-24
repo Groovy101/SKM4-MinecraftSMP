@@ -30,7 +30,7 @@ public final class Heaven {
     public static float height(Stage stage) {
         float top = (float) stage.heart.y;
         for (int x = -112; x <= 112; x += 7) for (int z = -112; z <= 112; z += 7) top = Math.max(top, stage.top(stage.heart.x + x, stage.heart.z + z));
-        return Mth.clamp(Math.round(top + 50), 200, 272);
+        return Mth.clamp(Math.round(top + 50), 222, 272);
     }
 
     /** The direction to the sun at this time of day (in ticks). It rises exactly in the east, at +x. */
@@ -46,7 +46,7 @@ public final class Heaven {
         var p = new Build.Plan().sun(new Vec3(0.85, 0.42, 0.3)).lift(0.6F);
         int far = 80, seed = 3;
         // So high up the land can't be seen, so there are hardly any holes.
-        boolean shut = height(stage) > 214;
+        boolean shut = height(stage) > 230;
         for (int x = -far; x <= far; x++) for (int z = -far; z <= far; z++) {
             float r = Mth.sqrt(x * x + z * z);
             if (r > far) continue;
@@ -83,7 +83,7 @@ public final class Heaven {
                 float a = (i + (c >= 2 ? 1 : 0)) * Mth.TWO_PI / 32, flat = Mth.sqrt(1 - rise[row] * rise[row]) * far;
                 b.addVertex(pose, Mth.cos(a) * flat, rise[row] * far, Mth.sin(a) * flat)
                         // Rosier towards the sun, and only as far up as there is a sunrise.
-                        .setColor(argb(row < 2 ? alpha[row] * above : row == 2 ? Math.max(above, 0.6F) : 1, warm(fog, above * (0.6F + (row < 4 ? 0.3F * Mth.cos(a) : 0)))));
+                        .setColor(argb(row < 2 ? alpha[row] * above : row == 2 ? Math.max(above, 0.6F) : 1, warm(fog, above * (0.68F + (row < 4 ? 0.3F * Mth.cos(a) : 0)))));
             }
             BufferUploader.drawWithShader(b.buildOrThrow());
         } finally {
@@ -96,7 +96,7 @@ public final class Heaven {
     /** Thin mist between the clouds: the land far below only shimmers through, and where it ends one doesn't see it end. */
     public static void mist(WorldDraw w, Vec3 middle) {
         if (w.solid()) return;
-        float[] c = warm(RenderSystem.getShaderFogColor(), 0.6F);
+        float[] c = warm(RenderSystem.getShaderFogColor(), 0.68F);
         var pose = w.pose().last().pose();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         RenderSystem.enableBlend();
@@ -126,7 +126,7 @@ public final class Heaven {
     private static int argb(float alpha, float[] c) { return Titles.argb(alpha, (int) (c[0] * 255) << 16 | (int) (c[1] * 255) << 8 | (int) (c[2] * 255)); }
 
     /** The haze of the morning: the game's own colour with rose and gold in it. */
-    static float[] warm(float[] fog, float k) { return new float[] {Mth.lerp(k, fog[0], 0.98F), Mth.lerp(k, fog[1], 0.76F), Mth.lerp(k, fog[2], 0.66F)}; }
+    static float[] warm(float[] fog, float k) { return new float[] {Mth.lerp(k, fog[0], 0.93F), Mth.lerp(k, fog[1], 0.65F), Mth.lerp(k, fog[2], 0.53F)}; }
 
     private static float puff(float x, float z, int seed) {
         int a = Mth.floor(x), b = Mth.floor(z);

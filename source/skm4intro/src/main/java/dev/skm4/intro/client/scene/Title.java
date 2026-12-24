@@ -119,7 +119,7 @@ public final class Title extends Scene {
 
     @Override protected Look.Grade grade(float t) {
         float flash = 0.55F * (1 - Ease.out(t / 0.6F));
-        return Look.PLAIN.warmth(0.5F).bloom(0.6F + flash).fade(flash, Look.CREAM);
+        return new Look.Grade(0.22F, 0.95F, 0.16F + 0.5F * flash, 0.5F, flash, Look.CREAM, 0, 0);
     }
 
     @Override protected void draw(WorldDraw w, float t) {
@@ -139,7 +139,7 @@ public final class Title extends Scene {
         }
         s.draw();
         Vec3 sun = Heaven.sun(sun(t));
-        Heaven.burst(w, sun, 300, 230, t, 0xFFBE66, 0.6F + 0.15F * Ease.smooth(t, 1.5F, 3.5F));
+        Heaven.burst(w, sun, 300, 230, t, 0xFFBE66, 0.4F + 0.1F * Ease.smooth(t, 1.5F, 3.5F));
         for (int i = 0; i < 4; i++) {
             Vec3 foot = at(left[i] + Letters.width(i) * SIZE / 2, 0.15, 1.5);
             Fx.ring(w, foot, 13, Ease.span(t, hit(i), hit(i) + 0.9F), Look.GOLD);
