@@ -1,0 +1,31 @@
+{
+ "vertex": "skm4intro:film",
+ "fragment": "skm4intro:film_rays",
+ "samplers": [
+  {
+   "name": "Src"
+  },
+  {
+   "name": "Far"
+  }
+ ],
+ "uniforms": [
+  {
+   "name": "Sun",
+   "type": "float",
+   "count": 2,
+   "values": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "name": "Aspect",
+   "type": "float",
+   "count": 1,
+   "values": [
+    0.0
+   ]
+  }
+ ]
+}

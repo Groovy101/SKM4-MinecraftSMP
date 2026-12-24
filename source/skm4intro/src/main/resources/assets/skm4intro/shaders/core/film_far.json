@@ -1,0 +1,20 @@
+{
+ "vertex": "skm4intro:film",
+ "fragment": "skm4intro:film_far",
+ "samplers": [
+  {
+   "name": "Depth"
+  }
+ ],
+ "uniforms": [
+  {
+   "name": "Planes",
+   "type": "float",
+   "count": 2,
+   "values": [
+    0.0,
+    0.0
+   ]
+  }
+ ]
+}
