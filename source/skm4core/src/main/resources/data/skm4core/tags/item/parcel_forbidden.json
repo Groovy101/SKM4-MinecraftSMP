@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "backpacked:backpack",
+      "required": false
+    },
+    {
+      "id": "#lightmanscurrency:wallet",
+      "required": false
+    }
+  ]
+}

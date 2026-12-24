@@ -1,0 +1,15 @@
+{
+  "required": false,
+  "package": "dev.skm4.core.admin.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "dev.skm4.core.admin.mixin.AdminMixinPlugin",
+  "mixins": [
+    "GraveRestoreWindowMixin",
+    "GraveRestoreCommandMixin",
+    "GraveRestoreBackstopMixin",
+    "GlraAttachMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

@@ -1,0 +1,55 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.141'
+}
+
+version = mod_version
+group = mod_group_id
+base { archivesName = "skm4core-${minecraft_version}" }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = project.neo_version
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
+    runs {
+        client { client(); gameDirectory = project.file('run/client'); programArguments.addAll('--username', 'Tester', '--width', '1280', '--height', '720', '--quickPlayMultiplayer', '127.0.0.1:25568') }
+        client2 { client(); gameDirectory = project.file('run/client2'); programArguments.addAll('--username', 'Friend', '--width', '854', '--height', '480', '--quickPlayMultiplayer', '127.0.0.1:25568') }
+        server { server(); gameDirectory = project.file('run/server'); programArgument '--nogui' }
+    }
+    mods { "${mod_id}" { sourceSet(sourceSets.main) } }
+}
+
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var replaceProperties = [
+            minecraft_version_range: minecraft_version_range,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from "src/main/templates"
+    into "build/generated/sources/modMetadata"
+}
+sourceSets.main.java.srcDir 'src/devtest/java'
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+// compile only: the menu code is skipped at runtime when FancyMenu is missing
+dependencies {
+    compileOnly files("libs/fancymenu-3.11.2.jar")
+    compileOnly files("libs/lightmanscurrency-1.21-2.3.0.6.jar")
+    compileOnly files("libs/curios-neoforge-9.6.1+1.21.1.jar", "libs/backpacked-neoforge-1.21.1-3.0.5.jar")
+    compileOnly files("libs/inventorybackups-neoforge-1.21.1-3.2.0.jar", "libs/gravestone-neoforge-1.21.1-1.0.40.jar", "libs/grieflogger-1.2.10-1.21.1-neoforge.jar")
+}
+
+
+// pack jar: gradlew build -Ppackjar leaves the test commands out
+if (project.hasProperty("packjar")) sourceSets.main.java { exclude "dev/skm4/core/devtest/**" }

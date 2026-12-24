@@ -1,0 +1,4736 @@
+[
+ {
+  "file": "adaptive-skin-weathering.pw.toml",
+  "kind": "mod",
+  "name": "[ASW] Adaptive Skin Weathering",
+  "jar": "skin-weathering-neoforge-1.2.7-1.21.1-neoforge.jar",
+  "side": "both",
+  "mr": "N9ck9GFB",
+  "title": "[ASW] Adaptive Skin Weathering",
+  "url": "https://modrinth.com/project/adaptive-skin-weathering",
+  "members": [
+   [
+    "Blagoslav",
+    "Owner"
+   ],
+   [
+    "Launt1m",
+    "Assets (ty:3)"
+   ]
+  ]
+ },
+ {
+  "file": "addonslib.pw.toml",
+  "kind": "mod",
+  "name": "AddonsLib",
+  "jar": "addonslib-neoforge-1.21.1-1.14.jar",
+  "side": "both",
+  "mr": "cl5ec0Qm",
+  "title": "AddonsLib",
+  "url": "https://modrinth.com/project/addonslib",
+  "members": [
+   [
+    "Samlegamer",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "afkstation.pw.toml",
+  "kind": "mod",
+  "name": "AFK Station [Cinematic & More]",
+  "jar": "AFKStation-v6.0.0-NeoForge+mc1.21.1.jar",
+  "side": "client",
+  "mr": "tKnIRAKk",
+  "title": "AFK Station [Cinematic & More]",
+  "url": "https://modrinth.com/project/afkstation",
+  "members": [
+   [
+    "Zynwro",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "ai-improvements.pw.toml",
+  "kind": "mod",
+  "name": "AI Improvements: Performance Tuning",
+  "jar": "AI-Improvements-1.21-0.5.3.jar",
+  "side": "server",
+  "mr": "DSVgwcji",
+  "title": "AI Improvements: Performance Tuning",
+  "url": "https://modrinth.com/project/ai-improvements",
+  "org": "DJ7Sil7q",
+  "members": [
+   [
+    "bl4ckscor3",
+    "Member"
+   ]
+  ],
+  "orgName": "Built Broken Modding"
+ },
+ {
+  "file": "alltheleaks.pw.toml",
+  "kind": "mod",
+  "name": "AllTheLeaks (Memory Leak Fix)",
+  "jar": "alltheleaks-1.1.16-1.21.1-neoforge.jar",
+  "side": "both",
+  "cf": "1091339",
+  "title": "AllTheLeaks (Memory Leak Fix)",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/alltheleaks",
+  "members": [
+   [
+    "Uncandango",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "almanac.pw.toml",
+  "kind": "mod",
+  "name": "Almanac",
+  "jar": "almanac-neoforge-1.21.1-1.26.11.1.jar",
+  "side": "both",
+  "mr": "Gi02250Z",
+  "title": "Almanac",
+  "url": "https://modrinth.com/project/almanac",
+  "members": [
+   [
+    "frikinjay",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "amendments.pw.toml",
+  "kind": "mod",
+  "name": "Amendments",
+  "jar": "amendments-1.21-2.3.6-neoforge.jar",
+  "side": "both",
+  "mr": "6iTJugQR",
+  "title": "Amendments",
+  "url": "https://modrinth.com/project/amendments",
+  "members": [
+   [
+    "MehVahdJukaar",
+    "Owner"
+   ],
+   [
+    "Plantkillable",
+    "Member"
+   ]
+  ]
+ },
+ {
+  "file": "antarchy.pw.toml",
+  "kind": "mod",
+  "name": "Antarchy",
+  "jar": "antarchy-2.5.2+1.21.1-neoforge.jar",
+  "side": "both",
+  "mr": "bnrJEOg5",
+  "title": "Antarchy",
+  "url": "https://modrinth.com/project/antarchy",
+  "members": [
+   [
+    "craisinlord",
+    "Owner"
+   ],
+   [
+    "Napino",
+    "Texture Artist"
+   ],
+   [
+    "Layncemc",
+    "Member"
+   ],
+   [
+    "toastydoll",
+    "Artist"
+   ],
+   [
+    "Jackiedoodls",
+    "Member"
+   ]
+  ]
+ },
+ {
+  "file": "anthology.pw.toml",
+  "kind": "mod",
+  "name": "Anthology: Time & Space API",
+  "jar": "anthology-1.1.0+1.21.1-neoforge.jar",
+  "side": "both",
+  "mr": "L7cI8p0P",
+  "title": "Anthology: Time & Space API",
+  "url": "https://modrinth.com/project/anthology",
+  "members": [
+   [
+    "craisinlord",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "antos.pw.toml",
+  "kind": "mod",
+  "name": "AntOS Computer | Quests + Guidebook",
+  "jar": "antos-neoforge-1.21.1-1.7.1.jar",
+  "side": "both",
+  "mr": "MzU6Lh9B",
+  "title": "AntOS Computer | Quests + Guidebook",
+  "url": "https://modrinth.com/project/antos",
+  "members": [
+   [
+    "craisinlord",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "appleskin.pw.toml",
+  "kind": "mod",
+  "name": "AppleSkin",
+  "jar": "appleskin-neoforge-mc1.21-3.0.9.jar",
+  "side": "both",
+  "mr": "EsAfCjCV",
+  "title": "AppleSkin",
+  "url": "https://modrinth.com/project/appleskin",
+  "members": [
+   [
+    "squeek502",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "architectury-api.pw.toml",
+  "kind": "mod",
+  "name": "Architectury API",
+  "jar": "architectury-13.0.12-neoforge.jar",
+  "side": "both",
+  "mr": "lhGA9TYQ",
+  "title": "Architectury API",
+  "url": "https://modrinth.com/project/architectury-api",
+  "org": "hUDBrSHN",
+  "members": [
+   [
+    "MaxNeedsSnacks",
+    "Author"
+   ],
+   [
+    "Juuz",
+    "Toolchain Maintainer"
+   ]
+  ],
+  "orgName": "architectury"
+ },
+ {
+  "file": "artifacts.pw.toml",
+  "kind": "mod",
+  "name": "Artifacts",
+  "jar": "artifacts-neoforge-13.2.5.jar",
+  "side": "both",
+  "mr": "P0Mu4wcQ",
+  "title": "Artifacts",
+  "url": "https://modrinth.com/project/artifacts",
+  "members": [
+   [
+    "florens",
+    "Member"
+   ],
+   [
+    "ochotonida",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "async-locator-refined.pw.toml",
+  "kind": "mod",
+  "name": "Async Locator Refined",
+  "jar": "async-locator-refined-neoforge-1.21.1-1.6.0.jar",
+  "side": "server",
+  "mr": "LUIHK4LD",
+  "title": "Async Locator Refined",
+  "url": "https://modrinth.com/project/async-locator-refined",
+  "members": [
+   [
+    "alvaro842",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "athena-ctm.pw.toml",
+  "kind": "mod",
+  "name": "Athena",
+  "jar": "athena-neoforge-1.21.1-4.0.6.jar",
+  "side": "client",
+  "mr": "b1ZV3DIJ",
+  "title": "Athena",
+  "url": "https://modrinth.com/project/athena-ctm",
+  "org": "N42M457t",
+  "members": [
+   [
+    "ThatGravyBoat",
+    "Lead Dev"
+   ],
+   [
+    "CodexAdrian",
+    "Member"
+   ]
+  ],
+  "orgName": "Terrarium"
+ },
+ {
+  "file": "attributefix.pw.toml",
+  "kind": "mod",
+  "name": "AttributeFix",
+  "jar": "attributefix-neoforge-1.21.1-21.1.3.jar",
+  "side": "both",
+  "mr": "lOOpEntO",
+  "title": "AttributeFix",
+  "url": "https://modrinth.com/project/attributefix",
+  "members": [
+   [
+    "Darkhax",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "azurelib.pw.toml",
+  "kind": "mod",
+  "name": "AzureLib",
+  "jar": "azurelib-neo-1.21.1-3.2.11.jar",
+  "side": "both",
+  "cf": "817423",
+  "title": "AzureLib",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/azurelib",
+  "members": [
+   [
+    "AzureDoomC",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "backpacked.pw.toml",
+  "kind": "mod",
+  "name": "Backpacked",
+  "jar": "backpacked-neoforge-1.21.1-3.0.5.jar",
+  "side": "both",
+  "cf": "352835",
+  "title": "Backpacked",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/backpacked",
+  "members": [
+   [
+    "MrCrayfish",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "badoptimizations.pw.toml",
+  "kind": "mod",
+  "name": "BadOptimizations",
+  "jar": "BadOptimizations-3.0.1-1.20.6-1.21.8.jar",
+  "side": "client",
+  "mr": "g96Z4WVZ",
+  "title": "BadOptimizations",
+  "url": "https://modrinth.com/project/badoptimizations",
+  "members": [
+   [
+    "thosea",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "balm.pw.toml",
+  "kind": "mod",
+  "name": "Balm",
+  "jar": "balm-neoforge-1.21.1-21.0.68.jar",
+  "side": "both",
+  "mr": "MBAkmtvl",
+  "title": "Balm",
+  "url": "https://modrinth.com/project/balm",
+  "members": [
+   [
+    "BlayTheNinth",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "better-advancements.pw.toml",
+  "kind": "mod",
+  "name": "Better Advancements",
+  "jar": "BetterAdvancements-NeoForge-1.21.1-0.4.3.21.jar",
+  "side": "client",
+  "mr": "Q2OqKxDG",
+  "title": "Better Advancements",
+  "url": "https://modrinth.com/project/better-advancements",
+  "members": [
+   [
+    "way2muchnoise",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "better-combat.pw.toml",
+  "kind": "mod",
+  "name": "Better Combat",
+  "jar": "bettercombat-neoforge-2.4.0+1.21.1.jar",
+  "side": "both",
+  "mr": "5sy6g3kz",
+  "title": "Better Combat",
+  "url": "https://modrinth.com/project/better-combat",
+  "members": [
+   [
+    "ZsoltMolnarrr",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "better-compatibility-checker.pw.toml",
+  "kind": "mod",
+  "name": "Better Compatibility Checker",
+  "jar": "better-compatability-checker-neoforge-21.1.8.jar",
+  "side": "both",
+  "mr": "KJhXPbHQ",
+  "title": "Better Compatibility Checker",
+  "url": "https://modrinth.com/project/better-compatibility-checker",
+  "members": [
+   [
+    "Nanite",
+    "Member"
+   ],
+   [
+    "Gaz492",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "biomes-o-plenty.pw.toml",
+  "kind": "mod",
+  "name": "Biomes O' Plenty",
+  "jar": "BiomesOPlenty-neoforge-1.21.1-21.1.0.14.jar",
+  "side": "both",
+  "mr": "HXF82T3G",
+  "title": "Biomes O' Plenty",
+  "url": "https://modrinth.com/project/biomes-o-plenty",
+  "members": [
+   [
+    "Forstride",
+    "Owner"
+   ],
+   [
+    "Adubbz",
+    "Lead Coder"
+   ]
+  ]
+ },
+ {
+  "file": "block-and-board.pw.toml",
+  "kind": "mod",
+  "name": "Block & Board",
+  "jar": "blockandboard-neoforge-1.21.1-0.6.1.jar",
+  "side": "both",
+  "cf": "1723034",
+  "title": "Block & Board",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/block-and-board",
+  "members": [
+   [
+    "NeedMeSomeAnimeTiddy",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "bookshelf-lib.pw.toml",
+  "kind": "mod",
+  "name": "Bookshelf",
+  "jar": "bookshelf-neoforge-1.21.1-21.1.81.jar",
+  "side": "both",
+  "mr": "uy4Cnpcm",
+  "title": "Bookshelf",
+  "url": "https://modrinth.com/project/bookshelf-lib",
+  "members": [
+   [
+    "Darkhax",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "boss-companions.pw.toml",
+  "kind": "mod",
+  "name": "Boss Companions!",
+  "jar": "boss_companions-1.0.2-neoforge-1.21.1.jar",
+  "side": "both",
+  "mr": "Akl6TajK",
+  "title": "Boss Companions!",
+  "url": "https://modrinth.com/project/boss-companions",
+  "members": [
+   [
+    "Fufa",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "bosseschaos.pw.toml",
+  "kind": "mod",
+  "name": "BossesChaos",
+  "jar": "bosseschaos-1.0.7-neoforge-1.21.1.jar",
+  "side": "both",
+  "mr": "K3EP83Ge",
+  "title": "BossesChaos",
+  "url": "https://modrinth.com/project/bosseschaos",
+  "members": [
+   [
+    "FimeFire",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "bossesrise.pw.toml",
+  "kind": "mod",
+  "name": "Bosses'Rise",
+  "jar": "block_factorys_bosses-2.1.2-neo-1.21.1.jar",
+  "side": "both",
+  "mr": "q2bV1Tm1",
+  "title": "Bosses'Rise",
+  "url": "https://modrinth.com/project/bossesrise",
+  "members": [
+   [
+    "furti-two",
+    "Developer"
+   ],
+   [
+    "BlockFactoryStudio",
+    "Owner"
+   ],
+   [
+    "To0pa",
+    "Developer"
+   ],
+   [
+    "Lanostry",
+    "Artist"
+   ],
+   [
+    "jodlodi",
+    "Developer"
+   ],
+   [
+    "opl",
+    "Developer"
+   ],
+   [
+    "itsalice",
+    "Developer"
+   ],
+   [
+    "Sweetygamer2",
+    "Developer"
+   ],
+   [
+    "Lufurrius",
+    "Lead Developper"
+   ]
+  ]
+ },
+ {
+  "file": "botania-revived.pw.toml",
+  "kind": "mod",
+  "name": "Botania Revived",
+  "jar": "Botania-Revived-1.21.1-3.0.7-NeoForge.jar",
+  "side": "both",
+  "cf": "1725641",
+  "title": "Botania Revived",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/botania-revived",
+  "members": [
+   [
+    "VelronDevs",
+    "Owner"
+   ],
+   [
+    "UnnamedUser12",
+    "Owner"
+   ],
+   [
+    "joanfo360",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "bountiful.pw.toml",
+  "kind": "mod",
+  "name": "Bountiful",
+  "jar": "bountiful-neoforge-8.0.0-beta.2.jar",
+  "side": "both",
+  "mr": "BpwWFOVM",
+  "title": "Bountiful",
+  "url": "https://modrinth.com/project/bountiful",
+  "members": [
+   [
+    "ejektaflex",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "brewin-and-chewin.pw.toml",
+  "kind": "mod",
+  "name": "Brewin' And Chewin'",
+  "jar": "BrewinAndChewin-neoforge-4.5.0+1.21.1.jar",
+  "side": "both",
+  "mr": "hIu9KJTT",
+  "title": "Brewin' And Chewin'",
+  "url": "https://modrinth.com/project/brewin-and-chewin",
+  "members": [
+   [
+    "RaymondBlaze",
+    "Developer"
+   ],
+   [
+    "ProbablyEyes",
+    "Owner"
+   ],
+   [
+    "Farcr",
+    "Contributor"
+   ],
+   [
+    "Umpaz",
+    "Developer"
+   ],
+   [
+    "OskaFlightboom",
+    "Developer"
+   ],
+   [
+    "tazer",
+    "Member"
+   ]
+  ]
+ },
+ {
+  "file": "bridging-mod.pw.toml",
+  "kind": "mod",
+  "name": "Bridging Mod",
+  "jar": "BridgingMod-2.6.2+1.21.1.neoforge-release.jar",
+  "side": "client",
+  "mr": "lO3s8hjs",
+  "title": "Bridging Mod",
+  "url": "https://modrinth.com/project/bridging-mod",
+  "members": [
+   [
+    "CG360",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "butchery.pw.toml",
+  "kind": "mod",
+  "name": "Butchery",
+  "jar": "butchery-5.3.1-neoforge-1.21.1.jar",
+  "side": "both",
+  "mr": "6YfOmC9t",
+  "title": "Butchery",
+  "url": "https://modrinth.com/project/butchery",
+  "members": [
+   [
+    "MC_jmods",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "caelus.pw.toml",
+  "kind": "mod",
+  "name": "Caelus API",
+  "jar": "caelus-neoforge-7.0.1+1.21.1.jar",
+  "side": "both",
+  "mr": "40FYwb4z",
+  "title": "Caelus API",
+  "url": "https://modrinth.com/project/caelus",
+  "members": [
+   [
+    "TheIllusiveC4",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "camerapture.pw.toml",
+  "kind": "mod",
+  "name": "Camerapture",
+  "jar": "Camerapture-1.10.12+mc1.21.1-neoforge.jar",
+  "side": "both",
+  "mr": "9dzLWnmZ",
+  "title": "Camerapture",
+  "url": "https://modrinth.com/project/camerapture",
+  "members": [
+   [
+    "chrrs",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "carry-on.pw.toml",
+  "kind": "mod",
+  "name": "Carry On",
+  "jar": "carryon-neoforge-1.21.1-2.2.6.13.jar",
+  "side": "both",
+  "mr": "joEfVgkn",
+  "title": "Carry On",
+  "url": "https://modrinth.com/project/carry-on",
+  "members": [
+   [
+    "Tschipp",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "casual-swing.pw.toml",
+  "kind": "mod",
+  "name": "Casual Swing",
+  "jar": "casualswing-1.0.2-fix-1.21.1-NeoForge.jar",
+  "side": "both",
+  "cf": "1483802",
+  "title": "Casual Swing",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/casual-swing",
+  "members": [
+   [
+    "Aupoex",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "cat-fighting.pw.toml",
+  "kind": "mod",
+  "name": "Cat Fighting",
+  "jar": "catfighting-neoforge-1.21.1-1.2.0.jar",
+  "side": "both",
+  "mr": "7cRQ1FCd",
+  "title": "Cat Fighting",
+  "url": "https://modrinth.com/project/cat-fighting",
+  "members": [
+   [
+    "chesy",
+    "Member"
+   ],
+   [
+    "XiaoCraft",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "charta.pw.toml",
+  "kind": "mod",
+  "name": "Charta",
+  "jar": "charta-neoforge-1.21.1-1.2.5.jar",
+  "side": "both",
+  "mr": "sFamPxlk",
+  "title": "Charta",
+  "url": "https://modrinth.com/project/charta",
+  "members": [
+   [
+    "D4rkness_King",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "chipped-express.pw.toml",
+  "kind": "mod",
+  "name": "Chipped Express",
+  "jar": "ChippedExpress-universal-21x.jar",
+  "side": "both",
+  "mr": "dQIcJONI",
+  "title": "Chipped Express",
+  "url": "https://modrinth.com/project/chipped-express",
+  "members": [
+   [
+    "DevDyna",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "chipped.pw.toml",
+  "kind": "mod",
+  "name": "Chipped",
+  "jar": "chipped-neoforge-1.21.1-4.0.2.jar",
+  "side": "both",
+  "mr": "BAscRYKm",
+  "title": "Chipped",
+  "url": "https://modrinth.com/project/chipped",
+  "org": "N42M457t",
+  "members": [
+   [
+    "Kekie6",
+    "Psychomaniac "
+   ],
+   [
+    "ThatGravyBoat",
+    "Poutine Lover"
+   ],
+   [
+    "AlexNijjar",
+    "Supposed Canadian"
+   ],
+   [
+    "CodexAdrian",
+    "Contributor"
+   ]
+  ],
+  "orgName": "Terrarium"
+ },
+ {
+  "file": "chunky.pw.toml",
+  "kind": "mod",
+  "name": "Chunky",
+  "jar": "Chunky-NeoForge-1.4.23.jar",
+  "side": "both",
+  "mr": "fALzjamp",
+  "title": "Chunky",
+  "url": "https://modrinth.com/project/chunky",
+  "members": [
+   [
+    "pop4959",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "cinematic-interactions.pw.toml",
+  "kind": "mod",
+  "name": "Cinematic Interactions",
+  "jar": "CinematicInteraction-NeoForge-1.21.1-0.18.2.jar",
+  "side": "both",
+  "cf": "1743441",
+  "title": "Cinematic Interactions",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/cinematic-interactions",
+  "members": [
+   [
+    "XiaoCraft",
+    "Owner"
+   ],
+   [
+    "Meridusk",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "cinematic-respawn.pw.toml",
+  "kind": "mod",
+  "name": "Cinematic Respawn",
+  "jar": "cinematic_respawn-1.21.1-neoforge-1.5.0.jar",
+  "side": "client",
+  "mr": "CFJWaa89",
+  "title": "Cinematic Respawn",
+  "url": "https://modrinth.com/project/cinematic-respawn",
+  "members": [
+   [
+    "R1eq",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "cloth-config.pw.toml",
+  "kind": "mod",
+  "name": "Cloth Config API",
+  "jar": "cloth-config-15.0.166-neoforge.jar",
+  "side": "both",
+  "mr": "9s6osm5g",
+  "title": "Cloth Config API",
+  "url": "https://modrinth.com/project/cloth-config",
+  "members": [
+   [
+    "shedaniel",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "clumps.pw.toml",
+  "kind": "mod",
+  "name": "Clumps",
+  "jar": "Clumps-neoforge-1.21.1-19.0.0.1.jar",
+  "side": "both",
+  "mr": "Wnxd13zP",
+  "title": "Clumps",
+  "url": "https://modrinth.com/project/clumps",
+  "members": [
+   [
+    "jaredlll08",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "cmdcam.pw.toml",
+  "kind": "mod",
+  "name": "CMDCam",
+  "jar": "CMDCam_NEOFORGE_v2.2.9_mc1.21.1.jar",
+  "side": "both",
+  "mr": "hZw3uqi3",
+  "title": "CMDCam",
+  "url": "https://modrinth.com/project/cmdcam",
+  "members": [
+   [
+    "creativemd",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "comforts.pw.toml",
+  "kind": "mod",
+  "name": "Comforts",
+  "jar": "comforts-neoforge-9.0.5+1.21.1.jar",
+  "side": "both",
+  "mr": "SaCpeal4",
+  "title": "Comforts",
+  "url": "https://modrinth.com/project/comforts",
+  "members": [
+   [
+    "TheIllusiveC4",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "connectivity.pw.toml",
+  "kind": "mod",
+  "name": "Connectivity",
+  "jar": "connectivity-1.21.1-7.7.jar",
+  "side": "both",
+  "cf": "470193",
+  "title": "Connectivity",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/connectivity",
+  "members": [
+   [
+    "someaddon",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "connector.pw.toml",
+  "kind": "mod",
+  "name": "Sinytra Connector",
+  "jar": "connector-2.0.0-beta.17+1.21.1-full.jar",
+  "side": "client",
+  "mr": "u58R1TMW",
+  "title": "Sinytra Connector",
+  "url": "https://modrinth.com/project/connector",
+  "org": "cnU8YRKG",
+  "members": [],
+  "orgName": "Sinytra"
+ },
+ {
+  "file": "continuity.pw.toml",
+  "kind": "mod",
+  "name": "Continuity",
+  "jar": "continuity-3.0.0+1.21.neoforge.jar",
+  "side": "client",
+  "mr": "1IjD5062",
+  "title": "Continuity",
+  "url": "https://modrinth.com/project/continuity",
+  "members": [
+   [
+    "Pepper_Bell",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "controlling.pw.toml",
+  "kind": "mod",
+  "name": "Controlling",
+  "jar": "Controlling-neoforge-1.21.1-19.0.7.jar",
+  "side": "client",
+  "mr": "xv94TkTM",
+  "title": "Controlling",
+  "url": "https://modrinth.com/project/controlling",
+  "members": [
+   [
+    "jaredlll08",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "coroutil.pw.toml",
+  "kind": "mod",
+  "name": "CoroUtil",
+  "jar": "coroutil-neoforge-1.21.0-1.3.8.jar",
+  "side": "both",
+  "mr": "rLLJ1OZM",
+  "title": "CoroUtil",
+  "url": "https://modrinth.com/project/coroutil",
+  "members": [
+   [
+    "Corosus",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "cosmetic-armor-reworked.pw.toml",
+  "kind": "mod",
+  "name": "Cosmetic Armor Reworked",
+  "jar": "cosmeticarmorreworked-1.21.1-v1-neoforge.jar",
+  "side": "both",
+  "cf": "237307",
+  "title": "Cosmetic Armor Reworked",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/cosmetic-armor-reworked",
+  "members": [
+   [
+    "LainMI",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "cozy-foods-milk-tea.pw.toml",
+  "kind": "mod",
+  "name": "Cozy Foods: Milk Tea",
+  "jar": "cozyfoods-neoforge-1.4.3.jar",
+  "side": "both",
+  "cf": "888480",
+  "title": "Cozy Foods: Milk Tea",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/cozy-foods-milk-tea",
+  "members": [
+   [
+    "Mazee",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "crash-assistant.pw.toml",
+  "kind": "mod",
+  "name": "Crash Assistant",
+  "jar": "CrashAssistant-neoforge-1.20.6-1.21.4-1.11.12.jar",
+  "side": "client",
+  "mr": "ix1qq8Ux",
+  "title": "Crash Assistant",
+  "url": "https://modrinth.com/project/crash-assistant",
+  "members": [
+   [
+    "KostromDan",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "create-bitterballen.pw.toml",
+  "kind": "mod",
+  "name": "Create: Bitterballen",
+  "jar": "create_bitterballen+1.21.1-1.0.4.jar",
+  "side": "both",
+  "mr": "16DuAG4k",
+  "title": "Create: Bitterballen",
+  "url": "https://modrinth.com/project/create-bitterballen",
+  "members": [
+   [
+    "sieyva",
+    "Owner"
+   ],
+   [
+    "ElectricSteve",
+    "Member"
+   ]
+  ]
+ },
+ {
+  "file": "create-cafe.pw.toml",
+  "kind": "mod",
+  "name": "Create Cafe",
+  "jar": "createcafe-1.4.3.jar",
+  "side": "both",
+  "mr": "O3hKBfwC",
+  "title": "Create Cafe",
+  "url": "https://modrinth.com/project/create-cafe",
+  "members": [
+   [
+    "Myst",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "create-central-kitchen.pw.toml",
+  "kind": "mod",
+  "name": "Create: Central Kitchen",
+  "jar": "create-central-kitchen-2.6.2b.jar",
+  "side": "both",
+  "mr": "btq68HMO",
+  "title": "Create: Central Kitchen",
+  "url": "https://modrinth.com/project/create-central-kitchen",
+  "members": [
+   [
+    "RaymondBlaze",
+    "Member"
+   ],
+   [
+    "MarbleGateKeeper",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "create-confectionery.pw.toml",
+  "kind": "mod",
+  "name": "Create Confectionery",
+  "jar": "create-confectionery1.21.1_v1.1.3b.jar",
+  "side": "both",
+  "mr": "WPE5gRs9",
+  "title": "Create Confectionery",
+  "url": "https://modrinth.com/project/create-confectionery",
+  "members": [
+   [
+    "furti-two",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "create-dragons-plus.pw.toml",
+  "kind": "mod",
+  "name": "Create: Dragons Plus",
+  "jar": "CreateDragonsPlus-1.11.9.jar",
+  "side": "both",
+  "mr": "dzb1a5WV",
+  "title": "Create: Dragons Plus",
+  "url": "https://modrinth.com/project/create-dragons-plus",
+  "members": [
+   [
+    "MarbleGateKeeper",
+    "Owner"
+   ],
+   [
+    "RaymondBlaze",
+    "Member"
+   ]
+  ]
+ },
+ {
+  "file": "create-garnished.pw.toml",
+  "kind": "mod",
+  "name": "Create: Garnished",
+  "jar": "garnished-2.1.9.2+1.21.1-neoforged.jar",
+  "side": "both",
+  "mr": "6e2SlzR4",
+  "title": "Create: Garnished",
+  "url": "https://modrinth.com/project/create-garnished",
+  "members": [
+   [
+    "DakotaPrideModding",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "create-ultimate-factory.pw.toml",
+  "kind": "mod",
+  "name": "Create: Ultimate Factory",
+  "jar": "create_ultimate_factory-2.2.4-neoforge-1.21.1.jar",
+  "side": "both",
+  "mr": "N9QToVpw",
+  "title": "Create: Ultimate Factory",
+  "url": "https://modrinth.com/project/create-ultimate-factory",
+  "members": [
+   [
+    "robinfrt",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "create.pw.toml",
+  "kind": "mod",
+  "name": "Create",
+  "jar": "create-1.21.1-6.0.10.jar",
+  "side": "both",
+  "mr": "LNytGWDc",
+  "title": "Create",
+  "url": "https://modrinth.com/project/create",
+  "members": [
+   [
+    "simibubi",
+    "Owner"
+   ],
+   [
+    "IThundxr",
+    "Member"
+   ]
+  ]
+ },
+ {
+  "file": "creativecore.pw.toml",
+  "kind": "mod",
+  "name": "CreativeCore",
+  "jar": "CreativeCore_NEOFORGE_v2.13.58_mc1.21.1.jar",
+  "side": "both",
+  "mr": "OsZiaDHq",
+  "title": "CreativeCore",
+  "url": "https://modrinth.com/project/creativecore",
+  "members": [
+   [
+    "creativemd",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "creeper-overhaul.pw.toml",
+  "kind": "mod",
+  "name": "Creeper Overhaul",
+  "jar": "CreeperOverhaul-neoforge-1.21.1-4.0.6.jar",
+  "side": "both",
+  "mr": "MI1LWe93",
+  "title": "Creeper Overhaul",
+  "url": "https://modrinth.com/project/creeper-overhaul",
+  "members": [
+   [
+    "ThatGravyBoat",
+    "Member"
+   ],
+   [
+    "Joo5h",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "cristel-lib.pw.toml",
+  "kind": "mod",
+  "name": "Cristel Lib",
+  "jar": "cristellib-neoforge-1.21.1-3.1.7.jar",
+  "side": "both",
+  "mr": "cl223EMc",
+  "title": "Cristel Lib",
+  "url": "https://modrinth.com/project/cristel-lib",
+  "members": [
+   [
+    "Cristelknight",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "cupboard.pw.toml",
+  "kind": "mod",
+  "name": "Cupboard",
+  "jar": "cupboard-1.21.1-4.2.jar",
+  "side": "both",
+  "cf": "326652",
+  "title": "Cupboard",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/cupboard",
+  "members": [
+   [
+    "someaddon",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "curios.pw.toml",
+  "kind": "mod",
+  "name": "Curios API",
+  "jar": "curios-neoforge-9.6.1+1.21.1.jar",
+  "side": "both",
+  "mr": "vvuO3ImH",
+  "title": "Curios API",
+  "url": "https://modrinth.com/project/curios",
+  "members": [
+   [
+    "TheIllusiveC4",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "decocraft.pw.toml",
+  "kind": "mod",
+  "name": "Decocraft",
+  "jar": "decocraft-3.0.11-1.21.1-neoforge.jar",
+  "side": "both",
+  "mr": "IZJSgKZe",
+  "title": "Decocraft",
+  "url": "https://modrinth.com/project/decocraft",
+  "org": "eXpoHGLY",
+  "members": [
+   [
+    "Mcintyre-r",
+    "Member"
+   ],
+   [
+    "Momoko",
+    "Lead Developer"
+   ]
+  ],
+  "orgName": "Decocraft Mods"
+ },
+ {
+  "file": "default-options.pw.toml",
+  "kind": "mod",
+  "name": "Default Options",
+  "jar": "defaultoptions-neoforge-1.21.1-21.1.8.jar",
+  "side": "client",
+  "mr": "WEg59z5b",
+  "title": "Default Options",
+  "url": "https://modrinth.com/project/default-options",
+  "members": [
+   [
+    "BlayTheNinth",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "diegesis-api.pw.toml",
+  "kind": "mod",
+  "name": "Diegesis",
+  "jar": "diegesis-neoforge-1.21.1-1.0.0-beta.27.jar",
+  "side": "both",
+  "mr": "pyljrXOa",
+  "title": "Diegesis",
+  "url": "https://modrinth.com/project/diegesis-api",
+  "members": [
+   [
+    "Pocky-l",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "distanthorizons.pw.toml",
+  "kind": "mod",
+  "name": "Distant Horizons",
+  "jar": "DistantHorizons-3.4.1-1.21.1-fabric-neoforge.jar",
+  "side": "client",
+  "mr": "uCdwusMi",
+  "title": "Distant Horizons",
+  "url": "https://modrinth.com/project/distanthorizons",
+  "members": [
+   [
+    "TomTheFurry",
+    "Member"
+   ],
+   [
+    "Ran",
+    "Member"
+   ],
+   [
+    "coolGi",
+    "Member"
+   ],
+   [
+    "cola98765",
+    "Member"
+   ],
+   [
+    "Morippi",
+    "Member"
+   ],
+   [
+    "jeseibel",
+    "Owner"
+   ],
+   [
+    "yeshi__",
+    "Moderator"
+   ],
+   [
+    "jckf",
+    "Member"
+   ],
+   [
+    "s809",
+    "Member"
+   ],
+   [
+    "larvey",
+    "Member"
+   ],
+   [
+    "Karnatour",
+    "Member"
+   ]
+  ]
+ },
+ {
+  "file": "drippy-early-loading-module.pw.toml",
+  "kind": "mod",
+  "name": "Drippy Early Loading Module",
+  "jar": "drippyloadingscreen-earlywindow_neoforge_3.2.1_MC_1.21.1.jar",
+  "side": "client",
+  "mr": "k3TlcLvL",
+  "title": "Drippy Early Loading Module",
+  "url": "https://modrinth.com/project/drippy-early-loading-module",
+  "members": [
+   [
+    "Keksuccino",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "drippy-loading-screen.pw.toml",
+  "kind": "mod",
+  "name": "Drippy Loading Screen",
+  "jar": "drippyloadingscreen_neoforge_3.2.1_MC_1.21.1.jar",
+  "side": "client",
+  "mr": "v3CYg2V9",
+  "title": "Drippy Loading Screen",
+  "url": "https://modrinth.com/project/drippy-loading-screen",
+  "members": [
+   [
+    "Keksuccino",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "dusty-decorations.pw.toml",
+  "kind": "mod",
+  "name": "Dusty Decorations",
+  "jar": "dustydecorations-neoforge+1.21.1-2.3.2.jar",
+  "side": "both",
+  "mr": "KgFOuaiZ",
+  "title": "Dusty Decorations",
+  "url": "https://modrinth.com/project/dusty-decorations",
+  "members": [
+   [
+    "Tip_Mischiff",
+    "Owner"
+   ],
+   [
+    "Mhaks",
+    "Member"
+   ],
+   [
+    "Marioz170",
+    "Member"
+   ]
+  ]
+ },
+ {
+  "file": "dynamic-light.pw.toml",
+  "kind": "mod",
+  "name": "Dynamic light",
+  "jar": "dynamic-light-0.7.jar",
+  "side": "both",
+  "mr": "DJ1ZClf3",
+  "title": "Dynamic light",
+  "url": "https://modrinth.com/project/dynamic-light",
+  "members": [
+   [
+    "Diesse",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "easy-npc-config-ui.pw.toml",
+  "kind": "mod",
+  "name": "Easy NPC: Config UI",
+  "jar": "easy_npc_config_ui-neoforge-1.21.1-7.22.2.jar",
+  "side": "both",
+  "mr": "uTGjf7vA",
+  "title": "Easy NPC: Config UI",
+  "url": "https://modrinth.com/project/easy-npc-config-ui",
+  "members": [
+   [
+    "Kaworru",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "easy-npc-core.pw.toml",
+  "kind": "mod",
+  "name": "Easy NPC: Core",
+  "jar": "easy_npc-neoforge-1.21.1-7.22.2.jar",
+  "side": "both",
+  "mr": "Epm6R3P2",
+  "title": "Easy NPC: Core",
+  "url": "https://modrinth.com/project/easy-npc-core",
+  "members": [
+   [
+    "Kaworru",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "easy-npc.pw.toml",
+  "kind": "mod",
+  "name": "Easy NPC",
+  "jar": "easy_npc_bundle-neoforge-1.21.1-7.22.2.jar",
+  "side": "both",
+  "mr": "CgGEe1h3",
+  "title": "Easy NPC",
+  "url": "https://modrinth.com/project/easy-npc",
+  "members": [
+   [
+    "Kaworru",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "effortless-building.pw.toml",
+  "kind": "mod",
+  "name": "Effortless Building",
+  "jar": "effortlessbuilding-4.2+1.21.1.jar",
+  "side": "both",
+  "mr": "DYtfQEYj",
+  "title": "Effortless Building",
+  "url": "https://modrinth.com/project/effortless-building",
+  "members": [
+   [
+    "Requios",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "elytra-slot.pw.toml",
+  "kind": "mod",
+  "name": "Elytra Slot",
+  "jar": "elytraslot-neoforge-9.0.2+1.21.1.jar",
+  "side": "both",
+  "mr": "mSQF1NpT",
+  "title": "Elytra Slot",
+  "url": "https://modrinth.com/project/elytra-slot",
+  "members": [
+   [
+    "TheIllusiveC4",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "emi-loot.pw.toml",
+  "kind": "mod",
+  "name": "EMI Loot",
+  "jar": "emi_loot-0.7.10+1.21+neoforge.jar",
+  "side": "both",
+  "mr": "qbbO7Jns",
+  "title": "EMI Loot",
+  "url": "https://modrinth.com/project/emi-loot",
+  "members": [
+   [
+    "gayasslily",
+    "Artist"
+   ],
+   [
+    "fzzyhmstrs",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "emi-professions-emip.pw.toml",
+  "kind": "mod",
+  "name": "EMI professions (EMIP)",
+  "jar": "EMIProfessions-neoforge-1.21.1-1.0.3.jar",
+  "side": "client",
+  "mr": "LGVihYcz",
+  "title": "EMI professions (EMIP)",
+  "url": "https://modrinth.com/project/emi-professions-emip",
+  "members": [
+   [
+    "Mrbysco",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "emi.pw.toml",
+  "kind": "mod",
+  "name": "EMI",
+  "jar": "emi-1.1.24+1.21.1+neoforge.jar",
+  "side": "both",
+  "mr": "fRiHVvU7",
+  "title": "EMI",
+  "url": "https://modrinth.com/project/emi",
+  "members": [
+   [
+    "Emi",
+    "Owner"
+   ],
+   [
+    "exaptations",
+    "Secretary of 1.4.7"
+   ]
+  ]
+ },
+ {
+  "file": "enchantment-descriptions.pw.toml",
+  "kind": "mod",
+  "name": "Enchantment Descriptions",
+  "jar": "enchdesc-neoforge-1.21.1-21.1.11.jar",
+  "side": "both",
+  "mr": "UVtY3ZAC",
+  "title": "Enchantment Descriptions",
+  "url": "https://modrinth.com/project/enchantment-descriptions",
+  "members": [
+   [
+    "Darkhax",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "enhanced-block-entities-neoforged.pw.toml",
+  "kind": "mod",
+  "name": "Enhanced Block Entities NEOFORGED",
+  "jar": "blockentities-[NEOFORGED]-1.21.1+1.1.0.jar",
+  "side": "client",
+  "mr": "HlLmiJmt",
+  "title": "Enhanced Block Entities NEOFORGED",
+  "url": "https://modrinth.com/project/enhanced-block-entities-neoforged",
+  "members": [
+   [
+    "5opka_Slay_Pobeda",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "enhanced-cats.pw.toml",
+  "kind": "mod",
+  "name": "Enhanced Cats",
+  "jar": "EnhancedCats-NeoForge-1.21.1-1.0.2.jar",
+  "side": "both",
+  "mr": "e2R0wxyL",
+  "title": "Enhanced Cats",
+  "url": "https://modrinth.com/project/enhanced-cats",
+  "members": [
+   [
+    "IslandAggravating",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "entity-model-features.pw.toml",
+  "kind": "mod",
+  "name": "[EMF] Entity Model Features",
+  "jar": "entity_model_features-3.3.16-1.21-neoforge.jar",
+  "side": "client",
+  "mr": "4I1XuqiY",
+  "title": "[EMF] Entity Model Features",
+  "url": "https://modrinth.com/project/entity-model-features",
+  "members": [
+   [
+    "Traben",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "entityculling.pw.toml",
+  "kind": "mod",
+  "name": "Entity Culling",
+  "jar": "entityculling-neoforge-1.12.3-mc1.21.1.jar",
+  "side": "client",
+  "mr": "NNAgCjsB",
+  "title": "Entity Culling",
+  "url": "https://modrinth.com/project/entityculling",
+  "members": [
+   [
+    "vicisacat",
+    "Beta 1.7.3 ports"
+   ],
+   [
+    "Pelotrio",
+    "1.7.10 port"
+   ],
+   [
+    "tr7zw",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "entitytexturefeatures.pw.toml",
+  "kind": "mod",
+  "name": "[ETF] Entity Texture Features",
+  "jar": "entity_texture_features-7.2.9-1.21-neoforge.jar",
+  "side": "client",
+  "mr": "BVzZfTc1",
+  "title": "[ETF] Entity Texture Features",
+  "url": "https://modrinth.com/project/entitytexturefeatures",
+  "members": [
+   [
+    "Traben",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "everyxhotpot.pw.toml",
+  "kind": "mod",
+  "name": "EveryXHotpot",
+  "jar": "everyxhotpot-2.0.5-1.21Neo-TeaCon2024.jar",
+  "side": "both",
+  "cf": "1130390",
+  "title": "EveryXHotpot",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/everyxhotpot",
+  "members": [
+   [
+    "Argon4W",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "fancymenu.pw.toml",
+  "kind": "mod",
+  "name": "FancyMenu",
+  "jar": "fancymenu_neoforge_3.11.2_MC_1.21.1.jar",
+  "side": "client",
+  "mr": "Wq5SjeWM",
+  "title": "FancyMenu",
+  "url": "https://modrinth.com/project/fancymenu",
+  "members": [
+   [
+    "Keksuccino",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "fangs-n-claws.pw.toml",
+  "kind": "mod",
+  "name": "Fangs 'n Claws",
+  "jar": "fangs_n_claws-1.2.6.jar",
+  "side": "both",
+  "mr": "gJRzG1va",
+  "title": "Fangs 'n Claws",
+  "url": "https://modrinth.com/project/fangs-n-claws",
+  "members": [
+   [
+    "raptorzizi",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "farmers-delight.pw.toml",
+  "kind": "mod",
+  "name": "Farmer's Delight",
+  "jar": "FarmersDelight-1.21.1-1.3.4.jar",
+  "side": "both",
+  "mr": "R2OftAxM",
+  "title": "Farmer's Delight",
+  "url": "https://modrinth.com/project/farmers-delight",
+  "members": [
+   [
+    "vectorwing",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "ferrite-core.pw.toml",
+  "kind": "mod",
+  "name": "FerriteCore",
+  "jar": "ferritecore-7.0.3-neoforge.jar",
+  "side": "both",
+  "mr": "uXXizFIs",
+  "title": "FerriteCore",
+  "url": "https://modrinth.com/project/ferrite-core",
+  "members": [
+   [
+    "malte0811",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "fix-gpu-memory-leak.pw.toml",
+  "kind": "mod",
+  "name": "fix GPU memory leak",
+  "jar": "gpumemleakfix-1.21-1.8.jar",
+  "side": "client",
+  "cf": "882495",
+  "title": "fix GPU memory leak",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/fix-gpu-memory-leak",
+  "members": [
+   [
+    "someaddon",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "forgified-fabric-api.pw.toml",
+  "kind": "mod",
+  "name": "Forgified Fabric API",
+  "jar": "forgified-fabric-api-0.116.15+2.3.6+1.21.1.jar",
+  "side": "both",
+  "mr": "Aqlf1Shp",
+  "title": "Forgified Fabric API",
+  "url": "https://modrinth.com/project/forgified-fabric-api",
+  "org": "cnU8YRKG",
+  "members": [],
+  "orgName": "Sinytra"
+ },
+ {
+  "file": "fps-reducer.pw.toml",
+  "kind": "mod",
+  "name": "FPS Reducer",
+  "jar": "FpsReducer2-neoforge-1.21-2.10.jar",
+  "side": "client",
+  "mr": "iZ10HXDj",
+  "title": "FPS Reducer",
+  "url": "https://modrinth.com/project/fps-reducer",
+  "members": [
+   [
+    "bre2el",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "framework.pw.toml",
+  "kind": "mod",
+  "name": "Framework",
+  "jar": "framework-neoforge-1.21.1-0.13.11.jar",
+  "side": "both",
+  "cf": "549225",
+  "title": "Framework",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/framework",
+  "members": [
+   [
+    "MrCrayfish",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "ftb-backups-2.pw.toml",
+  "kind": "mod",
+  "name": "FTB Backups 2",
+  "jar": "ftbbackups2-neoforge-1.21-1.0.28.jar",
+  "side": "server",
+  "cf": "622737",
+  "title": "FTB Backups 2",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/ftb-backups-2",
+  "members": [
+   [
+    "FTB",
+    "Owner"
+   ],
+   [
+    "FTBTeam",
+    "Owner"
+   ],
+   [
+    "Official_CreeperHost",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "ftb-chunks-forge.pw.toml",
+  "kind": "mod",
+  "name": "FTB Chunks (NeoForge)",
+  "jar": "ftb-chunks-neoforge-2101.1.25.jar",
+  "side": "both",
+  "cf": "314906",
+  "title": "FTB Chunks (NeoForge)",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/ftb-chunks-forge",
+  "members": [
+   [
+    "FTB",
+    "Owner"
+   ],
+   [
+    "FTBTeam",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "ftb-essentials.pw.toml",
+  "kind": "mod",
+  "name": "FTB Essentials (Forge & Fabric)",
+  "jar": "ftb-essentials-neoforge-2101.1.10.jar",
+  "side": "both",
+  "cf": "410811",
+  "title": "FTB Essentials (Forge & Fabric)",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/ftb-essentials",
+  "members": [
+   [
+    "FTB",
+    "Owner"
+   ],
+   [
+    "FTBTeam",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "ftb-library-forge.pw.toml",
+  "kind": "mod",
+  "name": "FTB Library (NeoForge)",
+  "jar": "ftb-library-neoforge-2101.1.41.jar",
+  "side": "both",
+  "cf": "404465",
+  "title": "FTB Library (NeoForge)",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/ftb-library-forge",
+  "members": [
+   [
+    "FTB",
+    "Owner"
+   ],
+   [
+    "FTBTeam",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "ftb-quests-forge.pw.toml",
+  "kind": "mod",
+  "name": "FTB Quests (NeoForge)",
+  "jar": "ftb-quests-neoforge-2101.1.41.jar",
+  "side": "both",
+  "cf": "289412",
+  "title": "FTB Quests (NeoForge)",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/ftb-quests-forge",
+  "members": [
+   [
+    "FTB",
+    "Owner"
+   ],
+   [
+    "FTBTeam",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "ftb-ranks-forge.pw.toml",
+  "kind": "mod",
+  "name": "FTB Ranks (NeoForge)",
+  "jar": "ftb-ranks-neoforge-2101.1.5.jar",
+  "side": "both",
+  "cf": "314905",
+  "title": "FTB Ranks (NeoForge)",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/ftb-ranks-forge",
+  "members": [
+   [
+    "FTB",
+    "Owner"
+   ],
+   [
+    "FTBTeam",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "ftb-teams-forge.pw.toml",
+  "kind": "mod",
+  "name": "FTB Teams (NeoForge)",
+  "jar": "ftb-teams-neoforge-2101.1.12.jar",
+  "side": "both",
+  "cf": "404468",
+  "title": "FTB Teams (NeoForge)",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/ftb-teams-forge",
+  "members": [
+   [
+    "FTB",
+    "Owner"
+   ],
+   [
+    "FTBTeam",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "fzzy-config.pw.toml",
+  "kind": "mod",
+  "name": "Fzzy Config",
+  "jar": "fzzy_config-0.7.7+fix1+1.21+neoforge.jar",
+  "side": "both",
+  "mr": "hYykXjDp",
+  "title": "Fzzy Config",
+  "url": "https://modrinth.com/project/fzzy-config",
+  "members": [
+   [
+    "fzzyhmstrs",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "geckolib.pw.toml",
+  "kind": "mod",
+  "name": "Geckolib",
+  "jar": "geckolib-neoforge-1.21.1-4.9.6.jar",
+  "side": "both",
+  "mr": "8BmcQJ2H",
+  "title": "Geckolib",
+  "url": "https://modrinth.com/project/geckolib",
+  "members": [
+   [
+    "mchorse",
+    "Contributor"
+   ],
+   [
+    "KyoSleep",
+    "Contributor"
+   ],
+   [
+    "DerToaster98",
+    "Contributor"
+   ],
+   [
+    "Gecko",
+    "Owner"
+   ],
+   [
+    "ZigyTheBird",
+    "Member"
+   ],
+   [
+    "Tslat",
+    "Maintainer"
+   ]
+  ]
+ },
+ {
+  "file": "ghasts-update.pw.toml",
+  "kind": "mod",
+  "name": "Ghasts Update",
+  "jar": "ghasts_update-1.0.5-neoforge-1.21.1.jar",
+  "side": "both",
+  "mr": "9jyu7WOE",
+  "title": "Ghasts Update",
+  "url": "https://modrinth.com/project/ghasts-update",
+  "members": [
+   [
+    "npcsacha",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "glitchcore.pw.toml",
+  "kind": "mod",
+  "name": "GlitchCore",
+  "jar": "GlitchCore-neoforge-1.21.1-2.1.0.2.jar",
+  "side": "both",
+  "mr": "s3dmwKy5",
+  "title": "GlitchCore",
+  "url": "https://modrinth.com/project/glitchcore",
+  "members": [
+   [
+    "Adubbz",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "glra.pw.toml",
+  "kind": "mod",
+  "name": "GriefLogger Rollback Addon (GLRA)",
+  "jar": "griefloggerrollbackaddon_GLRA-1.0.0-neoforge1.21.1.jar",
+  "side": "both",
+  "mr": "9zz45oFQ",
+  "title": "GriefLogger Rollback Addon (GLRA)",
+  "url": "https://modrinth.com/project/glra",
+  "members": [
+   [
+    "Pankraz01",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "gravestone-mod.pw.toml",
+  "kind": "mod",
+  "name": "GraveStone Mod",
+  "jar": "gravestone-neoforge-1.21.1-1.0.40.jar",
+  "side": "both",
+  "mr": "RYtXKJPr",
+  "title": "GraveStone Mod",
+  "url": "https://modrinth.com/project/gravestone-mod",
+  "members": [
+   [
+    "henkelmax",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "grieflogger.pw.toml",
+  "kind": "mod",
+  "name": "GriefLogger",
+  "jar": "grieflogger-1.2.10-1.21.1-neoforge.jar",
+  "side": "server",
+  "mr": "8oGVUFuX",
+  "title": "GriefLogger",
+  "url": "https://modrinth.com/project/grieflogger",
+  "org": "IsSlYgj7",
+  "members": [],
+  "orgName": "DAQEM Studios"
+ },
+ {
+  "file": "handson-delight.pw.toml",
+  "kind": "mod",
+  "name": "Hands-On Delight",
+  "jar": "handson_delight-neoforge-1.21.1-1.10.0.jar",
+  "side": "both",
+  "mr": "akw8BJFr",
+  "title": "Hands-On Delight",
+  "url": "https://modrinth.com/project/handson-delight",
+  "members": [
+   [
+    "Pocky-l",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "handson-furniture.pw.toml",
+  "kind": "mod",
+  "name": "Hands-On Furniture",
+  "jar": "handson_furniture-neoforge-1.21.1-1.4.0.jar",
+  "side": "both",
+  "mr": "UiRHWODK",
+  "title": "Hands-On Furniture",
+  "url": "https://modrinth.com/project/handson-furniture",
+  "members": [
+   [
+    "Pocky-l",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "handyphone.pw.toml",
+  "kind": "mod",
+  "name": "Migzu's HandyPhone",
+  "jar": "handyphone-1.8.0-neoforge-1.21.1.jar",
+  "side": "both",
+  "cf": "1829039",
+  "title": "Migzu's HandyPhone",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/handyphone",
+  "members": [
+   [
+    "Migzu1243",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "iceandfire-ce.pw.toml",
+  "kind": "mod",
+  "name": "IceAndFire Community Edition",
+  "jar": "IceAndFireCE-2.2.2-1.21.1-neoforge.jar",
+  "side": "both",
+  "cf": "1040076",
+  "title": "IceAndFire Community Edition",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/iceandfire-ce",
+  "members": [
+   [
+    "IAFEnvoy",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "immediatelyfast.pw.toml",
+  "kind": "mod",
+  "name": "ImmediatelyFast",
+  "jar": "ImmediatelyFast-NeoForge-1.6.15+1.21.1.jar",
+  "side": "client",
+  "mr": "5ZwdcRci",
+  "title": "ImmediatelyFast",
+  "url": "https://modrinth.com/project/immediatelyfast",
+  "members": [
+   [
+    "RaphiMC",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "immersive-paintings.pw.toml",
+  "kind": "mod",
+  "name": "Immersive Paintings",
+  "jar": "immersive_paintings-neoforge-1.21.1-0.8.2.jar",
+  "side": "both",
+  "mr": "6txNkua3",
+  "title": "Immersive Paintings",
+  "url": "https://modrinth.com/project/immersive-paintings",
+  "members": [
+   [
+    "Luke100000",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "integrated-api.pw.toml",
+  "kind": "mod",
+  "name": "Integrated API",
+  "jar": "integrated_api-neoforge-1.21.1-1.10.1.jar",
+  "side": "both",
+  "mr": "V6fKbpBN",
+  "title": "Integrated API",
+  "url": "https://modrinth.com/project/integrated-api",
+  "members": [
+   [
+    "craisinlord",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "inventory-backups.pw.toml",
+  "kind": "mod",
+  "name": "Inventory Backups",
+  "jar": "inventorybackups-neoforge-1.21.1-3.2.0.jar",
+  "side": "both",
+  "cf": "836385",
+  "title": "Inventory Backups",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/inventory-backups",
+  "members": [
+   [
+    "Pocky",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "inventory-sorter.pw.toml",
+  "kind": "mod",
+  "name": "Inventory Sorter",
+  "jar": "inventorysorter-1.21.1-24.0.24.jar",
+  "side": "both",
+  "cf": "240633",
+  "title": "Inventory Sorter",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/inventory-sorter",
+  "members": [
+   [
+    "cpw",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "inventoryhudplus.pw.toml",
+  "kind": "mod",
+  "name": "InventoryHUD+",
+  "jar": "inventoryhud.neoforged.1.21.1-3.4.28.jar",
+  "side": "client",
+  "mr": "Kp2uclYl",
+  "title": "InventoryHUD+",
+  "url": "https://modrinth.com/project/inventoryhudplus",
+  "members": [
+   [
+    "DmitryLovin",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "iris.pw.toml",
+  "kind": "mod",
+  "name": "Iris Shaders",
+  "jar": "iris-neoforge-1.8.14-beta.1+mc1.21.1.jar",
+  "side": "client",
+  "mr": "YL57xq9U",
+  "title": "Iris Shaders",
+  "url": "https://modrinth.com/project/iris",
+  "members": [
+   [
+    "IMS",
+    "Lead Developer"
+   ],
+   [
+    "coderbot",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "itemglintrelight.pw.toml",
+  "kind": "mod",
+  "name": "ItemGlint:Relight",
+  "jar": "itemglintrelight-neoforge-1.21.1-0.3.0+1.21.1.jar",
+  "side": "client",
+  "mr": "iJh1tTky",
+  "title": "ItemGlint:Relight",
+  "url": "https://modrinth.com/project/itemglintrelight",
+  "members": [
+   [
+    "adwadg",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "jackpot.pw.toml",
+  "kind": "mod",
+  "name": "Jackpot",
+  "jar": "jackpot-1.0.8.jar",
+  "side": "both",
+  "mr": "2iZthmI0",
+  "title": "Jackpot",
+  "url": "https://modrinth.com/project/jackpot",
+  "members": [
+   [
+    "exaviordoesplays",
+    "Owner"
+   ],
+   [
+    "arid_lizzy",
+    "Artist"
+   ]
+  ]
+ },
+ {
+  "file": "jade.pw.toml",
+  "kind": "mod",
+  "name": "Jade 🔍",
+  "jar": "Jade-1.21.1-NeoForge-15.10.6.jar",
+  "side": "both",
+  "mr": "nvQzSEkH",
+  "title": "Jade 🔍",
+  "url": "https://modrinth.com/project/jade",
+  "members": [
+   [
+    "Snownee",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "jewelry.pw.toml",
+  "kind": "mod",
+  "name": "Jewelry (RPG Series)",
+  "jar": "jewelry-neoforge-2.5.1+1.21.1.jar",
+  "side": "both",
+  "mr": "sNJAIjUm",
+  "title": "Jewelry (RPG Series)",
+  "url": "https://modrinth.com/project/jewelry",
+  "members": [
+   [
+    "ZsoltMolnarrr",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "jupiter.pw.toml",
+  "kind": "mod",
+  "name": "Jupiter",
+  "jar": "jupiter-2.3.7-1.21.1-neoforge.jar",
+  "side": "both",
+  "cf": "1072905",
+  "title": "Jupiter",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/jupiter",
+  "members": [
+   [
+    "IAFEnvoy",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "kaleidoscope-cookery.pw.toml",
+  "kind": "mod",
+  "name": "Kaleidoscope Cookery",
+  "jar": "kaleidoscopecookery-1.7.0-neoforge+mc1.21.1.jar",
+  "side": "both",
+  "mr": "v17FatAc",
+  "title": "Kaleidoscope Cookery",
+  "url": "https://modrinth.com/project/kaleidoscope-cookery",
+  "members": [
+   [
+    "YSBB",
+    "Owner"
+   ],
+   [
+    "TartaricAcid",
+    "Member"
+   ],
+   [
+    "azumic",
+    "Member"
+   ]
+  ]
+ },
+ {
+  "file": "kaleidoscope-immersive-eating.pw.toml",
+  "kind": "mod",
+  "name": "Kaleidoscope: Immersive Eating",
+  "jar": "kaleidoscope_ImmersiveEating-neoforge1.21.1-1.5.6.jar",
+  "side": "both",
+  "cf": "1659858",
+  "title": "Kaleidoscope: Immersive Eating",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/kaleidoscope-immersive-eating",
+  "members": [
+   [
+    "MemoryToame",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "kambrik.pw.toml",
+  "kind": "mod",
+  "name": "Kambrik",
+  "jar": "kambrik-neoforge-8.0.0-beta.2.jar",
+  "side": "both",
+  "mr": "zfbCkvdZ",
+  "title": "Kambrik",
+  "url": "https://modrinth.com/project/kambrik",
+  "members": [
+   [
+    "ejektaflex",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "katters-structures.pw.toml",
+  "kind": "mod",
+  "name": "Katters Structures",
+  "jar": "katters-structures-2.1.jar",
+  "side": "both",
+  "mr": "V6LLU8Gf",
+  "title": "Katters Structures",
+  "url": "https://modrinth.com/project/katters-structures",
+  "org": "MRUpEFhN",
+  "members": [],
+  "orgName": "Explorer's Eden"
+ },
+ {
+  "file": "kibe.pw.toml",
+  "kind": "mod",
+  "name": "Kibe",
+  "jar": "kibe-2.3.1-neoforge-1.21.1.jar",
+  "side": "both",
+  "mr": "OvlwmUdC",
+  "title": "Kibe",
+  "url": "https://modrinth.com/project/kibe",
+  "members": [
+   [
+    "D4rkness_King",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "konkrete.pw.toml",
+  "kind": "mod",
+  "name": "Konkrete",
+  "jar": "konkrete_neoforge_1.9.9_MC_1.21.jar",
+  "side": "client",
+  "mr": "J81TRJWm",
+  "title": "Konkrete",
+  "url": "https://modrinth.com/project/konkrete",
+  "members": [
+   [
+    "Keksuccino",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "kotlin-for-forge.pw.toml",
+  "kind": "mod",
+  "name": "Kotlin for Forge",
+  "jar": "kotlinforforge-5.13.0-all.jar",
+  "side": "both",
+  "mr": "ordsPcFz",
+  "title": "Kotlin for Forge",
+  "url": "https://modrinth.com/project/kotlin-for-forge",
+  "members": [
+   [
+    "thedarkcolour",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "krypton-fnp.pw.toml",
+  "kind": "mod",
+  "name": "Krypton Reno",
+  "jar": "krypton_fnp-neoforge-1.21.1-0.2.28.1-1.21.1.jar",
+  "side": "both",
+  "mr": "JkxWVYwU",
+  "title": "Krypton Reno",
+  "url": "https://modrinth.com/project/krypton-fnp",
+  "members": [
+   [
+    "4x",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "legendary-monsters.pw.toml",
+  "kind": "mod",
+  "name": "Legendary Monsters",
+  "jar": "legendary_monsters-2.2.4 MC 1.21.1.jar",
+  "side": "both",
+  "mr": "9d9Bkqva",
+  "title": "Legendary Monsters",
+  "url": "https://modrinth.com/project/legendary-monsters",
+  "members": [
+   [
+    "Miauczel",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "lets-do-bakery-farmcharm-compat.pw.toml",
+  "kind": "mod",
+  "name": "[Let's Do] Bakery - Farm&Charm Compat",
+  "jar": "letsdo-bakery-neoforge-2.1.12.jar",
+  "side": "both",
+  "mr": "oNB5jhlA",
+  "title": "[Let's Do] Bakery - Farm&Charm Compat",
+  "url": "https://modrinth.com/project/lets-do-bakery-farmcharm-compat",
+  "members": [
+   [
+    "satisfyu",
+    "Owner"
+   ],
+   [
+    "CR-055",
+    "Writer"
+   ]
+  ]
+ },
+ {
+  "file": "lets-do-farm-charm.pw.toml",
+  "kind": "mod",
+  "name": "[Let's Do] Farm & Charm",
+  "jar": "letsdo-farm_and_charm-neoforge-1.1.31.jar",
+  "side": "both",
+  "mr": "HJetCzWo",
+  "title": "[Let's Do] Farm & Charm",
+  "url": "https://modrinth.com/project/lets-do-farm-charm",
+  "members": [
+   [
+    "satisfyu",
+    "Owner"
+   ],
+   [
+    "Tsuyumori",
+    "Member"
+   ],
+   [
+    "CR-055",
+    "Writer"
+   ]
+  ]
+ },
+ {
+  "file": "lets-do-foundation.pw.toml",
+  "kind": "mod",
+  "name": "[Let's Do] Foundation",
+  "jar": "letsdo-foundation-neoforge-1.1.0.jar",
+  "side": "both",
+  "mr": "fUmGbGfK",
+  "title": "[Let's Do] Foundation",
+  "url": "https://modrinth.com/project/lets-do-foundation",
+  "members": [
+   [
+    "satisfyu",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "lets-do-furniture.pw.toml",
+  "kind": "mod",
+  "name": "[Let's Do] Furniture",
+  "jar": "letsdo-furniture-neoforge-1.1.11.jar",
+  "side": "both",
+  "mr": "3JQDJrYW",
+  "title": "[Let's Do] Furniture",
+  "url": "https://modrinth.com/project/lets-do-furniture",
+  "members": [
+   [
+    "satisfyu",
+    "Owner"
+   ],
+   [
+    "CR-055",
+    "Writer"
+   ]
+  ]
+ },
+ {
+  "file": "lightmans-currency.pw.toml",
+  "kind": "mod",
+  "name": "Lightman's Currency",
+  "jar": "lightmanscurrency-1.21-2.3.0.6.jar",
+  "side": "both",
+  "mr": "wvMc8AJt",
+  "title": "Lightman's Currency",
+  "url": "https://modrinth.com/project/lightmans-currency",
+  "members": [
+   [
+    "Lightman",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "lithium.pw.toml",
+  "kind": "mod",
+  "name": "Lithium",
+  "jar": "lithium-neoforge-0.15.4+mc1.21.1.jar",
+  "side": "both",
+  "mr": "gvQqBUqZ",
+  "title": "Lithium",
+  "url": "https://modrinth.com/project/lithium",
+  "org": "LjcZDkRW",
+  "members": [
+   [
+    "jellysquid3",
+    "Original Author"
+   ],
+   [
+    "2No2Name",
+    "Project Lead"
+   ]
+  ],
+  "orgName": "CaffeineMC"
+ },
+ {
+  "file": "lmd.pw.toml",
+  "kind": "mod",
+  "name": "Let Me Despawn",
+  "jar": "letmedespawn-neoforge-1.21.1-1.26.11.1.jar",
+  "side": "both",
+  "mr": "vE2FN5qn",
+  "title": "Let Me Despawn",
+  "url": "https://modrinth.com/project/lmd",
+  "members": [
+   [
+    "frikinjay",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "lootr.pw.toml",
+  "kind": "mod",
+  "name": "Lootr",
+  "jar": "lootr-neoforge-1.21.1-1.11.38.127.jar",
+  "side": "both",
+  "mr": "EltpO5cN",
+  "title": "Lootr",
+  "url": "https://modrinth.com/project/lootr",
+  "members": [
+   [
+    "embeddedt",
+    "Member"
+   ],
+   [
+    "ZestyBlaze",
+    "Member"
+   ],
+   [
+    "noobanidus",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "lords-pc-mod.pw.toml",
+  "kind": "mod",
+  "name": "Lord's PC Mod",
+  "jar": "pcs_1.7_21.jar",
+  "side": "both",
+  "cf": "568320",
+  "title": "Lord's PC Mod",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/lords-pc-mod",
+  "members": [
+   [
+    "lord_7302",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "luminous-beasts.pw.toml",
+  "kind": "mod",
+  "name": "Luminous: Beasts",
+  "jar": "Luminous Beasts V1.2.8 - NeoForge 1.21.1.jar",
+  "side": "both",
+  "mr": "fGCP5k6m",
+  "title": "Luminous: Beasts",
+  "url": "https://modrinth.com/project/luminous-beasts",
+  "members": [
+   [
+    "RipleysMods",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "macaws-biomes-o-plenty.pw.toml",
+  "kind": "mod",
+  "name": "Macaw's Biomes O' Plenty",
+  "jar": "mcwbiomesoplenty-neoforge-1.21.1-1.6.jar",
+  "side": "both",
+  "mr": "Tanquv9C",
+  "title": "Macaw's Biomes O' Plenty",
+  "url": "https://modrinth.com/project/macaws-biomes-o-plenty",
+  "members": [
+   [
+    "Samlegamer",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "macaws-roofs.pw.toml",
+  "kind": "mod",
+  "name": "Macaw's Roofs",
+  "jar": "mcw-roofs-2.3.2-mc1.21.1neoforge.jar",
+  "side": "both",
+  "mr": "B8jaH3P1",
+  "title": "Macaw's Roofs",
+  "url": "https://modrinth.com/project/macaws-roofs",
+  "members": [
+   [
+    "sketchmacaw",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "macaws-windows.pw.toml",
+  "kind": "mod",
+  "name": "Macaw's Windows",
+  "jar": "mcw-mcwwindows-2.4.2-mc1.21.1neoforge.jar",
+  "side": "both",
+  "mr": "C7I0BCni",
+  "title": "Macaw's Windows",
+  "url": "https://modrinth.com/project/macaws-windows",
+  "members": [
+   [
+    "sketchmacaw",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "manyideas-core.pw.toml",
+  "kind": "mod",
+  "name": "ManyIdeas Core",
+  "jar": "ManyIdeasCore-1.21.1-3.1.0.jar",
+  "side": "both",
+  "mr": "BBY8EPJt",
+  "title": "ManyIdeas Core",
+  "url": "https://modrinth.com/project/manyideas-core",
+  "members": [
+   [
+    "GeheimagentNr1",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "manyideas-doors.pw.toml",
+  "kind": "mod",
+  "name": "ManyIdeas Doors",
+  "jar": "ManyIdeasDoors-1.21.1-2.0.2.jar",
+  "side": "both",
+  "mr": "B4U5vxjd",
+  "title": "ManyIdeas Doors",
+  "url": "https://modrinth.com/project/manyideas-doors",
+  "members": [
+   [
+    "GeheimagentNr1",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "melody.pw.toml",
+  "kind": "mod",
+  "name": "Melody",
+  "jar": "melody_neoforge_1.0.10_MC_1.21.jar",
+  "side": "client",
+  "mr": "CVT4pFB2",
+  "title": "Melody",
+  "url": "https://modrinth.com/project/melody",
+  "members": [
+   [
+    "Keksuccino",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "mes-moogs-end-structures.pw.toml",
+  "kind": "mod",
+  "name": "MES - Moog's End Structures",
+  "jar": "MoogsEndStructures-universal-1.21-2.2.1.jar",
+  "side": "server",
+  "mr": "r4PuRGfV",
+  "title": "MES - Moog's End Structures",
+  "url": "https://modrinth.com/project/mes-moogs-end-structures",
+  "members": [
+   [
+    "FinnDog_123",
+    "Owner"
+   ],
+   [
+    "joshieman",
+    "Member"
+   ]
+  ]
+ },
+ {
+  "file": "mixauth.pw.toml",
+  "kind": "mod",
+  "name": "MixAuth",
+  "jar": "mixauth-1.21.1-1.4.0.jar",
+  "side": "server",
+  "mr": "GzSiVPHb",
+  "title": "MixAuth",
+  "url": "https://modrinth.com/project/mixauth",
+  "members": [
+   [
+    "truscdo",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "mmmmmmmmmmmm.pw.toml",
+  "kind": "mod",
+  "name": "MmmMmmMmmMmm",
+  "jar": "dummmmmmy-1.21-2.1.2-neoforge.jar",
+  "side": "both",
+  "mr": "Adega8YN",
+  "title": "MmmMmmMmmMmm",
+  "url": "https://modrinth.com/project/mmmmmmmmmmmm",
+  "members": [
+   [
+    "Plantkillable",
+    "Artist 2"
+   ],
+   [
+    "MehVahdJukaar",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "moa-decor-bath.pw.toml",
+  "kind": "mod",
+  "name": "MOA DECOR: BATH",
+  "jar": "MOAdecor BATH 1.21.1.C.jar",
+  "side": "both",
+  "cf": "853639",
+  "title": "MOA DECOR: BATH",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/moa-decor-bath",
+  "members": [
+   [
+    "moa666creator",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "moa-decor-cookery.pw.toml",
+  "kind": "mod",
+  "name": "MOA DECOR: COOKERY",
+  "jar": "MOAdecor COOKERY 1.21.1.B.jar",
+  "side": "both",
+  "cf": "701502",
+  "title": "MOA DECOR: COOKERY",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/moa-decor-cookery",
+  "members": [
+   [
+    "moa666creator",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "moa-decor-electronics.pw.toml",
+  "kind": "mod",
+  "name": "MOA DECOR: ELECTRONICS",
+  "jar": "MOAdecor ELECTRONICS 1.21.1.A.jar",
+  "side": "both",
+  "cf": "1012624",
+  "title": "MOA DECOR: ELECTRONICS",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/moa-decor-electronics",
+  "members": [
+   [
+    "moa666creator",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "moa-decor-garden.pw.toml",
+  "kind": "mod",
+  "name": "MOA DECOR: GARDEN",
+  "jar": "MOAdecor Garden 1.21.1.A.jar",
+  "side": "both",
+  "cf": "908847",
+  "title": "MOA DECOR: GARDEN",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/moa-decor-garden",
+  "members": [
+   [
+    "moa666creator",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "moa-decor-lights.pw.toml",
+  "kind": "mod",
+  "name": "MOA DECOR: LIGHTS",
+  "jar": "MOAdecor LIGHTS 1.21.1.A.jar",
+  "side": "both",
+  "cf": "892530",
+  "title": "MOA DECOR: LIGHTS",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/moa-decor-lights",
+  "members": [
+   [
+    "moa666creator",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "moa-decor-science.pw.toml",
+  "kind": "mod",
+  "name": "MOA DECOR: SCIENCE",
+  "jar": "MOAdecor SCIENCE 1.21.1.A.jar",
+  "side": "both",
+  "cf": "701517",
+  "title": "MOA DECOR: SCIENCE",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/moa-decor-science",
+  "members": [
+   [
+    "moa666creator",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "moa-decor-toys.pw.toml",
+  "kind": "mod",
+  "name": "MOA DECOR: TOYS",
+  "jar": "MOAdecor TOYS 1.21.1.A.jar",
+  "side": "both",
+  "cf": "701524",
+  "title": "MOA DECOR: TOYS",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/moa-decor-toys",
+  "members": [
+   [
+    "moa666creator",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "modernfix.pw.toml",
+  "kind": "mod",
+  "name": "ModernFix",
+  "jar": "modernfix-neoforge-5.28.0+mc1.21.1.jar",
+  "side": "both",
+  "mr": "nmDcB62a",
+  "title": "ModernFix",
+  "url": "https://modrinth.com/project/modernfix",
+  "members": [
+   [
+    "embeddedt",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "moogs-structure-lib.pw.toml",
+  "kind": "mod",
+  "name": "Moog's Structure Lib (moogs_structures)",
+  "jar": "MoogsStructureLib-neoforge-1.21.1-4.1.1.jar",
+  "side": "server",
+  "mr": "1oUDhxuy",
+  "title": "Moog's Structure Lib (moogs_structures)",
+  "url": "https://modrinth.com/project/moogs-structure-lib",
+  "members": [
+   [
+    "FinnDog_123",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "moonlight.pw.toml",
+  "kind": "mod",
+  "name": "Moonlight Lib",
+  "jar": "moonlight-1.21.1-3.9.6-neoforge.jar",
+  "side": "both",
+  "mr": "twkfQtEc",
+  "title": "Moonlight Lib",
+  "url": "https://modrinth.com/project/moonlight",
+  "members": [
+   [
+    "xelbayria",
+    "Member"
+   ],
+   [
+    "MehVahdJukaar",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "moreculling.pw.toml",
+  "kind": "mod",
+  "name": "More Culling",
+  "jar": "moreculling-neoforge-1.21.1-1.0.11.jar",
+  "side": "client",
+  "mr": "51shyZVL",
+  "title": "More Culling",
+  "url": "https://modrinth.com/project/moreculling",
+  "members": [
+   [
+    "1Foxy2",
+    "Maintainer"
+   ],
+   [
+    "FX",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "mouse-tweaks.pw.toml",
+  "kind": "mod",
+  "name": "Mouse Tweaks",
+  "jar": "MouseTweaks-neoforge-mc1.21-2.26.1.jar",
+  "side": "client",
+  "mr": "aC3cM3Vq",
+  "title": "Mouse Tweaks",
+  "url": "https://modrinth.com/project/mouse-tweaks",
+  "members": [
+   [
+    "YaLTeR",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "mowzies-mobs.pw.toml",
+  "kind": "mod",
+  "name": "Mowzie's Mobs",
+  "jar": "mowziesmobs-1.21.1-1.8.2.jar",
+  "side": "both",
+  "mr": "BFbX9xcm",
+  "title": "Mowzie's Mobs",
+  "url": "https://modrinth.com/project/mowzies-mobs",
+  "members": [
+   [
+    "BobMowzie",
+    "Owner"
+   ],
+   [
+    "Noonyeyz",
+    "Artist"
+   ],
+   [
+    "VakyPanda",
+    "Artist"
+   ],
+   [
+    "Idominous_rex",
+    "Member"
+   ]
+  ]
+ },
+ {
+  "file": "natures-compass.pw.toml",
+  "kind": "mod",
+  "name": "Nature's Compass",
+  "jar": "NaturesCompass-1.21.1-3.4.0-neoforge.jar",
+  "side": "both",
+  "mr": "fPetb5Kh",
+  "title": "Nature's Compass",
+  "url": "https://modrinth.com/project/natures-compass",
+  "members": [
+   [
+    "Chaosyr",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "nenus-pop-plushies.pw.toml",
+  "kind": "mod",
+  "name": "Nenu's Pop Plushies",
+  "jar": "nenus_pop_plushies-2.11.4-neoforge-1.21.1.jar",
+  "side": "both",
+  "cf": "1426170",
+  "title": "Nenu's Pop Plushies",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/nenus-pop-plushies",
+  "members": [
+   [
+    "Nenuartstudio",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "not-enough-animations.pw.toml",
+  "kind": "mod",
+  "name": "Not Enough Animations",
+  "jar": "notenoughanimations-neoforge-1.12.8-mc1.21.1.jar",
+  "side": "client",
+  "mr": "MPCX6s5C",
+  "title": "Not Enough Animations",
+  "url": "https://modrinth.com/project/not-enough-animations",
+  "members": [
+   [
+    "tr7zw",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "oh-the-trees-youll-grow.pw.toml",
+  "kind": "mod",
+  "name": "Oh The Trees You'll Grow",
+  "jar": "Oh-The-Trees-Youll-Grow-neoforge-1.21.1-5.3.6.jar",
+  "side": "both",
+  "cf": "962544",
+  "title": "Oh The Trees You'll Grow",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/oh-the-trees-youll-grow",
+  "members": [
+   [
+    "Corgi_Taco",
+    "Owner"
+   ],
+   [
+    "JT122406",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "optileaves.pw.toml",
+  "kind": "mod",
+  "name": "OptiLeaves",
+  "jar": "OptiLeaves-neoforge-1.21.1-2.0.1.jar",
+  "side": "client",
+  "mr": "ChDudAun",
+  "title": "OptiLeaves",
+  "url": "https://modrinth.com/project/optileaves",
+  "members": [
+   [
+    "norevy",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "owo-lib.pw.toml",
+  "kind": "mod",
+  "name": "oωo (owo-lib)",
+  "jar": "owo-lib-neoforge-0.12.15.6-beta.1+1.21.jar",
+  "side": "both",
+  "mr": "ccKDOlHs",
+  "title": "oωo (owo-lib)",
+  "url": "https://modrinth.com/project/owo-lib",
+  "org": "sirrPIOp",
+  "members": [
+   [
+    "BasiqueEvangelist",
+    "Member"
+   ],
+   [
+    "chyzman",
+    "Member"
+   ],
+   [
+    "Blodhgarm",
+    "Member"
+   ],
+   [
+    "glisco",
+    "✨professional✨ hair stylist"
+   ]
+  ],
+  "orgName": "Wisp Forest"
+ },
+ {
+  "file": "paladins-furniture.pw.toml",
+  "kind": "mod",
+  "name": "Paladin's Furniture Mod",
+  "jar": "paladin-furniture-mod-1.5.0-neoforge-mc1.21.1.jar",
+  "side": "both",
+  "mr": "SISz7Qd3",
+  "title": "Paladin's Furniture Mod",
+  "url": "https://modrinth.com/project/paladins-furniture",
+  "members": [
+   [
+    "unlikepaladin",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "palas-item-clear.pw.toml",
+  "kind": "mod",
+  "name": "Pala's Item Clear",
+  "jar": "palas-item-clear-1.21.1-neoforge-0.1.4.jar",
+  "side": "server",
+  "mr": "DoKkIPix",
+  "title": "Pala's Item Clear",
+  "url": "https://modrinth.com/project/palas-item-clear",
+  "members": [
+   [
+    "Palawi",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "particle-core.pw.toml",
+  "kind": "mod",
+  "name": "Particle Core",
+  "jar": "particle_core-0.3.3+1.21+neoforge.jar",
+  "side": "client",
+  "mr": "RSeLon5O",
+  "title": "Particle Core",
+  "url": "https://modrinth.com/project/particle-core",
+  "members": [
+   [
+    "fzzyhmstrs",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "patchouli.pw.toml",
+  "kind": "mod",
+  "name": "Patchouli",
+  "jar": "Patchouli-1.21.1-93-NEOFORGE.jar",
+  "side": "both",
+  "mr": "nU0bVIaL",
+  "title": "Patchouli",
+  "url": "https://modrinth.com/project/patchouli",
+  "members": [
+   [
+    "williewillus",
+    "Former Maintainer"
+   ],
+   [
+    "Minecraftschurli",
+    "Maintainer"
+   ],
+   [
+    "Vazkii",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "pehkui.pw.toml",
+  "kind": "mod",
+  "name": "Pehkui",
+  "jar": "Pehkui-3.8.3+1.21-neoforge.jar",
+  "side": "both",
+  "mr": "t5W7Jfwy",
+  "title": "Pehkui",
+  "url": "https://modrinth.com/project/pehkui",
+  "members": [
+   [
+    "Virtuoel",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "pick-up-notifier.pw.toml",
+  "kind": "mod",
+  "name": "Pick Up Notifier",
+  "jar": "PickUpNotifier-v21.1.1-1.21.1-NeoForge.jar",
+  "side": "both",
+  "mr": "ZX66K16c",
+  "title": "Pick Up Notifier",
+  "url": "https://modrinth.com/project/pick-up-notifier",
+  "members": [
+   [
+    "LunaPixelStudios",
+    "Studio"
+   ],
+   [
+    "Fuzs",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "playeranimator.pw.toml",
+  "kind": "mod",
+  "name": "playerAnimator",
+  "jar": "player-animation-lib-forge-2.0.4+1.21.1.jar",
+  "side": "both",
+  "mr": "gedNE4y2",
+  "title": "playerAnimator",
+  "url": "https://modrinth.com/project/playeranimator",
+  "members": [
+   [
+    "KosmX",
+    "Owner"
+   ],
+   [
+    "ZigyTheBird",
+    "Member"
+   ]
+  ]
+ },
+ {
+  "file": "polylib.pw.toml",
+  "kind": "mod",
+  "name": "PolyLib",
+  "jar": "polylib-2100.1.0-build.183-neoforge.jar",
+  "side": "both",
+  "cf": "576589",
+  "title": "PolyLib",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/polylib",
+  "members": [
+   [
+    "Official_CreeperHost",
+    "Owner"
+   ],
+   [
+    "Gigabit101",
+    "Owner"
+   ],
+   [
+    "Paul_T_T",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "polymorph.pw.toml",
+  "kind": "mod",
+  "name": "Polymorph",
+  "jar": "polymorph-neoforge-1.1.0+1.21.1.jar",
+  "side": "both",
+  "mr": "tagwiZkJ",
+  "title": "Polymorph",
+  "url": "https://modrinth.com/project/polymorph",
+  "members": [
+   [
+    "TheIllusiveC4",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "polytone.pw.toml",
+  "kind": "mod",
+  "name": "Polytone",
+  "jar": "polytone-1.21-5.3.8-neoforge.jar",
+  "side": "client",
+  "mr": "3qAYkBMB",
+  "title": "Polytone",
+  "url": "https://modrinth.com/project/polytone",
+  "members": [
+   [
+    "MehVahdJukaar",
+    "Owner"
+   ],
+   [
+    "Plantkillable",
+    "Member"
+   ],
+   [
+    "gayasslily",
+    "Member"
+   ]
+  ]
+ },
+ {
+  "file": "pool-table.pw.toml",
+  "kind": "mod",
+  "name": "Pool Table 🎱",
+  "jar": "pooltable-1.8.1.jar",
+  "side": "both",
+  "cf": "1752268",
+  "title": "Pool Table 🎱",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/pool-table",
+  "members": [
+   [
+    "FunkyMonkey95",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "prickle.pw.toml",
+  "kind": "mod",
+  "name": "Prickle",
+  "jar": "prickle-neoforge-1.21.1-21.1.11.jar",
+  "side": "both",
+  "mr": "aaRl8GiW",
+  "title": "Prickle",
+  "url": "https://modrinth.com/project/prickle",
+  "members": [
+   [
+    "Darkhax",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "puzzles-lib.pw.toml",
+  "kind": "mod",
+  "name": "Puzzles Lib",
+  "jar": "puzzleslib-v21.1.66-mc1.21.1+neoforge.jar",
+  "side": "both",
+  "mr": "QAGBst4M",
+  "title": "Puzzles Lib",
+  "url": "https://modrinth.com/project/puzzles-lib",
+  "members": [
+   [
+    "Fuzs",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "quark.pw.toml",
+  "kind": "mod",
+  "name": "Quark",
+  "jar": "Quark-4.1-490.jar",
+  "side": "both",
+  "mr": "qnQsVE2z",
+  "title": "Quark",
+  "url": "https://modrinth.com/project/quark",
+  "members": [
+   [
+    "GoesBySully",
+    "Artist"
+   ],
+   [
+    "AmyMialee",
+    "Documenter"
+   ],
+   [
+    "IThundxr",
+    "Maintainer"
+   ],
+   [
+    "Vazkii",
+    "Owner"
+   ],
+   [
+    "MehVahdJukaar",
+    "Maintainer"
+   ],
+   [
+    "quat",
+    "Maintainer"
+   ],
+   [
+    "Siuolplex",
+    "Maintainer"
+   ],
+   [
+    "BrokenK3yboard",
+    "Member"
+   ],
+   [
+    "Partonetrain",
+    "Member"
+   ]
+  ]
+ },
+ {
+  "file": "ranged-weapon-api.pw.toml",
+  "kind": "mod",
+  "name": "Ranged Weapon API",
+  "jar": "ranged_weapon_api-neoforge-3.0.0+1.21.1.jar",
+  "side": "both",
+  "mr": "AqaIIO6D",
+  "title": "Ranged Weapon API",
+  "url": "https://modrinth.com/project/ranged-weapon-api",
+  "members": [
+   [
+    "ZsoltMolnarrr",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "realm-rpg-treasure-balloons.pw.toml",
+  "kind": "mod",
+  "name": "Realm RPG: Treasure Balloons",
+  "jar": "realmrpg_balloons-1.0.0-neoforge-1.21.1.jar",
+  "side": "both",
+  "mr": "slMy2SdH",
+  "title": "Realm RPG: Treasure Balloons",
+  "url": "https://modrinth.com/project/realm-rpg-treasure-balloons",
+  "members": [
+   [
+    "NoCube",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "recipes-library.pw.toml",
+  "kind": "mod",
+  "name": "Recipes Library",
+  "jar": "RecipesLibrary-1.21.1-4.0.2.jar",
+  "side": "both",
+  "mr": "LG8SignH",
+  "title": "Recipes Library",
+  "url": "https://modrinth.com/project/recipes-library",
+  "members": [
+   [
+    "GeheimagentNr1",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "refurbished-furniture.pw.toml",
+  "kind": "mod",
+  "name": "MrCrayfish's Furniture Mod: Refurbished",
+  "jar": "refurbished_furniture-neoforge-1.21.1-1.0.22.jar",
+  "side": "both",
+  "cf": "897116",
+  "title": "MrCrayfish's Furniture Mod: Refurbished",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/refurbished-furniture",
+  "members": [
+   [
+    "MrCrayfish",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "resourceful-config.pw.toml",
+  "kind": "mod",
+  "name": "Resourceful Config",
+  "jar": "resourcefulconfig-neoforge-1.21-3.0.11.jar",
+  "side": "both",
+  "mr": "M1953qlQ",
+  "title": "Resourceful Config",
+  "url": "https://modrinth.com/project/resourceful-config",
+  "org": "DIqu7jos",
+  "members": [
+   [
+    "epic_oreo",
+    "Co-Owner"
+   ],
+   [
+    "ThatGravyBoat",
+    "Member"
+   ]
+  ],
+  "orgName": "Team Resourceful"
+ },
+ {
+  "file": "resourceful-lib.pw.toml",
+  "kind": "mod",
+  "name": "Resourceful Lib",
+  "jar": "resourcefullib-neoforge-1.21-3.0.12.jar",
+  "side": "both",
+  "mr": "G1hIVOrD",
+  "title": "Resourceful Lib",
+  "url": "https://modrinth.com/project/resourceful-lib",
+  "org": "DIqu7jos",
+  "members": [
+   [
+    "ThatGravyBoat",
+    "Member"
+   ],
+   [
+    "epic_oreo",
+    "Other Owner"
+   ]
+  ],
+  "orgName": "Team Resourceful"
+ },
+ {
+  "file": "samurai-dynasty.pw.toml",
+  "kind": "mod",
+  "name": "Samurai Dynasty - Raijin and Fujin Update",
+  "jar": "samurai_dynasty-0.1.10-1.21.1.jar",
+  "side": "both",
+  "cf": "848381",
+  "title": "Samurai Dynasty - Raijin and Fujin Update",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/samurai-dynasty",
+  "members": [
+   [
+    "VeroxUniverse",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "searchables.pw.toml",
+  "kind": "mod",
+  "name": "Searchables",
+  "jar": "Searchables-neoforge-1.21.1-1.0.2.jar",
+  "side": "client",
+  "mr": "fuuu3xnx",
+  "title": "Searchables",
+  "url": "https://modrinth.com/project/searchables",
+  "members": [
+   [
+    "jaredlll08",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "shield-blocks-fall.pw.toml",
+  "kind": "mod",
+  "name": "Shield Blocks Fall",
+  "jar": "shield_blocks_fall-1.0.0-neoforge-1.21.1.jar",
+  "side": "both",
+  "mr": "gjrEAeuP",
+  "title": "Shield Blocks Fall",
+  "url": "https://modrinth.com/project/shield-blocks-fall",
+  "members": [
+   [
+    "dr.panasaurus",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "simple-bikes.pw.toml",
+  "kind": "mod",
+  "name": "Simple Bikes",
+  "jar": "simplebikes-1.0-neoforge-1.21.1.jar",
+  "side": "both",
+  "mr": "KVUeWeA8",
+  "title": "Simple Bikes",
+  "url": "https://modrinth.com/project/simple-bikes",
+  "members": [
+   [
+    "Icedude",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "simple-voice-chat.pw.toml",
+  "kind": "mod",
+  "name": "Simple Voice Chat",
+  "jar": "voicechat-neoforge-1.21.1-2.6.22.jar",
+  "side": "both",
+  "mr": "9eGKb6K1",
+  "title": "Simple Voice Chat",
+  "url": "https://modrinth.com/project/simple-voice-chat",
+  "members": [
+   [
+    "BreadLoaf",
+    "Developer"
+   ],
+   [
+    "Stridey",
+    "Artist"
+   ],
+   [
+    "henkelmax",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "sizeable-foliage.pw.toml",
+  "kind": "mod",
+  "name": "Sizeable Foliage",
+  "jar": "sizeable_foliage-neoforge-1.21.1-1.4.0.jar",
+  "side": "both",
+  "mr": "lgD8igI0",
+  "title": "Sizeable Foliage",
+  "url": "https://modrinth.com/project/sizeable-foliage",
+  "members": [
+   [
+    "craisinlord",
+    "Owner"
+   ],
+   [
+    "Layncemc",
+    "Author"
+   ]
+  ]
+ },
+ {
+  "file": "skinrestorer.pw.toml",
+  "kind": "mod",
+  "name": "Skin Restorer",
+  "jar": "skinrestorer-2.11.1+1.21-neoforge.jar",
+  "side": "server",
+  "mr": "ghrZDhGW",
+  "title": "Skin Restorer",
+  "url": "https://modrinth.com/project/skinrestorer",
+  "members": [
+   [
+    "Lionarius",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "slice-and-dice.pw.toml",
+  "kind": "mod",
+  "name": "Create Slice & Dice",
+  "jar": "sliceanddice-4.3.4-neoforge.jar",
+  "side": "both",
+  "mr": "GmjmRQ0A",
+  "title": "Create Slice & Dice",
+  "url": "https://modrinth.com/project/slice-and-dice",
+  "members": [
+   [
+    "possible_triangle",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "smooth-chunk-save.pw.toml",
+  "kind": "mod",
+  "name": "Server Performance - Smooth Chunk Save",
+  "jar": "smoothchunk-1.21-4.4.jar",
+  "side": "server",
+  "cf": "582327",
+  "title": "Server Performance - Smooth Chunk Save",
+  "url": "https://www.curseforge.com/minecraft/mc-mods/smooth-chunk-save",
+  "members": [
+   [
+    "someaddon",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "sodium.pw.toml",
+  "kind": "mod",
+  "name": "Sodium",
+  "jar": "sodium-neoforge-0.8.15+mc1.21.1.jar",
+  "side": "client",
+  "mr": "AANobbMI",
+  "title": "Sodium",
+  "url": "https://modrinth.com/project/sodium",
+  "org": "LjcZDkRW",
+  "members": [
+   [
+    "IMS",
+    "Maintainer"
+   ],
+   [
+    "jellysquid3",
+    "Project Lead"
+   ],
+   [
+    "douira",
+    "Maintainer"
+   ]
+  ],
+  "orgName": "CaffeineMC"
+ },
+ {
+  "file": "sound-physics-remastered.pw.toml",
+  "kind": "mod",
+  "name": "Sound Physics Remastered",
+  "jar": "sound-physics-remastered-neoforge-1.21.1-1.5.5.jar",
+  "side": "both",
+  "mr": "qyVF9oeo",
+  "title": "Sound Physics Remastered",
+  "url": "https://modrinth.com/project/sound-physics-remastered",
+  "members": [
+   [
+    "henkelmax",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "spark.pw.toml",
+  "kind": "mod",
+  "name": "spark",
+  "jar": "spark-1.10.124-neoforge.jar",
+  "side": "both",
+  "mr": "l6YH9Als",
+  "title": "spark",
+  "url": "https://modrinth.com/project/spark",
+  "members": [
+   [
+    "lucko",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "spell-power.pw.toml",
+  "kind": "mod",
+  "name": "Spell Power Attributes",
+  "jar": "spell_power-neoforge-1.6.0+1.21.1.jar",
+  "side": "both",
+  "mr": "8ooWzSQP",
+  "title": "Spell Power Attributes",
+  "url": "https://modrinth.com/project/spell-power",
+  "members": [
+   [
+    "ZsoltMolnarrr",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "structure-layout-optimizer.pw.toml",
+  "kind": "mod",
+  "name": "Structure Layout Optimizer",
+  "jar": "structure_layout_optimizer-neoforge-1.0.13.jar",
+  "side": "server",
+  "mr": "ayPU0OHc",
+  "title": "Structure Layout Optimizer",
+  "url": "https://modrinth.com/project/structure-layout-optimizer",
+  "members": [
+   [
+    "TelepathicGrunt",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "structure-pool-api.pw.toml",
+  "kind": "mod",
+  "name": "Structure Pool API",
+  "jar": "structure_pool_api-neoforge-1.2.1+1.21.1.jar",
+  "side": "both",
+  "mr": "LrYZi08Q",
+  "title": "Structure Pool API",
+  "url": "https://modrinth.com/project/structure-pool-api",
+  "members": [
+   [
+    "ZsoltMolnarrr",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "supermartijn642s-config-lib.pw.toml",
+  "kind": "mod",
+  "name": "SuperMartijn642's Config Lib",
+  "jar": "supermartijn642configlib-1.1.8-neoforge-mc1.21.jar",
+  "side": "both",
+  "mr": "LN9BxssP",
+  "title": "SuperMartijn642's Config Lib",
+  "url": "https://modrinth.com/project/supermartijn642s-config-lib",
+  "members": [
+   [
+    "SuperMartijn642",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "supplementaries.pw.toml",
+  "kind": "mod",
+  "name": "Supplementaries",
+  "jar": "supplementaries-1.21.1-4.1.6-neoforge.jar",
+  "side": "both",
+  "mr": "fFEIiSDQ",
+  "title": "Supplementaries",
+  "url": "https://modrinth.com/project/supplementaries",
+  "members": [
+   [
+    "Plantkillable",
+    "Artist"
+   ],
+   [
+    "MehVahdJukaar",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "terrablender.pw.toml",
+  "kind": "mod",
+  "name": "TerraBlender",
+  "jar": "TerraBlender-neoforge-1.21.1-4.1.0.8.jar",
+  "side": "both",
+  "mr": "kkmrDlKT",
+  "title": "TerraBlender",
+  "url": "https://modrinth.com/project/terrablender",
+  "members": [
+   [
+    "Adubbz",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "towns-and-towers.pw.toml",
+  "kind": "mod",
+  "name": "Towns and Towers",
+  "jar": "t_and_t-fabric-neoforge-1.13.11.jar",
+  "side": "both",
+  "mr": "DjLobEOy",
+  "title": "Towns and Towers",
+  "url": "https://modrinth.com/project/towns-and-towers",
+  "members": [
+   [
+    "Biban_Auriu",
+    "Owner"
+   ],
+   [
+    "Kubek",
+    "Co-Owner"
+   ],
+   [
+    "Cristelknight",
+    "Chief Engineer"
+   ]
+  ]
+ },
+ {
+  "file": "treechop.pw.toml",
+  "kind": "mod",
+  "name": "HT's TreeChop",
+  "jar": "TreeChop-1.21.1-neoforge-0.19.3.jar",
+  "side": "both",
+  "mr": "gHoB7SHO",
+  "title": "HT's TreeChop",
+  "url": "https://modrinth.com/project/treechop",
+  "members": [
+   [
+    "hammertater",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "unusual-furniture.pw.toml",
+  "kind": "mod",
+  "name": "Unusual Furniture",
+  "jar": "unusual_furniture-2.0.7+1.21.1-neoforge.jar",
+  "side": "both",
+  "mr": "MZFE37e3",
+  "title": "Unusual Furniture",
+  "url": "https://modrinth.com/project/unusual-furniture",
+  "members": [
+   [
+    "To0pa",
+    "Owner"
+   ],
+   [
+    "macuguita",
+    "Member"
+   ]
+  ]
+ },
+ {
+  "file": "unwrecked-ships.pw.toml",
+  "kind": "mod",
+  "name": "Unwrecked Ships",
+  "jar": "Unwrecked Ships Plus 2.0.5.jar",
+  "side": "both",
+  "mr": "ae8EZLiC",
+  "title": "Unwrecked Ships",
+  "url": "https://modrinth.com/project/unwrecked-ships",
+  "members": [
+   [
+    "Wpgradford",
+    "Owner"
+   ],
+   [
+    "WightofShadows",
+    "Member"
+   ]
+  ]
+ },
+ {
+  "file": "uranus.pw.toml",
+  "kind": "mod",
+  "name": "Uranus",
+  "jar": "uranus-2.4.1-1.21.1-neoforge.jar",
+  "side": "both",
+  "mr": "3Acxy864",
+  "title": "Uranus",
+  "url": "https://modrinth.com/project/uranus",
+  "members": [
+   [
+    "IAFEnvoy",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "vein-mining.pw.toml",
+  "kind": "mod",
+  "name": "Vein Mining",
+  "jar": "veinmining-neoforge-5.0.0-beta.2+1.21.jar",
+  "side": "both",
+  "mr": "bRAPbNyF",
+  "title": "Vein Mining",
+  "url": "https://modrinth.com/project/vein-mining",
+  "members": [
+   [
+    "TheIllusiveC4",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "visuality-forge.pw.toml",
+  "kind": "mod",
+  "name": "Visuality: Reforged",
+  "jar": "visuality-forge-3.0.0.jar",
+  "side": "client",
+  "mr": "z13R7Et1",
+  "title": "Visuality: Reforged",
+  "url": "https://modrinth.com/project/visuality-forge",
+  "members": [
+   [
+    "MarbleGateKeeper",
+    "Member"
+   ],
+   [
+    "RaymondBlaze",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "water-balloon.pw.toml",
+  "kind": "mod",
+  "name": "Water Balloon",
+  "jar": "waterballoon-neoforge-1.21.1-1.0.1.jar",
+  "side": "both",
+  "mr": "2JEAyza5",
+  "title": "Water Balloon",
+  "url": "https://modrinth.com/project/water-balloon",
+  "members": [
+   [
+    "Nyfaria",
+    "Owner"
+   ],
+   [
+    "AJ_131989",
+    "Member"
+   ]
+  ]
+ },
+ {
+  "file": "waystones.pw.toml",
+  "kind": "mod",
+  "name": "Waystones",
+  "jar": "waystones-neoforge-1.21.1-21.1.48.jar",
+  "side": "both",
+  "mr": "LOpKHB2A",
+  "title": "Waystones",
+  "url": "https://modrinth.com/project/waystones",
+  "members": [
+   [
+    "BlayTheNinth",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "what-are-they-up-to.pw.toml",
+  "kind": "mod",
+  "name": "What Are They Up To (Watut)",
+  "jar": "watut-neoforge-1.21.0-1.2.7.jar",
+  "side": "both",
+  "mr": "AtB5mHky",
+  "title": "What Are They Up To (Watut)",
+  "url": "https://modrinth.com/project/what-are-they-up-to",
+  "members": [
+   [
+    "Corosus",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "whimsy-deco.pw.toml",
+  "kind": "mod",
+  "name": "Whimsy Deco",
+  "jar": "whimsy_deco-1.3-1.21.1.jar",
+  "side": "both",
+  "mr": "EX0TBCxA",
+  "title": "Whimsy Deco",
+  "url": "https://modrinth.com/project/whimsy-deco",
+  "members": [
+   [
+    "Chakyl",
+    "Owner"
+   ],
+   [
+    "nitbe",
+    "Member"
+   ]
+  ]
+ },
+ {
+  "file": "worldedit.pw.toml",
+  "kind": "mod",
+  "name": "WorldEdit",
+  "jar": "worldedit-mod-7.3.8.jar",
+  "side": "both",
+  "mr": "1u6JkXh5",
+  "title": "WorldEdit",
+  "url": "https://modrinth.com/project/worldedit",
+  "org": "TmFQVfk0",
+  "members": [
+   [
+    "me4502",
+    "Maintainer"
+   ],
+   [
+    "wizjany",
+    "Maintainer"
+   ],
+   [
+    "octylFractal",
+    "Maintainer"
+   ]
+  ],
+  "orgName": "EngineHub"
+ },
+ {
+  "file": "xaeroplus.pw.toml",
+  "kind": "mod",
+  "name": "XaeroPlus",
+  "jar": "XaeroPlus-2.37.3+neoforge-1.21.1-WM1.47.0-MM26.6.0.jar",
+  "side": "client",
+  "mr": "EnPUzSTg",
+  "title": "XaeroPlus",
+  "url": "https://modrinth.com/project/xaeroplus",
+  "members": [
+   [
+    "rfresh2",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "xaeros-minimap.pw.toml",
+  "kind": "mod",
+  "name": "Xaero's Minimap",
+  "jar": "xaerominimap-neoforge-1.21.1-26.6.0.jar",
+  "side": "both",
+  "mr": "1bokaNcj",
+  "title": "Xaero's Minimap",
+  "url": "https://modrinth.com/project/xaeros-minimap",
+  "members": [
+   [
+    "thexaero",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "xaeros-world-map.pw.toml",
+  "kind": "mod",
+  "name": "Xaero's World Map",
+  "jar": "xaeroworldmap-neoforge-1.21.1-1.47.0.jar",
+  "side": "both",
+  "mr": "NcUtCpym",
+  "title": "Xaero's World Map",
+  "url": "https://modrinth.com/project/xaeros-world-map",
+  "members": [
+   [
+    "thexaero",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "yacl.pw.toml",
+  "kind": "mod",
+  "name": "YetAnotherConfigLib (YACL)",
+  "jar": "yet_another_config_lib_v3-3.8.2+1.21.1-neoforge.jar",
+  "side": "both",
+  "mr": "1eAoo2KR",
+  "title": "YetAnotherConfigLib (YACL)",
+  "url": "https://modrinth.com/project/yacl",
+  "members": [
+   [
+    "isxander",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "yungs-api.pw.toml",
+  "kind": "mod",
+  "name": "YUNG's API",
+  "jar": "YungsApi-1.21.1-NeoForge-5.1.9.jar",
+  "side": "both",
+  "mr": "Ua7DFN59",
+  "title": "YUNG's API",
+  "url": "https://modrinth.com/project/yungs-api",
+  "org": "nuVP8uUG",
+  "members": [
+   [
+    "YUNGNICKYOUNG",
+    "Developer"
+   ],
+   [
+    "Drullkus",
+    "Member"
+   ]
+  ],
+  "orgName": "Refresh Studios"
+ },
+ {
+  "file": "yungs-better-desert-temples.pw.toml",
+  "kind": "mod",
+  "name": "YUNG's Better Desert Temples",
+  "jar": "YungsBetterDesertTemples-1.21.1-NeoForge-4.1.5.jar",
+  "side": "server",
+  "mr": "XNlO7sBv",
+  "title": "YUNG's Better Desert Temples",
+  "url": "https://modrinth.com/project/yungs-better-desert-temples",
+  "org": "nuVP8uUG",
+  "members": [
+   [
+    "TeraBuildsStuff",
+    "Member"
+   ],
+   [
+    "YUNGNICKYOUNG",
+    "Developer"
+   ],
+   [
+    "Drullkus",
+    "Member"
+   ]
+  ],
+  "orgName": "Refresh Studios"
+ },
+ {
+  "file": "yungs-better-dungeons.pw.toml",
+  "kind": "mod",
+  "name": "YUNG's Better Dungeons",
+  "jar": "YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar",
+  "side": "server",
+  "mr": "o1C1Dkj5",
+  "title": "YUNG's Better Dungeons",
+  "url": "https://modrinth.com/project/yungs-better-dungeons",
+  "org": "nuVP8uUG",
+  "members": [
+   [
+    "Acarii",
+    "Builder"
+   ],
+   [
+    "YUNGNICKYOUNG",
+    "Developer"
+   ],
+   [
+    "Drullkus",
+    "Member"
+   ]
+  ],
+  "orgName": "Refresh Studios"
+ },
+ {
+  "file": "yungs-better-end-island.pw.toml",
+  "kind": "mod",
+  "name": "YUNG's Better End Island",
+  "jar": "YungsBetterEndIsland-1.21.1-NeoForge-3.1.2.jar",
+  "side": "server",
+  "mr": "2BwBOmBQ",
+  "title": "YUNG's Better End Island",
+  "url": "https://modrinth.com/project/yungs-better-end-island",
+  "org": "nuVP8uUG",
+  "members": [
+   [
+    "YUNGNICKYOUNG",
+    "Developer"
+   ],
+   [
+    "Acarii",
+    "Builder"
+   ],
+   [
+    "Drullkus",
+    "Member"
+   ]
+  ],
+  "orgName": "Refresh Studios"
+ },
+ {
+  "file": "yungs-better-mineshafts.pw.toml",
+  "kind": "mod",
+  "name": "YUNG's Better Mineshafts",
+  "jar": "YungsBetterMineshafts-1.21.1-NeoForge-5.1.1.jar",
+  "side": "server",
+  "mr": "HjmxVlSr",
+  "title": "YUNG's Better Mineshafts",
+  "url": "https://modrinth.com/project/yungs-better-mineshafts",
+  "org": "nuVP8uUG",
+  "members": [
+   [
+    "YUNGNICKYOUNG",
+    "Developer"
+   ],
+   [
+    "Drullkus",
+    "Member"
+   ]
+  ],
+  "orgName": "Refresh Studios"
+ },
+ {
+  "file": "yungs-better-nether-fortresses.pw.toml",
+  "kind": "mod",
+  "name": "YUNG's Better Nether Fortresses",
+  "jar": "YungsBetterNetherFortresses-1.21.1-NeoForge-3.1.5.jar",
+  "side": "server",
+  "mr": "Z2mXHnxP",
+  "title": "YUNG's Better Nether Fortresses",
+  "url": "https://modrinth.com/project/yungs-better-nether-fortresses",
+  "org": "nuVP8uUG",
+  "members": [
+   [
+    "YUNGNICKYOUNG",
+    "Developer"
+   ],
+   [
+    "Acarii",
+    "Builder"
+   ],
+   [
+    "Drullkus",
+    "Member"
+   ]
+  ],
+  "orgName": "Refresh Studios"
+ },
+ {
+  "file": "yungs-better-strongholds.pw.toml",
+  "kind": "mod",
+  "name": "YUNG's Better Strongholds",
+  "jar": "YungsBetterStrongholds-1.21.1-NeoForge-5.1.3.jar",
+  "side": "server",
+  "mr": "kidLKymU",
+  "title": "YUNG's Better Strongholds",
+  "url": "https://modrinth.com/project/yungs-better-strongholds",
+  "org": "nuVP8uUG",
+  "members": [
+   [
+    "YUNGNICKYOUNG",
+    "Developer"
+   ],
+   [
+    "Acarii",
+    "Builder"
+   ],
+   [
+    "Drullkus",
+    "Member"
+   ]
+  ],
+  "orgName": "Refresh Studios"
+ },
+ {
+  "file": "yungs-better-witch-huts.pw.toml",
+  "kind": "mod",
+  "name": "YUNG's Better Witch Huts",
+  "jar": "YungsBetterWitchHuts-1.21.1-NeoForge-4.1.1.jar",
+  "side": "server",
+  "mr": "t5FRdP87",
+  "title": "YUNG's Better Witch Huts",
+  "url": "https://modrinth.com/project/yungs-better-witch-huts",
+  "org": "nuVP8uUG",
+  "members": [
+   [
+    "YUNGNICKYOUNG",
+    "Developer"
+   ],
+   [
+    "Acarii",
+    "Builder"
+   ],
+   [
+    "Drullkus",
+    "Member"
+   ]
+  ],
+  "orgName": "Refresh Studios"
+ },
+ {
+  "file": "yungs-extras.pw.toml",
+  "kind": "mod",
+  "name": "YUNG's Extras",
+  "jar": "YungsExtras-1.21.1-NeoForge-5.1.1.jar",
+  "side": "server",
+  "mr": "ZYgyPyfq",
+  "title": "YUNG's Extras",
+  "url": "https://modrinth.com/project/yungs-extras",
+  "org": "nuVP8uUG",
+  "members": [
+   [
+    "YUNGNICKYOUNG",
+    "Developer"
+   ],
+   [
+    "Acarii",
+    "Builder"
+   ],
+   [
+    "Drullkus",
+    "Member"
+   ]
+  ],
+  "orgName": "Refresh Studios"
+ },
+ {
+  "file": "yuushya-townscape.pw.toml",
+  "kind": "mod",
+  "name": "Yuushya Townscape",
+  "jar": "yuushya-1.21.0-neoforge-2.2.3.jar",
+  "side": "both",
+  "mr": "lfVtagkm",
+  "title": "Yuushya Townscape",
+  "url": "https://modrinth.com/project/yuushya-townscape",
+  "members": [
+   [
+    "Coco",
+    "Owner"
+   ],
+   [
+    "XiLaiTL",
+    "Lead Developer"
+   ]
+  ]
+ },
+ {
+  "file": "zeta.pw.toml",
+  "kind": "mod",
+  "name": "Zeta",
+  "jar": "Zeta-1.1-41.jar",
+  "side": "both",
+  "mr": "MVARlG2f",
+  "title": "Zeta",
+  "url": "https://modrinth.com/project/zeta",
+  "members": [
+   [
+    "Vazkii",
+    "Owner"
+   ],
+   [
+    "Siuolplex",
+    "Developer"
+   ],
+   [
+    "quat",
+    "Developer"
+   ],
+   [
+    "MehVahdJukaar",
+    "Maintainer"
+   ],
+   [
+    "IThundxr",
+    "Developer"
+   ],
+   [
+    "Partonetrain",
+    "Member"
+   ],
+   [
+    "BrokenK3yboard",
+    "Member"
+   ]
+  ]
+ },
+ {
+  "file": "zfastnoise.pw.toml",
+  "kind": "mod",
+  "name": "Fast Noise",
+  "jar": "zfastnoise-1.0.13+1.21.1+neoforge.jar",
+  "side": "server",
+  "mr": "OnlVIpq5",
+  "title": "Fast Noise",
+  "url": "https://modrinth.com/project/zfastnoise",
+  "org": "nIykjKgJ",
+  "members": [
+   [
+    "ZenXArch",
+    "Mod Developer"
+   ]
+  ],
+  "orgName": "Reverie Projects"
+ },
+ {
+  "file": "better-dogs.pw.toml",
+  "kind": "resourcepack",
+  "name": "Better Dogs",
+  "jar": "Better_Dogs_V0.41.zip",
+  "side": "client",
+  "mr": "dqHyaXIs",
+  "title": "Better Dogs",
+  "url": "https://modrinth.com/project/better-dogs",
+  "members": [
+   [
+    "Mrblueyeti",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "better-farm-animals.pw.toml",
+  "kind": "resourcepack",
+  "name": "Better Farm Animals",
+  "jar": "Better_Farm_Animals_v0.08.zip",
+  "side": "client",
+  "mr": "oUSJyuav",
+  "title": "Better Farm Animals",
+  "url": "https://modrinth.com/project/better-farm-animals",
+  "members": [
+   [
+    "Mrblueyeti",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "better-leaves.pw.toml",
+  "kind": "resourcepack",
+  "name": "Motschen's Better Leaves",
+  "jar": "Better-Leaves-9.6.zip",
+  "side": "client",
+  "mr": "uvpymuxq",
+  "title": "Motschen's Better Leaves",
+  "url": "https://modrinth.com/project/better-leaves",
+  "members": [
+   [
+    "Motschen",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "brewin-and-chewin-3d-tankards.pw.toml",
+  "kind": "resourcepack",
+  "name": "(Brewin' and Chewin') 3D Tankards",
+  "jar": "3D Tankards.zip",
+  "side": "client",
+  "cf": "845559",
+  "title": "(Brewin' and Chewin') 3D Tankards",
+  "url": "https://www.curseforge.com/minecraft/texture-packs/brewin-and-chewin-3d-tankards",
+  "members": [
+   [
+    "redmatazz",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "bushy-leaves.pw.toml",
+  "kind": "resourcepack",
+  "name": "Bushy Leaves (Now with mod support!)",
+  "jar": "bushy-leaves-1-6-5.zip",
+  "side": "client",
+  "mr": "XSSmFELw",
+  "title": "Bushy Leaves (Now with mod support!)",
+  "url": "https://modrinth.com/project/bushy-leaves",
+  "members": [
+   [
+    "Awoolanche",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "detailed-animations.pw.toml",
+  "kind": "resourcepack",
+  "name": "Detailed Animations",
+  "jar": "DetailedAnimationsReworked - V1.15.zip",
+  "side": "client",
+  "mr": "9pR04wDX",
+  "title": "Detailed Animations",
+  "url": "https://modrinth.com/project/detailed-animations",
+  "members": [
+   [
+    "Cymock",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "fabulous-fences.pw.toml",
+  "kind": "resourcepack",
+  "name": "Fabulous Fences",
+  "jar": "FabulousFences_3.2.0.zip",
+  "side": "client",
+  "mr": "KeTozie3",
+  "title": "Fabulous Fences",
+  "url": "https://modrinth.com/project/fabulous-fences",
+  "members": [
+   [
+    "SageAxolotl",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "fancy-beds.pw.toml",
+  "kind": "resourcepack",
+  "name": "Fancy Beds",
+  "jar": "Fancy_Beds-v4.2.zip",
+  "side": "client",
+  "mr": "hFoOkEdk",
+  "title": "Fancy Beds",
+  "url": "https://modrinth.com/project/fancy-beds",
+  "members": [
+   [
+    "Agente_511",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "fresh-animations.pw.toml",
+  "kind": "resourcepack",
+  "name": "Fresh Animations",
+  "jar": "FreshAnimations_v1.11.2_1.20+.zip",
+  "side": "client",
+  "mr": "50dA9Sha",
+  "title": "Fresh Animations",
+  "url": "https://modrinth.com/project/fresh-animations",
+  "members": [
+   [
+    "FreshLX",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "visual-effects-plus.pw.toml",
+  "kind": "resourcepack",
+  "name": "Visual Effects+",
+  "jar": "Visual Effects+.zip",
+  "side": "client",
+  "mr": "ZyZknBVG",
+  "title": "Visual Effects+",
+  "url": "https://modrinth.com/project/visual-effects-plus",
+  "members": [
+   [
+    "dosya",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "acid-shaders-refurbished.pw.toml",
+  "kind": "shader",
+  "name": "Acid Shaders Refurbished",
+  "jar": "Acid-Shaders-Refurbished.zip",
+  "side": "client",
+  "mr": "iTlEw3fM",
+  "title": "Acid Shaders Refurbished",
+  "url": "https://modrinth.com/project/acid-shaders-refurbished",
+  "members": [
+   [
+    "Morrmo",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "bsl-shaders.pw.toml",
+  "kind": "shader",
+  "name": "BSL Shaders",
+  "jar": "BSL_v10.1.9.zip",
+  "side": "client",
+  "mr": "Q1vvjJYV",
+  "title": "BSL Shaders",
+  "url": "https://modrinth.com/project/bsl-shaders",
+  "members": [
+   [
+    "CaptTatsu",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "complementary-unbound.pw.toml",
+  "kind": "shader",
+  "name": "Complementary Shaders - Unbound",
+  "jar": "ComplementaryUnbound_r5.10.1.zip",
+  "side": "client",
+  "mr": "R6NEzAwj",
+  "title": "Complementary Shaders - Unbound",
+  "url": "https://modrinth.com/project/complementary-unbound",
+  "members": [
+   [
+    "EminGT",
+    "Owner"
+   ]
+  ]
+ },
+ {
+  "file": "sildurs-vibrant-shaders.pw.toml",
+  "kind": "shader",
+  "name": "Sildur's Vibrant Shaders",
+  "jar": "Sildur's Vibrant Shaders v2.03 Extreme.zip",
+  "side": "client",
+  "mr": "z8EjLYqN",
+  "title": "Sildur's Vibrant Shaders",
+  "url": "https://modrinth.com/project/sildurs-vibrant-shaders",
+  "members": [
+   [
+    "Sildur",
+    "Owner"
+   ]
+  ]
+ }
+]
