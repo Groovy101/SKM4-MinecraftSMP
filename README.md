@@ -20,3 +20,13 @@ git commit -am "..." && git push
 ```
 
 The check catches files whose committed bytes differ from what packwiz hashed (for example CRLF line endings), which would fail for every player. Then restart the server with server-kit/start.sh or start.bat so it pulls the same list. Players update on their next launch.
+
+## Map rules (Xaero)
+
+The server turns off cave view on the full-screen map (M), so players can't look for hidden caves and rooms. The minimap still shows caves while a player is underground, but nobody can pick a depth by hand.
+
+- The two rules are in `download/server-config/`. The `.pw.toml` files in `config/xaero/` put them on the server only, so singleplayer isn't affected.
+- They load when the server starts. To check one, open the map in game: the cave button is grey and says "not allowed".
+- Operators can change them live in Xaero's settings (server profile "Default"). Later pack updates keep those changes, unless the `.pw.toml` file changes.
+- Don't keep backup `.cfg` files in the server's `config/xaero/*/server_profiles/` folders. A second `default.*.cfg` stops the server from starting.
+- Don't add `preserve = true` to these entries in `index.toml`, or the server will never get them.

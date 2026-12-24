@@ -1,0 +1,8 @@
+name = "Server rule: no hand-picked cave depth on Xaero's minimap"
+filename = "default.cfg"
+side = "server"
+
+[download]
+url = "https://groovy101.github.io/SKM4-MinecraftSMP/download/server-config/minimap/default.cfg"
+hash-format = "sha256"
+hash = "5dde6c141d4cc83b130a003175a397c483fe96ba812b342782102676dc3669ee"

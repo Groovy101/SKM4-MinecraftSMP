@@ -367,6 +367,16 @@ file = "config/skm4core/mob_overrides.json"
 hash = "4634efccaa1c54328835ba5eef8ac8019cd221a45eae3b2cac842f634bd96956"
 
 [[files]]
+file = "config/xaero/minimap/server_profiles/default.cfg.pw.toml"
+hash = "cf3ea1bcbf3c4d23e33d070e3dd04edaa212717770c70d9379d144c6323b6215"
+metafile = true
+
+[[files]]
+file = "config/xaero/world-map/server_profiles/default.cfg.pw.toml"
+hash = "28d58cbaebcf4abc655258ba904921c312021e827d2696109c271122186787eb"
+metafile = true
+
+[[files]]
 file = "licenses/GrandTeleport-LICENSE.txt"
 hash = "8bb9685d991cedd591ac858f162f7c6caaccfa0a5babf38025b7563eb73391af"
 

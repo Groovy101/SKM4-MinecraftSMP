@@ -1,0 +1,8 @@
+name = "Server rule: no cave mode on Xaero's full-screen map"
+filename = "default.cfg"
+side = "server"
+
+[download]
+url = "https://groovy101.github.io/SKM4-MinecraftSMP/download/server-config/world-map/default.cfg"
+hash-format = "sha256"
+hash = "672f18bd6260c4645b448afbb942dec792303b111c12c8b311f4ebb443a253c0"
