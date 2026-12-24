@@ -95,9 +95,9 @@ public final class Ridge {
 
     /** How far this place is outside of the level top. */
     private static double outside(int x, int z) {
-        double wide = 4.6, side = z - bend(x);
-        if (x > 0) wide -= 0.17 * Math.pow(x, 1.6);
-        if (x < CREST) wide -= 1.9 * Ease.smooth((CREST - x) / 5F);
+        double wide = 5.4, side = z - bend(x);
+        if (x > 0) wide -= 0.21 * Math.pow(x, 1.6);
+        if (x < CREST) wide -= 2.7 * Ease.smooth((CREST - x) / 5F);
         // Room for the tree.
         if (side < 0) wide += 4.6 * Math.exp(-(x + 4) * (x + 4) / 16.0);
         double out = Math.abs(side) - wide + 1.1 * Ease.noise(x / 2 + 70, z / 2 + 70) - 0.5;
@@ -144,7 +144,7 @@ public final class Ridge {
         tree(p, -4, 0, -6, 5, 4, Blocks.CHERRY_LEAVES, Blocks.CHERRY_LOG, 31);
         // Its boughs would show their cut ends.
         for (int x = -8; x <= 0; x++) for (int z = -10; z <= -2; z++) for (int y = 3; y < 9; y++) if ((x != -4 || z != -6) && p.get(x, y, z) != null && p.get(x, y, z).is(Blocks.CHERRY_LOG)) p.set(x, y, z, leaves(Blocks.CHERRY_LEAVES));
-        int[][] lamps = {{-2, 4}, {-11, 2}, {-19, -2}, {-28, 2}};
+        int[][] lamps = {{-9, 4}, {-11, 2}, {-19, -2}, {-28, 2}};
         for (int[] l : lamps) {
             int z = l[1] + (int) Math.round(bend(l[0])), y = (int) Math.floor(high(l[0]));
             p.set(l[0], y, z, of(Blocks.DARK_OAK_FENCE)).set(l[0], y + 1, z, of(Blocks.DARK_OAK_FENCE)).set(l[0], y + 2, z, of(Blocks.LANTERN));
