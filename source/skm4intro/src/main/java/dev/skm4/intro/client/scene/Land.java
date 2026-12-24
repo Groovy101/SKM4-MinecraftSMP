@@ -46,7 +46,7 @@ public final class Land extends Scene {
         Stage s = set.stage;
         mist = new Air.Mist(s);
         horizon = new Air.Horizon(s);
-        float len = Mth.clamp(s.reach * 1.3F, 44, 135), most = -1.0e9F;
+        float len = Mth.clamp(s.reach * 1.25F, 40, 135), most = -1.0e9F;
         for (int dir = -30; dir <= 30; dir += 10) for (int off = -2; off <= 2; off++) for (int bend = -1; bend <= 1; bend += 2) {
             Rail r = glide(dir, off * s.reach * 0.16F, len, bend);
             float score = judge(r);
@@ -88,7 +88,7 @@ public final class Land extends Scene {
         double low = 1000;
         for (int i = 0; i < p.length; i++) {
             float k = i / 4F;
-            p[i] = m.add(f.scale((k - 0.62) * len)).add(r.scale(bend * len * 0.09 * Math.sin(k * Math.PI * 1.5)));
+            p[i] = m.add(f.scale((k - (len < 100 ? 0.78 : 0.62)) * len)).add(r.scale(bend * len * 0.09 * Math.sin(k * Math.PI * 1.5)));
             low = Math.min(low, set.stage.top(p[i].x, p[i].z));
         }
         for (int i = 0; i < p.length; i++) p[i] = new Vec3(p[i].x, low, p[i].z);

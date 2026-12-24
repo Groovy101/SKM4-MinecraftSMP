@@ -40,7 +40,10 @@ final class Air extends RenderStateShard {
     private static Pen shine(WorldDraw w) { return new Pen(w.buffers().getBuffer(SHINE), w.pose().last().pose(), w.cam()); }
 
     /** Far behind all land, but still within what the game draws. */
-    private static double far() { return Minecraft.getInstance().options.getEffectiveRenderDistance() * 16 * 2.2; }
+    private static double far() {
+        int chunks = Minecraft.getInstance().options.getEffectiveRenderDistance();
+        return Math.min(Math.max(chunks * 35, 180), chunks * 60);
+    }
 
     static int mix(int a, int b, float k) {
         k = Ease.clamp(k);
@@ -129,7 +132,9 @@ final class Air extends RenderStateShard {
 
         Horizon(Stage stage) {
             middle = stage.heart;
-            double land = Minecraft.getInstance().options.getEffectiveRenderDistance() * 16;
+            int chunks = Minecraft.getInstance().options.getEffectiveRenderDistance();
+            // With a small view distance they stand well beyond the land, or they would look like a fence around it.
+            double land = Math.max(chunks * 16, Math.min(110, chunks * 27));
             float wet = 0;
             for (int i = 0; i < 64; i++) if (stage.water(middle.x + (i % 8 - 3.5) * stage.reach / 4, middle.z + (i / 8 - 3.5) * stage.reach / 4)) wet += 1 / 64F;
             this.land = stage.land;
