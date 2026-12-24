@@ -595,7 +595,7 @@ public final class Compiler extends Scene {
     private void light(WorldDraw w, float t) {
         float shine = shine(t), out = 1 - Ease.smooth(t, SNAP, SNAP + 0.12F), beat = (float) Math.pow(0.5 + 0.5 * Math.cos((t - FACE) / 0.55556 * Math.PI * 2), 4);
         Vec3 mid = foot.add(0, 1.5, 0);
-        pool.draw(w, 0xFFD9A0, 3.6F * shine * out);
+        pool.draw(w, 0xFFD9A0, 2.0F * shine * out);
         Vec3 away = mid.subtract(w.cam()).normalize();
         // Bigger when he is far away, so that he always stands dark in front of it.
         float big = 1 + 0.12F * Math.max(0, distance(t) - 4);

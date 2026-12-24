@@ -163,20 +163,20 @@ public final class Title extends Scene {
                 case 3 -> {
                     // Turns round to the fireworks and shows them to everybody.
                     float round = Ease.window(t, PARTY + 0.15F, PARTY + 0.6F, 8.2F, 8.8F);
-                    does = Moves.mix(Moves.mix(idle, Moves.both(idle, Moves.raise()), round), Moves.both(idle, Moves.clap(t)), Ease.smooth(t, 8.7F, 9));
+                    does = Moves.mix(Moves.mix(idle, Moves.both(idle, Moves.raise()), round), Moves.both(idle, clap(t)), Ease.smooth(t, 8.7F, 9));
                     yaw += 150 * round;
                     if (round > 0.4F) look = at(-9, 17, -6);
                 }
                 case 4 -> {
-                    does = Moves.mix(Moves.mix(Moves.both(idle, Moves.clap(t)), Moves.both(idle, Moves.cheer(t)), party), Moves.dance(t - LATER, 0), Ease.smooth(t, LATER, LATER + 0.5F));
+                    does = Moves.mix(Moves.mix(Moves.both(idle, clap(t)), Moves.both(idle, Moves.cheer(t)), party), Moves.dance(t - LATER, 0), Ease.smooth(t, LATER, LATER + 0.5F));
                     jump = jumps(t, 0.45F, 0.5F, PARTY + 0.04F);
                 }
                 case 5, 6 -> {
                     // These two slap hands, then they dance.
                     int side = i == 5 ? 1 : -1;
                     float five = Ease.window(t, FIVE - 0.45F, FIVE - 0.04F, FIVE + 0.3F, FIVE + 0.7F);
-                    does = Moves.mix(Moves.both(idle, i == 5 ? Moves.clap(t) : wave(t, Ease.window(t, 4.4F, 4.7F, 7.0F, 7.3F))), Moves.both(idle, Moves.cheer(t)), party);
-                    does = Moves.mix(Moves.mix(does, Moves.both(idle, i == 5 ? Moves.highFiveLeft() : Moves.highFive()), five), Moves.dance(t - FIVE, i == 5 ? 2 : 0), Ease.smooth(t, FIVE + 0.6F, FIVE + 1));
+                    does = Moves.mix(Moves.both(idle, i == 5 ? clap(t) : wave(t, Ease.window(t, 4.4F, 4.7F, 7.0F, 7.3F))), Moves.both(idle, Moves.cheer(t)), party);
+                    does = Moves.mix(Moves.mix(does, Moves.both(idle, slap(i == 6)), five), Moves.dance(t - FIVE, i == 5 ? 2 : 0), Ease.smooth(t, FIVE + 0.6F, FIVE + 1));
                     yaw -= side * 62 * five;
                     x = side * 0.18F * five;
                     jump = jumps(t, 0.45F, 0.5F, PARTY + 0.02F + 0.06F * (i - 5));
@@ -229,6 +229,15 @@ public final class Title extends Scene {
 
     /** Waves with the right hand as strongly as k says. */
     private static Consumer<PlayerModel<?>> wave(float t, float k) { return Moves.mix(m -> { }, Moves.wave(t), k); }
+
+    /** One hand up for a high five. */
+    private static Consumer<PlayerModel<?>> slap(boolean right) { return m -> { var a = right ? m.rightArm : m.leftArm; a.xRot = -2.15F; a.yRot = a.zRot = 0; }; }
+
+    /** Claps on every beat and in between. */
+    private static Consumer<PlayerModel<?>> clap(float t) {
+        float in = 0.62F - 0.75F * Math.abs(Mth.sin(t * Mth.TWO_PI / Moves.BEAT));
+        return m -> { m.rightArm.xRot = -1.45F; m.leftArm.xRot = -1.4F; m.rightArm.yRot = -in; m.leftArm.yRot = in; m.rightArm.zRot = m.leftArm.zRot = 0; };
+    }
 
     @Override protected View camera(float t) {
         float go = (t + 0.4F) / (length + 0.5F), k = 0.3F * Ease.glide(go) + 0.7F * go, shake = 0, up = 1 - Ease.smooth(t, 0.9F, 3.0F);
