@@ -1,0 +1,51 @@
+package dev.skm4.intro.client.scene.life;
+
+import dev.skm4.intro.client.*;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.phys.Vec3;
+
+/** One of the five little pictures. t counts from its own beginning, b is the same in beats of the music (there are eight). */
+public abstract class Part {
+    public static final float LENGTH = 2 * Film.BAR;
+    protected static final float BEAT = Moves.BEAT;
+
+    /** A sound at a moment of the film, at a place that is only known later. */
+    public interface Cues { void at(float beat, Runnable what); }
+
+    /** The pupils that all parts share. Every part uses other ones first, so that they look like many. */
+    public static final class Pupils {
+        public final Actor aiman, balqis, chong, devi, ezra, farah, hakim;
+
+        public Pupils(Cast c) {
+            aiman = c.actor("pupil_a", false);
+            balqis = c.actor("pupil_b", true);
+            chong = c.actor("pupil_c", false);
+            devi = c.actor("pupil_d", true);
+            ezra = c.actor("pupil_e", false);
+            farah = c.actor("pupil_f", true);
+            hakim = c.actor("pupil_g", false);
+        }
+
+        public Actor[] all() { return new Actor[] {aiman, balqis, chong, devi, ezra, farah, hakim}; }
+    }
+
+    protected Set set;
+    protected Shot shot;
+
+    /** Looks for the camera's place. */
+    public void prepare(Set set, Stage.Spot spot) { this.set = set; }
+    public void enter() {}
+    /** Animals and things that are not in the picture while another part is on. */
+    public void away() {}
+    public abstract void pose(Pupils p, float t, float b);
+    public void draw(WorldDraw w, float t, float b) { Deck.draw(w, shot.mark.spot()); }
+    public View camera(float t) { return shot.at(t).breathe(t + 7, 0.8F); }
+    public abstract float sun(float t);
+    public Look.Grade grade(float t) { return Look.PLAIN; }
+    public void sounds(Cues c) {}
+
+    protected static void sound(SoundEvent s, Vec3 at, float pitch, float volume) { Score.sound(s, at, pitch, volume); }
+    /** Feet, cloth and small things that all parts need. */
+    protected static void thud(Vec3 at) { Score.sound(SoundEvents.PLAYER_SMALL_FALL, at, 0.9F, 0.5F); }
+}
