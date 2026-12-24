@@ -240,7 +240,7 @@ public final class Owners extends Scene {
             horizon.draw(w);
             ridge.draw(w);
         } else {
-            horizon.edge(w);
+            horizon.edge(w, 0.62F);
             Air.rays(w, t, sun, ridge.at(0, 1, 0).add(sun.scale(24)), 22, 0xFFB868, 0.035F);
             // Mist that the wind carries over the crest.
             for (int i = 0; i < 9; i++) {
