@@ -53,6 +53,8 @@ public final class Cast {
 
     private <T extends Entity> T bring(T e) {
         e.setId(nextId--);
+        // Entity Culling looks for hidden things only now and then, and would leave out people for a moment after every cut.
+        e.noCulling = true;
         HIRED.add(e);
         here.add(e);
         level.addEntity(e);

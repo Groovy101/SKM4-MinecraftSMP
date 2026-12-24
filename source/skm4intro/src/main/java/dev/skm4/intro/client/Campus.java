@@ -12,7 +12,7 @@ public final class Campus {
 
     private final Build isle, isleArena, isleTown, clouds, walls, roof, yard, arena, town;
 
-    public Campus(Stage stage) {
+    public Campus(Set set, boolean shut) {
         // Not quite where the real sun is: a little higher and more from the front, so that the front of the school isn't dark.
         Vec3 sun = new Vec3(0.66, 0.36, 0.6);
         Build.Plan land = plan(sun), landA = plan(sun), landT = plan(sun);
@@ -30,7 +30,7 @@ public final class Campus {
         walls = w.beside(r).done();
         roof = r.beside(w).done();
         yard = y.beside(w, r).done();
-        clouds = Heaven.clouds(stage);
+        clouds = set.clouds(shut);
         isleArena = landA.beside(a).done();
         isleTown = landT.beside(t).done();
         arena = a.done();

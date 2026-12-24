@@ -4,6 +4,7 @@
   "skm4intro.configuration.look": "Warna filem",
   "skm4intro.configuration.blur": "Latar belakang lembut",
   "skm4intro.no_sky": "Pengenalan ini perlukan langit terbuka. Pergi ke luar dan taip /intro sekali lagi.",
+  "skm4intro.not_now": "Bukan sekarang. Berdiri di atas tanah dan taip /intro sekali lagi.",
   "skm4intro.skip.hold": "Tahan klik kiri untuk langkau",
   "skm4intro.skip.title": "Langkau pengenalan pelayan?",
   "skm4intro.skip.note": "Anda boleh menontonnya nanti dengan /intro",

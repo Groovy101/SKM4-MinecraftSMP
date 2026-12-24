@@ -53,9 +53,16 @@ public final class Film {
 
     /** Nobody of the cast stays in the world. */
     void strike() {
-        if (on != null) on.leave();
+        Scene s = on;
         on = null;
-        set.cast.dismiss();
+        try {
+            if (s != null) s.leave();
+        } catch (RuntimeException | LinkageError e) {
+            // The film may end because of an error already. Clearing up must not add one that nobody catches.
+            dev.skm4.intro.SKM4Intro.LOG.error("[SKM4 Intro] Clearing up after a scene failed", e);
+        } finally {
+            set.cast.dismiss();
+        }
     }
 
     float sun(float t) { Scene s = at(t); return s.sun(t - s.from); }

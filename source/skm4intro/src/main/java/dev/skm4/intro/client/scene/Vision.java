@@ -70,7 +70,8 @@ public final class Vision extends Scene {
         var stage = set.stage;
         middle = new Vec3(Math.floor(stage.heart.x), Heaven.height(stage), Math.floor(stage.heart.z));
         // Some tens of thousands of blocks: there is more than a minute until they are needed.
-        coming = CompletableFuture.supplyAsync(() -> new Campus(stage), Util.backgroundExecutor());
+        boolean shut = Heaven.shut(middle);
+        coming = CompletableFuture.supplyAsync(() -> new Campus(set, shut), Util.backgroundExecutor());
         // Looking east, where the sun comes up; the open place lies in front of the camera.
         Vec3 p = stage.plaza.at(), eye = p.add(-15, 4.5, 3);
         focus = p.add(9, 0, -1);
@@ -97,7 +98,10 @@ public final class Vision extends Scene {
 
     @Override protected void enter() { campus = coming.join(); }
 
-    @Override protected void leave() { campus.close(); }
+    @Override protected void leave() {
+        if (campus != null) campus.close();
+        campus = null;
+    }
 
     @Override protected View camera(float t) {
         if (t < RISE) {

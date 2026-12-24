@@ -1,2 +1,2 @@
 { "required": true, "package": "dev.skm4.intro.mixin", "compatibilityLevel": "JAVA_21",
-  "client": ["CameraMixin", "LevelDataMixin", "LevelMixin", "FogMixin", "ToastMixin", "EntityDispatcherMixin", "PlayerModelMixin"], "injectors": { "defaultRequire": 0 } }
+  "client": ["CameraMixin", "LevelDataMixin", "LevelMixin", "LevelTimeMixin", "FogMixin", "ToastMixin", "EntityDispatcherMixin", "PlayerModelMixin"], "injectors": { "defaultRequire": 0 } }

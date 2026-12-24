@@ -104,7 +104,11 @@ public final class Actor extends RemotePlayer {
     /** Called by the mixin at the end of the model's own posing. */
     public boolean act(PlayerModel<?> m) {
         if (gesture == null) return false;
-        gesture.accept(m);
+        try {
+            gesture.accept(m);
+        } catch (RuntimeException | LinkageError e) {
+            Intro.broken("A gesture", e);
+        }
         m.hat.copyFrom(m.head);
         m.jacket.copyFrom(m.body);
         m.leftSleeve.copyFrom(m.leftArm);

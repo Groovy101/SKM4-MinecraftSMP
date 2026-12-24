@@ -4,6 +4,7 @@
   "skm4intro.configuration.look": "Film colours",
   "skm4intro.configuration.blur": "Soft background",
   "skm4intro.no_sky": "The introduction needs open sky. Go outside and type /intro again.",
+  "skm4intro.not_now": "Not now. Stand on the ground and type /intro again.",
   "skm4intro.skip.hold": "Hold left click to skip",
   "skm4intro.skip.title": "Skip the server introduction?",
   "skm4intro.skip.note": "You can watch it later with /intro",

@@ -39,6 +39,8 @@ public final class Intro {
 
     /** The server's offer, until the moment is right. */
     private static boolean waiting, asked;
+    /** Ticks in which it could not start although nothing but the player's own doing was in the way. */
+    private static int late;
     private static Film film;
     private static ClientLevel level;
     private static Vec3 body;
@@ -53,6 +55,7 @@ public final class Intro {
     private static float known;
     /** Fading from the last picture into the game: 1 to 0. */
     private static float after;
+    private static boolean failed;
     /** The camera crew holds the clock. Never set in the real game. */
     public static float held = Float.NaN;
 
@@ -62,6 +65,7 @@ public final class Intro {
         var mod = ModLoadingContext.get().getActiveContainer();
         mod.registerConfig(ModConfig.Type.CLIENT, IntroConfig.SPEC);
         mod.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+        mod.getEventBus().addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) -> e.enqueueWork(PackModels::keepOut));
         var bus = NeoForge.EVENT_BUS;
         bus.addListener((ClientPlayerNetworkEvent.LoggingIn e) -> { stop(); waiting = false; });
         bus.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> { stop(); waiting = false; });
@@ -84,14 +88,19 @@ public final class Intro {
             if (film == null || time < 0 || !solid && e.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER) return;
             guard("Drawing in the world", () -> {
                 MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-                var pose = e.getPoseStack();
-                pose.pushPose();
+                // A stack of its own: if a scene breaks off half way, the game's one is still in order.
+                var pose = new com.mojang.blaze3d.vertex.PoseStack();
+                pose.mulPose(e.getPoseStack().last().pose());
+                // With "Fabulous" graphics the weather has a picture of its own here, which knows nothing of the land.
+                Minecraft mc = Minecraft.getInstance();
+                var weather = !solid && Minecraft.useShaderTransparency() ? mc.levelRenderer.getWeatherTarget() : null;
+                if (weather != null) mc.getMainRenderTarget().bindWrite(false);
                 RenderSystem.depthMask(true);
                 try {
                     film.draw(new WorldDraw(pose, buffers, e.getCamera(), e.getCamera().getPosition(), level, solid), time);
                 } finally {
-                    pose.popPose();
                     buffers.endBatch();
+                    if (weather != null) weather.bindWrite(false);
                     RenderSystem.setShaderColor(1, 1, 1, 1);
                 }
             });
@@ -105,7 +114,11 @@ public final class Intro {
         } catch (RuntimeException | LinkageError e) {
             SKM4Intro.LOG.error("[SKM4 Intro] {} failed, the film ends here", what, e);
             waiting = false;
-            end(true);
+            try {
+                end(true);
+            } catch (RuntimeException | LinkageError again) {
+                SKM4Intro.LOG.error("[SKM4 Intro] Ending it failed too", again);
+            }
         }
     }
 
@@ -123,10 +136,16 @@ public final class Intro {
     public static void offered(boolean isNew, boolean byCommand) {
         Minecraft mc = Minecraft.getInstance();
         if (playing()) return;
+        late = 0;
         if (byCommand) { waiting = asked = true; return; }
         boolean first = mc.hasSingleplayerServer() ? !Seen.already() : isNew;
         waiting = first && IntroConfig.play();
         asked = false;
+    }
+
+    /** Nothing else is going on that the film politely waits for: a loading screen, a menu, a password, an entrance. */
+    private static boolean inGame(Minecraft mc) {
+        return mc.player != null && mc.screen == null && mc.getOverlay() == null && !Entrance.running() && !(mc.player.isSpectator() && mc.player.hasEffect(MobEffects.BLINDNESS));
     }
 
     private static boolean ready() {
@@ -134,13 +153,24 @@ public final class Intro {
         return mc.player != null && mc.level != null && !Entrance.running() && mc.player.isAlive() && (mc.screen == null || mc.screen instanceof ChatScreen) && mc.getOverlay() == null
                 && mc.getCameraEntity() == mc.player
                 // A server with passwords keeps players as blind spectators until they have typed theirs.
-                && !mc.player.isSpectator() && !mc.player.hasEffect(MobEffects.BLINDNESS) && !mc.player.isSleeping() && mc.player.getVehicle() == null;
+                && !mc.player.isSpectator() && !mc.player.hasEffect(MobEffects.BLINDNESS) && !mc.player.isSleeping() && !mc.player.isFallFlying() && mc.player.getVehicle() == null;
+    }
+
+    /** For our own work inside the game's drawing of people, where an error can't be caught above. The film ends at the next picture. */
+    static void broken(String what, Throwable e) {
+        if (!failed) SKM4Intro.LOG.error("[SKM4 Intro] {} failed, the film ends here", what, e);
+        failed = true;
     }
 
     private static void tick() {
         Minecraft mc = Minecraft.getInstance();
         if (!playing()) {
             if (waiting && ready()) { waiting = false; start(); }
+            else if (waiting && inGame(mc) && ++late > 100) {
+                // On a horse, gliding, a spectator: not now. Suddenly in the middle of play would be worse than at the next login.
+                waiting = false;
+                if (asked) mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.translatable("skm4intro.not_now"), false);
+            }
             return;
         }
         if (mc.player == null || mc.level != level || !mc.player.isAlive()) { end(false); return; }
@@ -160,10 +190,12 @@ public final class Intro {
             if (asked) mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.translatable("skm4intro.no_sky"), false);
             return;
         }
+        if (!asked && mc.hasSingleplayerServer() && !Seen.tried()) { level = null; return; }
         time = -1;
         black = 0;
         last = now();
         after = 0;
+        failed = false;
         view = above();
         mc.setScreen(screen = new FilmScreen());
         Horizons.show(false);
@@ -197,10 +229,12 @@ public final class Intro {
         last = n;
         if (after > 0) after = Math.max(0, after - (float) step / 0.9F);
         if (!playing()) return;
+        if (failed) { end(true); return; }
         boolean crew = !Float.isNaN(held);
         if (film == null) {
             black += step;
-            if (black < 1.2 || loaded() < 0.95F && black < PATIENCE) return;
+            // Nobody looks at a window in the background: the card stays until they are back.
+            if (black < 1.2 || !asked && !Minecraft.getInstance().isWindowActive() || loaded() < 0.95F && black < PATIENCE) return;
             Minecraft mc = Minecraft.getInstance();
             film = new Film(new Set(level, Stage.survey(level, body), new Cast(level), mc.player.getGameProfile().getName(), body));
             time = 0;
@@ -259,11 +293,14 @@ public final class Intro {
     private static void end(boolean seen) {
         if (!playing()) return;
         Minecraft mc = Minecraft.getInstance();
-        if (seen && mc.hasSingleplayerServer()) Seen.remember();
-        tell(seen ? IntroServer.DONE : IntroServer.BROKEN_OFF);
-        if (seen) after = 1;
         SKM4Intro.LOG.info("[SKM4 Intro] The film ends at {} s{}", String.format(java.util.Locale.ROOT, "%.1f", time), seen ? "" : ", broken off");
-        stop();
+        try {
+            if (seen && mc.hasSingleplayerServer()) Seen.remember();
+            tell(seen ? IntroServer.DONE : IntroServer.BROKEN_OFF);
+        } finally {
+            if (seen) after = 1;
+            stop();
+        }
     }
 
     private static void stop() {

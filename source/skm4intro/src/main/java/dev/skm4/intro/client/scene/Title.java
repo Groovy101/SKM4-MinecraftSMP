@@ -68,11 +68,12 @@ public final class Title extends Scene {
             wide += (Letters.width(i) + 2.6F) * SIZE;
         }
         for (int i = 0; i < 4; i++) left[i] -= (wide - 2.6F * SIZE) / 2;
+        boolean shut = Heaven.shut(middle);
         coming = CompletableFuture.supplyAsync(() -> {
             Build[] all = new Build[6];
             for (int i = 0; i < 4; i++) all[i] = Letters.build(i, LIGHT);
             all[4] = Dais.build(LIGHT);
-            all[5] = Heaven.clouds(stage);
+            all[5] = set.clouds(shut);
             return all;
         }, Util.backgroundExecutor());
         crane = Rail.through(at(-7.5, 2.6, 33), at(-4.5, 3.7, 32.2), at(0, 4.4, 31.8), at(4.5, 4.9, 31.8));
@@ -85,7 +86,8 @@ public final class Title extends Scene {
     }
 
     @Override protected void leave() {
-        for (Build b : built) b.close();
+        if (built != null) for (Build b : built) b.close();
+        built = null;
         cast = new Actor[0];
     }
 

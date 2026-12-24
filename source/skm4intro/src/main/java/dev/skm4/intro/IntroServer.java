@@ -31,8 +31,8 @@ public final class IntroServer {
     /** After this many tries without an end (a crash, a lost connection) the player is left alone. */
     private static final int TRIES = 3;
 
-    /** until: how long nothing can hurt them. 0: no protection, they asked for the film themselves. at: where the body was left standing. */
-    private record Watcher(long until, Vec3 at) {}
+    /** until: how long nothing can hurt them. 0: no protection, they asked for the film themselves. at: where the body was left standing. over: they reported the end. */
+    private record Watcher(long until, Vec3 at, boolean over) {}
 
     private static final Map<UUID, Watcher> WATCHERS = new HashMap<>();
 
@@ -70,12 +70,21 @@ public final class IntroServer {
     }
 
     private static int again(CommandSourceStack s) throws CommandSyntaxException {
-        if (offer(s.getPlayerOrException(), true)) return 1;
+        ServerPlayer p = s.getPlayerOrException();
+        if (offer(p, true)) {
+            // Whoever asks for the film is not protected, also when they are still new here.
+            WATCHERS.putIfAbsent(p.getUUID(), new Watcher(0, p.position(), false));
+            return 1;
+        }
         s.sendFailure(Component.literal("Your game doesn't have SKM4 Intro yet. Restart it to update the pack."));
         return 0;
     }
 
     private static int reset(CommandSourceStack s, ServerPlayer p) {
+        if (p.server.isSingleplayerOwner(p.getGameProfile())) {
+            s.sendFailure(Component.literal("In your own world this computer remembers it. Type /intro to watch it again."));
+            return 0;
+        }
         memory(p).remove(KEY);
         memory(p).remove(KEY + "_tries");
         s.sendSuccess(() -> Component.literal(p.getGameProfile().getName() + " will see the introduction again at the next login."), true);
@@ -88,7 +97,7 @@ public final class IntroServer {
             // Only once per login, and only for somebody new: otherwise this would be a way to be invulnerable at will.
             if (WATCHERS.containsKey(id)) return;
             boolean isNew = isNew(p);
-            WATCHERS.put(id, new Watcher(isNew ? System.currentTimeMillis() + SHIELD_MILLIS : 0, p.position()));
+            WATCHERS.put(id, new Watcher(isNew ? System.currentTimeMillis() + SHIELD_MILLIS : 0, p.position(), false));
             CompoundTag m = memory(p);
             if (isNew) {
                 m.putInt(KEY + "_tries", m.getInt(KEY + "_try_edition") == SKM4Intro.EDITION ? m.getInt(KEY + "_tries") + 1 : 1);
@@ -96,11 +105,13 @@ public final class IntroServer {
             }
             return;
         }
-        if (!WATCHERS.containsKey(id)) return;
+        Watcher w = WATCHERS.get(id);
+        if (w == null) return;
         if (state == DONE) memory(p).putInt(KEY, SKM4Intro.EDITION);
+        if (w.over) return;
         // Stays in the list until the next login, so the protection can't be asked for twice. It ends a moment later than the film:
         // SKM4 Flow's entrance still has to bring them into their body.
-        WATCHERS.put(id, new Watcher(shielded(p) ? System.currentTimeMillis() + LANDING_MILLIS : 0, p.position()));
+        WATCHERS.put(id, new Watcher(shielded(p) ? Math.min(w.until, System.currentTimeMillis() + LANDING_MILLIS) : 0, w.at, true));
     }
 
     /** Whoever walks about is not watching, so the protection is only there while the body stands where it was left. */

@@ -246,7 +246,7 @@ public final class Look {
     static final class Measure {
         @SubscribeEvent
         static void after(RenderLevelStageEvent e) {
-            if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL || !Intro.playing() || Intro.time() < 0 || broken || !IntroConfig.look()) return;
+            if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL || !Intro.playing() || Intro.time() < 0 || broken || !IntroConfig.look() || Minecraft.useShaderTransparency()) return;
             try {
                 ShaderInstance s = Shaders.get("film_far");
                 RenderTarget main = Minecraft.getInstance().getMainRenderTarget();

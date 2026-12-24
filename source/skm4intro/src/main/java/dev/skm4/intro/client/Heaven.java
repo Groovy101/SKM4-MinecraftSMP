@@ -18,8 +18,6 @@ public final class Heaven {
     /** How far the haze of this place reaches, in blocks. */
     public static final float NEAR = 170, FAR = 620;
     private static final float PUFF = 6;
-    private static Build sea;
-    private static Stage over;
 
     private Heaven() {}
 
@@ -33,6 +31,9 @@ public final class Heaven {
         return Mth.clamp(Math.round(top + 50), 222, 272);
     }
 
+    /** So high up the land can't be seen, so there are hardly any holes in the clouds. */
+    public static boolean shut(Vec3 middle) { return middle.y > 230; }
+
     /** The direction to the sun at this time of day (in ticks). It rises exactly in the east, at +x. */
     public static Vec3 sun(float ticks) {
         double d = Mth.frac(ticks / 24000.0 - 0.25), a = (d * 2 + 0.5 - Math.cos(d * Math.PI) / 2) / 3 * Math.PI * 2;
@@ -40,13 +41,9 @@ public final class Heaven {
     }
 
     /** Big soft steps of cloud as far as the eye reaches, with holes through which the land can be seen. (0,0,0) is under the middle of the island. */
-    public static synchronized Build clouds(Stage stage) {
-        // The same ones for the whole film.
-        if (over == stage && sea != null) return sea;
+    static Build clouds(boolean shut) {
         var p = new Build.Plan().sun(new Vec3(0.85, 0.42, 0.3)).lift(0.6F);
         int far = 80, seed = 3;
-        // So high up the land can't be seen, so there are hardly any holes.
-        boolean shut = height(stage) > 230;
         for (int x = -far; x <= far; x++) for (int z = -far; z <= far; z++) {
             float r = Mth.sqrt(x * x + z * z);
             if (r > far) continue;
@@ -56,8 +53,7 @@ public final class Heaven {
             int high = 1 + (int) ((n - need) * 7 + Ease.span(r, 34, 80) * 4 * puff(x / 9F, z / 9F, seed + 80));
             for (int y = 0; y < high; y++) p.set(x, y - (n - need > 0.12F ? 1 : 0), z, Blocks.WHITE_CONCRETE.defaultBlockState());
         }
-        over = stage;
-        return sea = p.done().haze(150, 470);
+        return p.done().haze(150, 470);
     }
 
     /** The clouds lie this far below the island and move on slowly. */
