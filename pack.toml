@@ -1,12 +1,12 @@
 name = "SKM4"
 author = "SKM4"
-version = "1.6.0"
+version = "1.6.1"
 pack-format = "packwiz:1.1.0"
 
 [index]
 file = "index.toml"
 hash-format = "sha256"
-hash = "f7652959b4d81b1b3ddce29ecd9a6b3c389f59f8e315c6a820958bb26aa7d024"
+hash = "de7a3949c0defe85548c5d0aad2b2f89f2a2543cf5538b695a5768689ebf48f3"
 
 [versions]
 minecraft = "1.21.1"

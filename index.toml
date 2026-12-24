@@ -1396,7 +1396,7 @@ metafile = true
 
 [[files]]
 file = "mods/skm4core-1.21.1-1.0.0.jar"
-hash = "a6e916931cc76bb347d3f1b0e44fb12dc7185661cc8301c2d912449e0401e822"
+hash = "9d9c5c2ef41290f7ae44f44e12c68c6729d21d92f30ec972a20abce919724758"
 
 [[files]]
 file = "mods/skm4peek-1.21.1-1.0.0.jar"
