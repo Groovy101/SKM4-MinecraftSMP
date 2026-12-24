@@ -83,10 +83,12 @@ public final class Dawn extends Scene {
         // A little below their eyes, so that they stand against the sky.
         double y = Math.max(f.at.y + (f.in == 2 ? 1.3 : 1.0), floor + 1.1);
         Vec3 eye = new Vec3(x, y, z);
-        float sky = Air.skyline(s, eye, 0), score = f.score - (float) (y - f.at.y - 1) * 2.2F, wide = 0;
+        float sky = Math.max(Air.skyline(s, eye, 0), Math.max(Air.skyline(s, eye, -3), Air.skyline(s, eye, 3))), score = f.score - (float) (y - f.at.y - 1) * 2.2F, wide = 0;
         for (int b = -32; b <= 32; b += 8) wide += Math.max(0, Air.skyline(s, eye, b) - 2) / 9;
         score -= wide * 0.7F + Math.max(0, sky - 3) * 0.5F;
         for (float up = 0.3F; up < 2; up += 0.7F) if (!s.sees(eye, f.at.add(0, up, 0)) || !s.sees(f.at.add(0, up, 0), eye)) score -= 7;
+        // No block in front of the camera hides the lower half of the sunrise.
+        for (int d = 2; d <= 12; d++) for (int b = -1; b <= 1; b++) if (s.top(x + d, z + b * (1 + d * 0.12)) > y - 0.35 - d * 0.05) score -= 0.35F;
         // Nothing may stand right behind them either.
         for (int d = 3; d <= 24; d += 3) if (s.top(f.at.x + d * 0.91, f.at.z + d * 0.41 * side) > f.at.y + 1 + d * 0.06) score -= 1.5F;
         return new Seat(f.at, f.in, side, eye, sky, score);
@@ -112,7 +114,7 @@ public final class Dawn extends Scene {
     @Override protected View camera(float t) {
         float k = Ease.clamp(t / length), down = 0.9F * Ease.smooth(t, 0.4F, 11.8F) + 0.1F * k;
         // The sun a third from one edge, the one who waits a third from the other.
-        float yaw = -90 + seat.side * (12 + 7 * (1 - down)), pitch = Mth.lerp(down, -58, -2.5F);
+        float yaw = -90 + seat.side * (12 + 7 * (1 - down)), pitch = Mth.lerp(down, -58, seat.in == 2 ? 1 : -2.5F);
         return new View(rail.at(down), yaw, pitch, 0, FOV + 6 * (1 - down)).breathe(t, 0.6F);
     }
 

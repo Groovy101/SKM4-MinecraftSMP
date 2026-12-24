@@ -71,7 +71,7 @@ final class Air extends RenderStateShard {
     /** How high the land stands against the sky in this direction, in degrees. bearing: 0 is east, 90 south. */
     static float skyline(Stage stage, Vec3 eye, float bearing) {
         double c = Math.cos(bearing * Mth.DEG_TO_RAD), s = Math.sin(bearing * Mth.DEG_TO_RAD), most = -1;
-        for (double d = 6; d < 260; d += 3) {
+        for (double d = 2; d < 260; d += d < 14 ? 1.5 : 3) {
             double x = eye.x + c * d, z = eye.z + s * d;
             if (!loaded(stage, x, z)) break;
             most = Math.max(most, (stage.top(x, z) - eye.y) / d);
@@ -394,12 +394,12 @@ final class Air extends RenderStateShard {
             if (n < 0.25F || blink < 0.1F) continue;
             double x = cx * 2 + n * 2, z = cz * 2 + Ease.noise(cz, cx) * 2;
             if (!stage.water(x, z)) continue;
-            double y = stage.ground(x, z) + 0.03, long_ = 0.25 + 0.9 * n;
-            float a = alpha * blink * (1 - Math.abs(j) / (wide + 1F)) * Ease.clamp((62 - i) / 20F);
-            pen.dot(x - 0.12, y, z, rgb, a);
-            pen.dot(x, y, z - long_, rgb, 0);
-            pen.dot(x + 0.12, y, z, rgb, a);
-            pen.dot(x, y, z + long_, rgb, 0);
+            double y = stage.ground(x, z) + 0.03, half = (0.2 + 0.8 * n) * Math.min(1, i / 14.0), thin = 0.12 * Math.min(1, i / 10.0);
+            float a = alpha * blink * (1 - Math.abs(j) / (wide + 1F)) * Ease.clamp((i - 2) / 6F) * Ease.clamp((62 - i) / 20F);
+            pen.dot(x - thin, y, z, rgb, a);
+            pen.dot(x, y, z - half, rgb, 0);
+            pen.dot(x + thin, y, z, rgb, a);
+            pen.dot(x, y, z + half, rgb, 0);
         }
     }
 

@@ -1,6 +1,7 @@
 package dev.skm4.intro.client.scene;
 
 import dev.skm4.intro.client.Actor;
+import dev.skm4.intro.client.Cast;
 import dev.skm4.intro.client.Ease;
 import dev.skm4.intro.client.Fx;
 import dev.skm4.intro.client.Look;
@@ -13,7 +14,9 @@ import dev.skm4.intro.client.WorldDraw;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.animal.Dolphin;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
@@ -31,6 +34,9 @@ public final class Land extends Scene {
     private Air.Horizon horizon;
     private Air.Mist mist;
     private final Actor[] flyers = new Actor[3];
+    /** Only when the low flight goes over the sea. */
+    private final Dolphin[] dolphins = new Dolphin[3];
+    private boolean sea;
 
     public Land(float from, float to) { super("land", from, to); }
 
@@ -47,21 +53,31 @@ public final class Land extends Scene {
             if (score > most) { most = score; low = r; }
         }
         lowSky = Math.max(Air.skyline(s, low.at(0.3F), 0), horizon.east(low.at(0.3F)));
+        int wetter = 0;
+        for (int i = 0; i < 20; i++) { Vec3 p = low.at(i / 16F); if (s.water(p.x, p.z)) wetter++; }
+        sea = wetter > 11;
         // From the west, so that the sun is in front.
         radius = Mth.clamp(s.reach * 0.5F, 16, 58);
         middle = s.heart;
-        float best = -1.0e9F;
+        float best = -1.0e9F, chosen = 1, up = 0;
         for (int way = -1; way <= 1; way += 2) {
-            float ahead = 0, tops = -1000;
-            for (int i = 0; i <= 8; i++) for (int d = -6; d <= 54; d += 5) for (int x = -12; x <= 12; x += 6) {
-                Vec3 p = Rail.around(middle, yaw(i / 8F, way), radius, 0);
-                float t = s.top(p.x + d, p.z + x);
-                tops = Math.max(tops, t);
-                ahead += s.water(p.x + d, p.z + x) ? 0.004F : 0;
+            side = way;
+            high = 0;
+            float wet = 0, need = (float) s.heart.y + 26;
+            for (float t = CUT; t <= length; t += 0.25F) {
+                Vec3 p = perch(t), f = Vec3.directionFromRotation(0, heading(t));
+                for (int d = -4; d <= 20; d += 6) for (int x = -8; x <= 8; x += 4) need = Math.max(need, s.top(p.x + f.x * d - f.z * x, p.z + f.z * d + f.x * x) + 11);
+                for (int i = 0; i < 3; i++) {
+                    Vec3 q = flight(i, t);
+                    for (int x = -2; x <= 2; x += 2) for (int z = -2; z <= 2; z += 2) need = Math.max(need, s.top(q.x + x, q.z + z) + 3 - (float) q.y);
+                }
+                Vec3 far = p.add(f.scale(60));
+                if (s.water(far.x, far.z)) wet += 0.03F;
             }
-            if (ahead - tops * 0.05F > best) { best = ahead - tops * 0.05F; side = way; high = tops + 15; }
+            if (wet - need * 0.05F > best) { best = wet - need * 0.05F; chosen = way; up = need; }
         }
-        high = Math.max(high, (float) s.heart.y + 26);
+        side = chosen;
+        high = up;
     }
 
     /** An easy bend over the land. dir: degrees to the right of the sun. bend: 1 or -1. */
@@ -120,13 +136,13 @@ public final class Land extends Scene {
 
     // ---- camera ----
 
-    private float yaw(float k, float way) { return 90 + way * (30 - 26 * k); }
+    private float yaw(float k, float way) { return 90 + way * (34 - 32 * k); }
 
     /** The high camera without its shaking: the flyers are placed by it. */
     private Vec3 perch(float t) {
         float k = (t - CUT) / (length - CUT);
         Vec3 p = Rail.around(middle, yaw(k, side), radius, 0);
-        return new Vec3(p.x + 5 * k, high + 5 - 5 * Ease.glide(k), p.z);
+        return new Vec3(p.x + 12 * k, high + 5 - 5 * Ease.glide(k), p.z);
     }
 
     private float heading(float t) { return -90 + side * Mth.lerp((t - CUT) / (length - CUT), 24, 13); }
@@ -138,7 +154,7 @@ public final class Land extends Scene {
             float yaw = ahead(low, k), turn = Mth.wrapDegrees(View.at(a, c, 0).yaw() - View.at(at, b, 0).yaw());
             // Follows half of every rise and fall, looks a little down so that the ground rushes by.
             double slope = Math.atan2(b.y - at.y, Math.hypot(b.x - at.x, b.z - at.z)) * Mth.RAD_TO_DEG;
-            return new View(at.add(0, 7 * rise, 0), yaw, (float) Mth.clamp(3 - slope * 0.45, -5, 12) + 3 * rise, Mth.clamp(turn * 0.5F, -7, 7), 74 - 6 * Ease.smooth(t, 0, 5)).breathe(t, 0.8F);
+            return new View(at.add(0, 7 * rise, 0), yaw, (float) Mth.clamp(3 - slope * 0.45, -5, 12) + 3 * rise, Mth.clamp(turn * 0.3F, -3.5F, 3.5F), 74 - 6 * Ease.smooth(t, 0, 5)).breathe(t, 0.8F);
         }
         float k = (t - CUT) / (length - CUT);
         return new View(perch(t), heading(t), Mth.lerp(Ease.glide(k), 11.5F, 8.5F), 0, Mth.lerp(k, 66, 72)).breathe(t, 0.7F);
@@ -155,7 +171,7 @@ public final class Land extends Scene {
         // In fast, almost waiting while the loop goes on, then away towards the sun.
         double f = -9 + 25.5 * (1 - Math.exp(-u * 1.2)) + 1.3 * u + 7 * away * away;
         double r = BESIDE[i] * (0.8 + 0.55 * u) * (1 - 0.35 * Ease.smooth(u, 0.8F, 2.6F)) + (i - 1) * -1.6 * away * away + 0.35 * Math.sin(u * 1.7 + i * 2);
-        double y = (i == 2 ? -2 : -0.4) - (i == 2 ? 2.2 : 3.6) * Ease.smooth(u, 0.3F, 1.7F) + 0.35 * Math.sin(u * 2.3 + i) + 2.0 * away * away;
+        double y = (i == 2 ? -1.6 : -0.4) - (i == 2 ? 2.2 : 3.6) * Ease.smooth(u, 0.3F, 1.7F) + 0.35 * Math.sin(u * 2.3 + i) + 2.0 * away * away;
         return new Vec3(r, y + LOOP[i] * (1 - Math.cos(th)), f + LOOP[i] * Math.sin(th));
     }
 
@@ -188,16 +204,34 @@ public final class Land extends Scene {
             a.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.ELYTRA));
             a.setSharedFlag(7, true);
             a.fallFlyTicks = 100;
+            dolphins[i] = sea ? set.cast.extra(EntityType.DOLPHIN) : null;
         }
     }
 
-    @Override protected void leave() { java.util.Arrays.fill(flyers, null); }
+    @Override protected void leave() { java.util.Arrays.fill(flyers, null); java.util.Arrays.fill(dolphins, null); }
 
     @Override protected void pose(float t) {
+        if (sea) for (int i = 0; i < 3; i++) leap(dolphins[i], i, t);
         for (int i = 0; i < 3; i++) {
             if (t < CUT) { flyers[i].put(set.stage.heart.add(0, -300, 0), 0); continue; }
             fly(flyers[i], i, t);
         }
+    }
+
+    /** Dolphins race the camera in long jumps. Where there is no water they are out of sight. */
+    private void leap(Dolphin d, int i, float t) {
+        Vec3 now = dive(i, t), before = dive(i, t - 0.02F);
+        if (t >= CUT || !set.stage.water(now.x, now.z)) { Cast.put(d, set.stage.heart.add(0, -300, 0), 0, 0, 0, 0); return; }
+        View v = View.at(before, now, 0);
+        Cast.put(d, now, v.yaw(), v.pitch(), 0, 0);
+    }
+
+    private Vec3 dive(int i, float t) {
+        float k = 0.92F * t / CUT + (13 + i * 2.5F) / low.length + 0.01F * Mth.sin(t * 0.8F + i * 2);
+        Vec3 p = low.at(k), way = low.at(k + 0.02F).subtract(p).multiply(1, 0, 1).normalize();
+        Vec3 at = p.add(new Vec3(-way.z, 0, way.x).scale(new float[]{-4.5F, 3.2F, 6.5F}[i]));
+        float jump = Mth.sin(Mth.TWO_PI * (t / 2.2222F + i * 0.21F));
+        return new Vec3(at.x, set.stage.ground(at.x, at.z) - 0.9 + (jump > 0 ? 2.9 : 1.2) * jump, at.z);
     }
 
     private void fly(Actor who, int i, float t) {
