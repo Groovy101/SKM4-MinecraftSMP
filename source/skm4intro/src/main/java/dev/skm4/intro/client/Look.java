@@ -189,7 +189,7 @@ public final class Look {
         return s;
     }
 
-    /** glow: with a shader pack it stays off. deep: the distances are known, so there can be a soft background and sunbeams. */
+    /** glow: with a shader pack it stays off, and its light is warm enough already. deep: the distances are known, so there can be a soft background and sunbeams. */
     private static void picture(RenderTarget main, Grade g, float t, boolean glow, boolean deep) {
         ShaderInstance grade = Shaders.get("film_grade");
         if (grade == null) return;
@@ -237,7 +237,7 @@ public final class Look {
         grade.safeGetUniform("Texel").set(1F / width, 1F / height);
         grade.safeGetUniform("Focus").set(g.focus, blur);
         grade.safeGetUniform("Mix").set(bloom * 0.8F, beams, GRAIN, 0F);
-        grade.safeGetUniform("Warmth").set(Mth.clamp(g.warmth, -1, 1));
+        grade.safeGetUniform("Warmth").set(Mth.clamp(g.warmth, -1, 1) * (pack ? 0.3F : 1));
         grade.safeGetUniform("Light").set(Math.max(0, g.light));
         grade.safeGetUniform("Vignette").set(Mth.clamp(g.vignette, 0, 1));
         // Film runs at 24 pictures a second, and so does its grain.

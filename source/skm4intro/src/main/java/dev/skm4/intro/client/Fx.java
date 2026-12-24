@@ -171,9 +171,12 @@ public final class Fx {
         }
     }
 
+    /** Shader packs lay their haze over far things, also where a light is black and should add nothing. From there on it would be a pale box. */
+    private static boolean lost(WorldDraw w, Vec3 at) { return Look.packed() && at.distanceToSqr(w.cam()) > 56 * 56; }
+
     /** A soft round light that always faces the camera. */
     public static void glow(WorldDraw w, Vec3 at, float size, int rgb, float alpha) {
-        if (w.solid() || alpha <= 0.004F || size <= 0) return;
+        if (w.solid() || alpha <= 0.004F || size <= 0 || lost(w, at)) return;
         float x = (float) (at.x - w.cam().x), y = (float) (at.y - w.cam().y), z = (float) (at.z - w.cam().z);
         RIGHT.set(w.camera().getLeftVector()).mul(-size);
         UP.set(w.camera().getUpVector()).mul(size);
@@ -196,7 +199,7 @@ public final class Fx {
 
     /** A level circle of light. */
     public static void circle(WorldDraw w, Vec3 at, float radius, float wide, int rgb, float alpha) {
-        if (w.solid() || alpha <= 0.004F) return;
+        if (w.solid() || alpha <= 0.004F || lost(w, at)) return;
         float x = (float) (at.x - w.cam().x), y = (float) (at.y - w.cam().y) + 0.06F, z = (float) (at.z - w.cam().z), in = Math.max(0, radius - wide), out = radius + wide;
         int c = dim(rgb, alpha), n = 56;
         VertexConsumer vc = w.buffers().getBuffer(LIGHT);
@@ -234,7 +237,7 @@ public final class Fx {
 
     /** A beam from the sky. */
     public static void beam(WorldDraw w, Vec3 foot, float width, float height, int rgb, float alpha) {
-        if (w.solid() || alpha <= 0.004F) return;
+        if (w.solid() || alpha <= 0.004F || lost(w, foot)) return;
         float x = (float) (foot.x - w.cam().x), y = (float) (foot.y - w.cam().y), z = (float) (foot.z - w.cam().z), flat = Math.max(0.01F, Mth.sqrt(x * x + z * z));
         float rx = -z / flat, rz = x / flat;
         VertexConsumer vc = w.buffers().getBuffer(LIGHT);
