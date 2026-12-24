@@ -24,7 +24,9 @@ public final class Warp {
     private static final Map<Entity, Warp> ALL = new WeakHashMap<>();
 
     float wide = 1, tall = 1, pitch, roll, spin, middle;
-    Prop right, left;
+    Prop right, left, back;
+    /** Where the hands were when the actor was drawn last, in the world. */
+    private Vec3 rightHand = Vec3.ZERO, leftHand = Vec3.ZERO;
     private boolean away;
 
     static {
@@ -42,7 +44,7 @@ public final class Warp {
     public Warp reset() {
         wide = tall = 1;
         pitch = roll = spin = middle = 0;
-        right = left = null;
+        right = left = back = null;
         away = false;
         return this;
     }
@@ -88,17 +90,44 @@ public final class Warp {
         if (e.getRenderer().getModel() instanceof PlayerModel<?> m) {
             hand(w.right, HumanoidArm.RIGHT, m, who, p, e.getMultiBufferSource(), e.getPackedLight());
             hand(w.left, HumanoidArm.LEFT, m, who, p, e.getMultiBufferSource(), e.getPackedLight());
+            if (who instanceof Actor) {
+                w.rightHand = fist(HumanoidArm.RIGHT, m, who, p);
+                w.leftHand = fist(HumanoidArm.LEFT, m, who, p);
+            }
+            if (w.back != null) {
+                p.pushPose();
+                stand(who, p);
+                m.body.translateAndRotate(p);
+                w.back.draw(p, e.getMultiBufferSource(), e.getPackedLight());
+                p.popPose();
+            }
         }
         p.popPose();
+    }
+
+    public Vec3 hand(boolean right) { return right ? rightHand : leftHand; }
+
+    private static Vec3 fist(HumanoidArm arm, PlayerModel<?> m, LivingEntity who, PoseStack p) {
+        p.pushPose();
+        stand(who, p);
+        m.translateToHand(arm, p);
+        var at = p.last().pose().transformPosition(new org.joml.Vector3f(arm == HumanoidArm.LEFT ? 0.03F : -0.03F, 0.58F, 0));
+        p.popPose();
+        return new Vec3(at).add(net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition());
+    }
+
+    /** From the feet to where the game measures its model from: upside down, from the neck. */
+    private static void stand(LivingEntity who, PoseStack p) {
+        p.mulPose(Axis.YP.rotationDegrees(180 - who.yBodyRot));
+        p.scale(-0.9375F, -0.9375F, 0.9375F);
+        p.translate(0, -1.501F, 0);
     }
 
     /** The same way to the hand that the game takes for items. */
     private static void hand(Prop prop, HumanoidArm arm, PlayerModel<?> m, LivingEntity who, PoseStack p, MultiBufferSource buffers, int light) {
         if (prop == null) return;
         p.pushPose();
-        p.mulPose(Axis.YP.rotationDegrees(180 - who.yBodyRot));
-        p.scale(-0.9375F, -0.9375F, 0.9375F);
-        p.translate(0, -1.501F, 0);
+        stand(who, p);
         m.translateToHand(arm, p);
         p.mulPose(Axis.XP.rotationDegrees(-90));
         p.mulPose(Axis.YP.rotationDegrees(180));

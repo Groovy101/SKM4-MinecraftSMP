@@ -210,22 +210,22 @@ final class Air extends RenderStateShard {
             }
         }
 
-        /** Goes over the land, so it comes with the other mist. */
-        void edge(WorldDraw w) {
+        /** Goes over the land, so it comes with the other mist. from: where it begins to cover the land, as a part of the way to its end. */
+        void edge(WorldDraw w, float from) {
             float[] f = com.mojang.blaze3d.systems.RenderSystem.getShaderFogColor();
             int fog = rgb(f[0], f[1], f[2]);
             Pen pen = veil(w);
             for (int j = 0; j < OUT - 1; j++) for (int i = 0; i < ROUND; i++) {
-                spot(pen, j, i, fog);
-                spot(pen, j, i + 1, fog);
-                spot(pen, j + 1, i + 1, fog);
-                spot(pen, j + 1, i, fog);
+                spot(pen, j, i, fog, from);
+                spot(pen, j, i + 1, fog, from);
+                spot(pen, j + 1, i + 1, fog, from);
+                spot(pen, j + 1, i, fog, from);
             }
         }
 
-        private void spot(Pen pen, int j, int i, int rgb) {
+        private void spot(Pen pen, int j, int i, int rgb, float from) {
             double b = Math.PI * 2 * i / ROUND, x = middle.x + Math.cos(b) * land * out(j), y = floor[j][i % ROUND], z = middle.z + Math.sin(b) * land * out(j);
-            pen.dot(x, y, z, rgb, Ease.smooth((float) out(j), 0.62F, 0.93F) * Ease.clamp((float) (Math.sqrt(pen.cam.distanceToSqr(x, y, z)) - 6) / 25));
+            pen.dot(x, y, z, rgb, Ease.smooth((float) out(j), from, Math.max(0.93F, from + 0.18F)) * Ease.clamp((float) (Math.sqrt(pen.cam.distanceToSqr(x, y, z)) - 6) / 25));
         }
 
         private static int rgb(float r, float g, float b) { return (int) (Ease.clamp(r) * 255) << 16 | (int) (Ease.clamp(g) * 255) << 8 | (int) (Ease.clamp(b) * 255); }
@@ -264,12 +264,15 @@ final class Air extends RenderStateShard {
 
     /** More stars than the game has, and the band of the galaxy. They turn with the game's own. */
     static final class Night {
-        private static final int BLOBS = 80, STARS = 420;
+        private static final int BLOBS = 110, STARS = 760;
         private final Vec3[] at = new Vec3[BLOBS + STARS];
+        private final Vec3 core, line;
 
         /** through: a direction (at the given height of the sun) that the band passes. */
         Night(Vec3 through, float sun) {
             Vec3 d = turn(through, -sun), along = turn(new Vec3(-through.y, through.x, 0).scale(0.74).add(0, 0, 0.67).normalize(), -sun), side = d.cross(along).normalize();
+            core = d;
+            line = along;
             for (int i = 0; i < at.length; i++) {
                 boolean blob = i < BLOBS;
                 float s = blob ? (i + 0.5F) / BLOBS * 2 - 1 : Ease.noise(i, 1) * 2 - 1, q = Ease.noise(i, 2) + Ease.noise(i, 3) - 1;
@@ -289,16 +292,21 @@ final class Air extends RenderStateShard {
             double far = far();
             Pen pen = shine(w);
             Vec3 look = new Vec3(w.camera().getLookVector());
+            // The whole band glows softly, brightest in its middle.
+            for (int i = 0; i < 7; i++) {
+                Vec3 v = turn(core.scale(Math.cos((i - 3) * 0.42)).add(line.scale(Math.sin((i - 3) * 0.42))), sun);
+                if (v.y > -0.1 && v.dot(look) > 0.2) blob(pen, w.cam().add(v.scale(far)), v, far * 0.36, i == 3 ? 0x7F78C8 : 0x4F6AD0, alpha * Ease.clamp((float) v.y * 5) * 0.11F, 24, true);
+            }
             for (int i = 0; i < at.length; i++) {
                 Vec3 v = turn(at[i], sun);
                 if (v.y < -0.1 || v.dot(look) < 0.5) continue;
                 float n = Ease.noise(i, 7), m = Ease.noise(i, 8);
                 // Thick air just above the land swallows them.
                 float a = alpha * Ease.clamp((float) v.y * 5);
-                if (i < BLOBS) blob(pen, w.cam().add(v.scale(far)), v, far * (0.07 + 0.11 * n), mix(0x5A6FD8, n > 0.6F ? 0xC98BD0 : 0x9FC0FF, m), a * (0.08F + 0.11F * m), 12, true);
+                if (i < BLOBS) blob(pen, w.cam().add(v.scale(far)), v, far * (0.07 + 0.11 * n), mix(0x5A6FD8, n > 0.6F ? 0xC98BD0 : 0x9FC0FF, m), a * (0.09F + 0.12F * m), 12, true);
                 else {
                     float big = n * n * n, twinkle = 0.75F + 0.25F * Mth.sin(t * (1.5F + 3 * m) + i);
-                    blob(pen, w.cam().add(v.scale(far)), v, far * (0.0022 + 0.0065 * big), mix(0xBBD0FF, 0xFFE9C4, m), a * twinkle * (0.45F + 0.55F * n), 8, false);
+                    blob(pen, w.cam().add(v.scale(far)), v, far * (0.0021 + 0.0075 * big), mix(0xBBD0FF, 0xFFE9C4, m), a * twinkle * (0.45F + 0.55F * n), 8, false);
                 }
             }
         }
@@ -348,7 +356,7 @@ final class Air extends RenderStateShard {
                     if (deep[i] <= 0) { a[i] = 0; continue; }
                     double x = x0 + i % n * CELL, z = z0 + i / n * CELL, d = Math.sqrt(cam.distanceToSqr(x, y[i] + up, z));
                     float puff = 0.55F + 0.45F * Mth.sin((float) x * 0.055F + t * 0.21F + l * 1.7F) * Mth.sin((float) z * 0.071F - t * 0.13F + l) + 0.3F * Mth.sin((float) (x - z) * 0.13F + t * 0.3F + l * 4);
-                    a[i] = alpha * deep[i] * Ease.clamp(puff) * (1 - l * 0.22F) * Ease.clamp((float) (d - 5) / 22) * Ease.clamp((float) Math.abs(cam.y - y[i] - up) / 2);
+                    a[i] = alpha * deep[i] * Ease.clamp(puff) * (1 - l * 0.22F) * Ease.clamp((float) (d - 5) / 22) * Ease.clamp((float) Math.abs(cam.y - y[i] - up) / 4);
                 }
                 for (int i = 0; i < n - 1; i++) for (int j = 0; j < n - 1; j++) {
                     int p = j * n + i;

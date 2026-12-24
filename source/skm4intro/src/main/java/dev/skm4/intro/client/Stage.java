@@ -64,6 +64,23 @@ public final class Stage {
                 brief(heart), reach, brief(plaza), spots.stream().map(Stage::brief).toList());
     }
 
+    private Stage(Stage old, float land) {
+        level = old.level;
+        heart = old.heart;
+        plaza = old.plaza;
+        spots = old.spots;
+        this.land = land;
+        reach = Mth.clamp(land * 0.75F, 32, 128);
+        tops.defaultReturnValue(Float.NaN);
+        grounds.defaultReturnValue(Float.NaN);
+    }
+
+    /** The same places, when more of the land has loaded in the meantime. It shares nothing that changes, so it may be used in the background. */
+    public Stage wider() {
+        float now = loaded(level, heart);
+        return now > land + 20 ? new Stage(this, now) : this;
+    }
+
     private static String brief(Vec3 p) { return Math.round(p.x) + " " + Math.round(p.y) + " " + Math.round(p.z); }
     private static String brief(Spot s) { return brief(s.at) + " r" + Math.round(s.radius) + (s.deck ? " deck" : ""); }
 

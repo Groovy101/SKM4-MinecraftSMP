@@ -210,7 +210,7 @@ public final class Intro {
     public static void haze() {
         if (film == null || view == null) return;
         float far = Math.max(Math.max(60, edge(view)), (float) (view.pos().y - body.y) * 2.2F);
-        RenderSystem.setShaderFogStart(far * 0.45F);
+        RenderSystem.setShaderFogStart(far * 0.6F);
         RenderSystem.setShaderFogEnd(far);
         RenderSystem.setShaderFogShape(com.mojang.blaze3d.shaders.FogShape.CYLINDER);
     }

@@ -45,9 +45,10 @@ public final class Homestead extends Part {
 
     @Override public void prepare(Set set, Stage.Spot spot) {
         super.prepare(set, spot);
-        shot = Shot.find(set.stage, spot, 255, 180, LENGTH, (m, t) -> {
-            float k = Ease.glide(t / LENGTH);
-            return new Shot.Frame(m.air(-0.55 + 0.8 * k, 1.95 - 0.2 * k, 5.6 - 0.7 * k), m.air(0.35 - 0.05 * k, 1.0 + 0.05 * k, -0.9), 50);
+        shot = Shot.find(set.stage, spot, 60, 180, LENGTH, (m, t) -> {
+            // Goes nearer when the fish flies.
+            float k = Ease.glide(t / LENGTH), near = Ease.smooth(t / BEAT, 3.4F, 6.6F);
+            return new Shot.Frame(m.air(-0.55 + 0.9 * k, 1.95 - 0.1 * k, 5.6 - 0.4 * k - 0.7 * near), m.air(0.35 - 0.15 * near, 1.0 + 0.3 * near, -0.9), 50 - 5 * near);
         }, new Vec3(-1.3, 1.6, 1.6), new Vec3(0.6, 1.8, -2.6), new Vec3(-0.2, 1, 0.3), new Vec3(2.6, 1, -1.3), new Vec3(1.2, 0.5, 0.4));
         Mark m = shot.mark;
         seat = m.cell(-1.3, 1.6);
@@ -95,7 +96,7 @@ public final class Homestead extends Part {
         int column = Mth.clamp((int) (b / 1.0F), 0, COLUMNS - 1);
         Vec3 crop = Vec3.atBottomCenterOf(bed[Math.min(column, 2)]);
         float yaw = Mark.towards(farmer, Vec3.atBottomCenterOf(bed[1])), aim = Mark.towards(farmer, crop);
-        var she = p.balqis.put(farmer, Mth.rotLerp(0.5F * (1 - upset), yaw, aim)).hold(HOE, null);
+        var she = p.farah.put(farmer, Mth.rotLerp(0.5F * (1 - upset), yaw, aim)).hold(HOE, null);
         she.gesture(Moves.mix(Moves.both(Moves.idle(t, 2), Moves.hammer(work)), Moves.both(Moves.idle(t, 2), Moves.hips()), upset));
         she.squash(1 - 0.36F * Moves.wobble(dt));
         she.tilt(7 * Math.max(0, -work * 4) * (b < 4.5F ? 1 : 0), 0);
@@ -111,7 +112,7 @@ public final class Homestead extends Part {
         Warp.of(cow).reset().squash(1 + 0.015F * Mth.sin(t * 3));
 
         float peck = Math.max(0, Mth.sin(b * Mth.PI * 2)) * (Mth.sin(b * 1.3F) > 0 ? 1 : 0);
-        Cast.put(hen, m.along(2.2 - 0.14 * b, 1.75), m.face(-75), 50 * peck, b * 1.4F, 0.5F);
+        Cast.put(hen, m.along(3.0 - 0.1 * b, 0.25), m.face(-75), 50 * peck, b * 1.4F, 0.5F);
         Warp.of(hen).reset();
     }
 
@@ -176,16 +177,17 @@ public final class Homestead extends Part {
             if (tipped) line(w, bob.add(0, 0.08, 0));
             tipped = false;
         }
-        Bits.smoke(w, flames.add(0, 0.7, 0), t + 9, 3.2F, 0xD8D4D0);
+        Bits.smoke(w, flames.add(0, 0.7, 0), t + 9, 3.2F, 0xA8A29C);
         Bits.dust(w, pond.add(0, 0.9, 0), 0.9F, (b - PULL) * BEAT / 0.8F, 16, 7, 0x9CCBF2);
         Bits.dust(w, hat(b), 0.6F, (b - SLAP) * BEAT / 0.7F, 12, 9, 0x9CCBF2);
         for (int i = 0; i < 4; i++) Bits.dust(w, Vec3.atBottomCenterOf(bed[Math.min(i, 2)]).add(0, 0.5, 0), 0.5F, (b - i) * BEAT / 0.6F, 6, i, 0x9C7450);
         float flicker = 0.85F + 0.1F * Mth.sin(t * 13) + 0.05F * Mth.sin(t * 29);
-        Fx.glow(w, flames.add(0, 0.6, 0), 3.4F * flicker, 0xFFA040, 0.4F * flicker);
+        Fx.glow(w, flames.add(0, 0.6, 0), 2.6F * flicker, 0xFFA040, 0.26F * flicker);
     }
 
-    @Override public float sun(float t) { return 11000 + t * 25; }
-    @Override public Look.Grade grade(float t) { return Look.PLAIN.warmth(0.6F).bloom(0.6F).focus(6, 0.35F); }
+    @Override public int side() { return 1; }
+    @Override public float sun(float t) { return 9300 + t * 25; }
+    @Override public Look.Grade grade(float t) { return Look.PLAIN.warmth(0.4F).bloom(0.4F).focus(6, 0.35F); }
 
     @Override public void sounds(Cues c) {
         for (int i = 0; i < 4; i++) { int n = i; c.at(i, () -> sound(SoundEvents.HOE_TILL, Vec3.atCenterOf(bed[Math.min(n, 2)]), 0.95F + n * 0.05F, 0.7F)); }

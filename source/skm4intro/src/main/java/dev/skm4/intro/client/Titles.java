@@ -109,21 +109,26 @@ public final class Titles {
         });
     }
 
-    /** One big word for a quick picture ("Build."). */
-    public static void word(GuiGraphics g, Component text, float t, float in, float out, int width, int height) {
+    /** Big words in the middle of the lower part, for a picture that has room there. */
+    public static void word(GuiGraphics g, Component text, float t, float in, float out, int width, int height) { word(g, text, t, in, out, 0, width, height); }
+
+    /** One word for a quick picture ("Build."). side: -1 is low on the left, 1 low on the right, both small enough to leave the picture to the people in it; 0 is the middle, larger. */
+    public static void word(GuiGraphics g, Component text, float t, float in, float out, int side, int width, int height) {
         if (t <= in || t >= out) return;
         float s = Ease.clamp((t - in) / 0.3F), gone = 1 - Ease.smooth(t, out - 0.28F, out), a = Ease.clamp((t - in) / 0.1F) * gone;
         Words w = new Words(text.getString().toUpperCase(Locale.ROOT), true);
-        float cap = w.fit(height * 0.105F, 0.04F, width * 0.78F);
+        float cap = side == 0 ? w.fit(height * 0.088F, 0.04F, width * 0.72F) : w.fit(height * 0.072F, 0.04F, width * 0.37F), edge = Math.min(width * 0.06F, height * 0.13F);
         // Large, a little too small, then right; after that it keeps growing by a hair.
-        float size = Mth.lerp(Ease.pop(s), Math.min(1.55F, width * 0.97F / w.width(cap, 0.04F)), 1) * (1 + 0.012F * (t - in)) * (1 - 0.06F * (1 - gone));
-        float wide = w.width(cap * size, 0.04F), mid = height * 0.745F, x = (width - wide) / 2, y = mid + cap * size / 2;
-        shade(g, width / 2F, mid + cap * 0.1F, wide * 0.7F + height * 0.12F, cap * 2.1F, 0.6F * a);
-        w.draw(g, x, y, cap * size, 0.04F, 0xFFFDF4, LIGHT_GOLD, 0.8F, (i, k) -> new Letter(a, 0, 0, 1));
-        hair(g, width / 2F, mid + cap * 0.5F + height * 0.028F, (wide * 0.5F + height * 0.02F) * Ease.out((t - in - 0.12F) / 0.5F), px(height * 0.004F), Look.GOLD, a);
+        float size = Mth.lerp(Ease.pop(s), Math.min(side == 0 ? 1.55F : 1.9F, width * 0.97F / w.width(cap, 0.04F)), 1) * (1 + 0.012F * (t - in)) * (1 - 0.06F * (1 - gone));
+        float wide = w.width(cap * size, 0.04F), foot = height * (side == 0 ? 0.8F : 0.822F), mid = foot - cap / 2, x = side < 0 ? edge : side > 0 ? width - edge - wide : (width - wide) / 2, line = foot + height * 0.024F, thick = px(height * 0.004F);
+        shade(g, x + wide / 2, mid + cap * 0.1F, wide * 0.7F + height * 0.12F, cap * 2.1F, (side == 0 ? 0.6F : 0.5F) * a);
+        w.draw(g, x, mid + cap * size / 2, cap * size, 0.04F, 0xFFFDF4, LIGHT_GOLD, 0.8F, (i, k) -> new Letter(a, 0, 0, 1));
+        float drawn = Ease.out((t - in - 0.12F) / 0.5F);
+        if (side == 0) hair(g, width / 2F, line, (wide * 0.5F + height * 0.02F) * drawn, thick, Look.GOLD, a);
+        else fill(g, side < 0 ? x : x + wide - wide * drawn, line, side < 0 ? x + wide * drawn : x + wide, line + thick, argb(side < 0 ? a : a * 0.35F, Look.GOLD), argb(side < 0 ? a * 0.35F : a, Look.GOLD));
         // The punch itself: a short flash of light behind it.
         float hit = Ease.clamp((t - in) / 0.06F) * (1 - Ease.smooth(t, in + 0.06F, in + 0.55F));
-        if (hit > 0) disc(g, Fx.LIGHT, width / 2F, mid, wide * 0.75F, height * 0.15F, Look.GOLD, hit * 0.4F);
+        if (hit > 0) disc(g, Fx.LIGHT, x + wide / 2, mid, wide * 0.75F, cap * 1.5F, Look.GOLD, hit * 0.4F);
     }
 
     // ---- letters ----

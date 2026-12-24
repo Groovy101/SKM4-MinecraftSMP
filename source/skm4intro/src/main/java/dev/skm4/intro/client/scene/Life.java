@@ -20,6 +20,7 @@ public final class Life extends Scene {
     private final Friends none = new Friends();
     private final List<Part> parts = List.of(build, fight, farm, ride, none);
     private Part.Pupils pupils;
+    private Air.Horizon horizon;
 
     public Life(float from, float to) { super("life", from, to); }
 
@@ -35,6 +36,13 @@ public final class Life extends Scene {
         build.prepare(set, floor(free.removeFirst()));
         farm.prepare(set, floor(free.removeFirst()));
         ride.prepare(set, set.stage.plaza);
+        horizon = new Air.Horizon(set.stage);
+        for (Part p : parts) {
+            View v = p.camera(Part.LENGTH / 2);
+            float view = 0;
+            for (int i = -1; i <= 1; i++) view += set.stage.far(v.pos(), v.yaw() + i * 18, Math.min(v.pitch(), 0) - 3, 45) / 3;
+            p.wood = 1 - Ease.smooth(view, 14, 42);
+        }
         for (int i = 0; i < parts.size(); i++) { int n = i; parts.get(i).sounds((beat, what) -> cue(n * Part.LENGTH + beat * Moves.BEAT, what)); }
     }
 
@@ -75,10 +83,30 @@ public final class Life extends Scene {
 
     @Override protected View camera(float t) { return parts.get(index(t)).camera(local(t)); }
     @Override protected float sun(float t) { return parts.get(index(t)).sun(local(t)); }
-    @Override protected Look.Grade grade(float t) { return parts.get(index(t)).grade(local(t)); }
-    @Override protected void draw(WorldDraw w, float t) { parts.get(index(t)).draw(w, local(t), local(t) / Moves.BEAT); }
+    @Override protected Look.Grade grade(float t) {
+        Part p = parts.get(index(t));
+        Look.Grade g = p.grade(local(t));
+        return new Look.Grade(g.warmth(), g.light() * p.lift * (1.06F + 0.16F * p.wood), g.bloom(), g.vignette(), g.fade(), g.fadeColor(), g.focus(), g.blur());
+    }
+
+    @Override protected void draw(WorldDraw w, float t) {
+        Part p = parts.get(index(t));
+        Vec3 sun = Look.sun(set.level);
+        // A blue sky and far hills on every map, also where there is only snow and haze.
+        if (w.solid()) {
+            Bits.sky(w, 0x9CCDF5, 0x62A8EE, 0x2C70D2, 0.75F);
+            horizon.draw(w);
+        } else {
+            horizon.edge(w, 0.8F);
+            // Sunlight between the trees, where there is no sky behind the actors.
+            Vec3 look = new Vec3(w.camera().getLookVector());
+            Fx.glow(w, w.cam().add(look.scale(15)).add(0, 1, 0), 10, 0xFFE9A8, 0.30F * p.wood);
+            Air.rays(w, t, sun, w.cam().add(look.scale(16)), 14, 0xFFE2A8, p.shafts());
+        }
+        p.draw(w, local(t), local(t) / Moves.BEAT);
+    }
 
     @Override protected void overlay(GuiGraphics g, float t, int width, int height) {
-        Titles.word(g, Component.translatable("skm4intro.life." + (index(t) + 1)), local(t), 0.25F, 2.6F, width, height);
+        Titles.word(g, Component.translatable("skm4intro.life." + (index(t) + 1)), local(t), 0.25F, 2.6F, parts.get(index(t)).side(), width, height);
     }
 }

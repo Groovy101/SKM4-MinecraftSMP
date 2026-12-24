@@ -5,6 +5,7 @@ import dev.skm4.intro.client.Deck;
 import dev.skm4.intro.client.Ease;
 import dev.skm4.intro.client.Fx;
 import dev.skm4.intro.client.Look;
+import dev.skm4.intro.client.Moves;
 import dev.skm4.intro.client.Rail;
 import dev.skm4.intro.client.Scene;
 import dev.skm4.intro.client.Score;
@@ -30,6 +31,8 @@ public final class You extends Scene {
     /** The direction the watcher looks in, away from the camera. */
     private float ahead;
     private View end;
+    private Air.Horizon horizon;
+    private Air.Mist mist;
 
     public You(float from, float to) {
         super("you", from, to);
@@ -41,6 +44,8 @@ public final class You extends Scene {
     @Override protected void prepare() {
         Stage s = set.stage;
         Vec3 b = set.body;
+        horizon = new Air.Horizon(s);
+        mist = new Air.Mist(s);
         // The first picture of Flow's entrance: straight above the player, as high as it likes to be.
         float high = Mth.clamp(Minecraft.getInstance().options.getEffectiveRenderDistance() * 8, 40, 90), yaw = Minecraft.getInstance().player.getYRot() + 60;
         end = new View(b.add(0, 1.62, 0).subtract(Vec3.directionFromRotation(76, yaw).scale(high)), yaw, 76, 0, 60);
@@ -55,8 +60,10 @@ public final class You extends Scene {
     /** Tries all directions at this place and keeps it if it beats everything so far. */
     private float best(Stage.Spot o, Vec3 p, float bonus, float most) {
         Vec3 face = p.add(0, 1.55, 0);
+        // Best where the sun shines on them.
+        float shade = Math.max(0, Air.skyline(set.stage, face, 0) - 7) * 0.12F;
         for (int i = 0; i < 24; i++) {
-            float dir = i * 15, score = bonus;
+            float dir = i * 15, score = bonus - shade;
             for (int sway = 0; sway <= 12; sway += 6) {
                 Vec3 low = Rail.around(p, dir + 180 + sway, 4.2, 1.75);
                 if (!set.stage.sees(face, low)) score -= 3;
@@ -70,6 +77,8 @@ public final class You extends Scene {
                 if (!set.stage.sees(was, now)) score -= 1.5F;
                 was = now;
             }
+            // The morning sun in front of them, a little to the side.
+            score += 2.5F * Mth.cos((Math.abs(Mth.wrapDegrees(dir + 90)) - 24) * Mth.DEG_TO_RAD);
             if (score > most) { most = score; ahead = dir; at = p; spot = o; }
         }
         return most;
@@ -84,20 +93,24 @@ public final class You extends Scene {
     @Override protected void enter() { me = set.cast.self(); }
 
     @Override protected void pose(float t) {
-        // First a look around, then up after the camera.
-        float turn = 24 * (float) Math.sin(Ease.smooth(t, 0.2F, 2.4F) * Mth.TWO_PI) * (1 - Ease.smooth(t, 2, 2.6F)), up = Ease.smooth(t, 1.9F, 3);
-        me.put(at, ahead).look(ahead + turn, -6 - 50 * up);
-        float breath = (float) Math.sin(t * 2.2F);
-        me.gesture(m -> {
-            m.rightArm.zRot += 0.05F + 0.02F * breath + 0.5F * up;
-            m.leftArm.zRot -= 0.05F + 0.02F * breath + 0.5F * up;
-        });
+        // Wakes up in the new world: a look over the shoulder, one to the other side, a deep breath, then up after the camera.
+        float up = Ease.smooth(t, 1.75F, 2.9F), turn = (58 * Ease.window(t, 0, 0.55F, 0.7F, 1.25F) - 34 * Ease.window(t, 0.95F, 1.5F, 1.6F, 2.2F)) * (1 - up), breath = Ease.window(t, 1.1F, 1.9F, 2.1F, 3.2F);
+        me.put(at, ahead + 0.22F * turn).look(ahead + turn, 3 - 9 * breath - 48 * up);
+        me.gesture(Moves.both(Moves.idle(t * 1.15F, 1.3F), m -> {
+            // The chest opens, the arms go out and a little back.
+            m.rightArm.zRot += 0.16F * breath + 0.45F * up;
+            m.leftArm.zRot -= 0.16F * breath + 0.45F * up;
+            m.rightArm.xRot += 0.14F * breath + 0.1F * up;
+            m.leftArm.xRot += 0.14F * breath + 0.1F * up;
+            m.rightArm.y -= 0.5F * breath;
+            m.leftArm.y -= 0.5F * breath;
+        }));
     }
 
     @Override protected View camera(float t) {
         Vec3 face = at.add(0, 1.55, 0);
         Vec3 low = Rail.around(at, ahead + 180 + 12 * Ease.glide(t / 3.2F), 4.2 - 0.25 * t, 1.75 + 0.05 * t);
-        View near = View.at(low, face.add(Vec3.directionFromRotation(0, ahead).scale(6)).add(0, 0.35, 0), 58);
+        View near = View.at(low, face.add(Vec3.directionFromRotation(0, ahead + 11 * Math.signum(Mth.wrapDegrees(-90 - ahead))).scale(6)).add(0, 0.2, 0), 58);
         float k = Ease.span(t, RISE, length + 0.8F);
         if (k <= 0) return near;
         // The look only sinks when there is some height.
@@ -109,6 +122,17 @@ public final class You extends Scene {
 
     @Override protected void draw(WorldDraw w, float t) {
         if (spot != null) Deck.draw(w, spot);
+        Vec3 sun = Air.sun(Air.height(sun(t)));
+        if (w.solid()) {
+            Air.glow(w, sun, 30, 0xFFA85C, 0.13F);
+            Air.glow(w, sun, 11, 0xFFE6B0, 0.2F);
+            horizon.draw(w);
+            return;
+        }
+        horizon.edge(w, 0.8F);
+        mist.draw(w, from + t, 0xF6D2B0, 0.3F * (1 - Ease.smooth(t, 2.5F, 4.5F)));
+        Air.rays(w, t, sun, at.add(sun.scale(25)).add(0, 3, 0), 40, 0xFFD39A, 0.06F * (1 - Ease.smooth(t, 2.5F, 4)));
+        Air.glitter(w, set.stage, t, 0xFFE0AC, 0.6F * (1 - Ease.smooth(t, 2.5F, 4)));
         Fx.ring(w, at.add(0, 0.05, 0), 5, Ease.span(t, 0, 1.4F), Look.GOLD);
         Fx.burst(w, at.add(0, 1, 0), 7, Ease.span(t, RISE - 0.2F, RISE + 2.6F), 260, Look.CREAM);
         Fx.drift(w, from + t, 160, Look.CREAM);
@@ -118,8 +142,8 @@ public final class You extends Scene {
         Titles.line(g, Component.translatable("skm4intro.you.1", set.viewer), t, 0.7F, length - 0.9F, width, height);
     }
 
-    /** A fresh morning, for whatever comes next. */
-    @Override protected float sun(float t) { return 24700 + t * 60; }
+    /** The golden morning turns clear while the camera rises, for whatever comes next. */
+    @Override protected float sun(float t) { return Air.when(10 + 12 * Ease.smooth(t, RISE, 5)); }
 
-    @Override protected Look.Grade grade(float t) { return Look.PLAIN.warmth(0.35F).fade(Ease.smooth(t, length - 1.5F, length - 0.1F), Look.CREAM); }
+    @Override protected Look.Grade grade(float t) { return Look.PLAIN.warmth(0.6F).bloom(0.35F).fade(Ease.smooth(t, length - 1.5F, length - 0.1F), Look.CREAM); }
 }
