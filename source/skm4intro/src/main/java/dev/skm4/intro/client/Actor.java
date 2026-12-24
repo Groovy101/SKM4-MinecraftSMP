@@ -33,6 +33,7 @@ public final class Actor extends RemotePlayer {
     @Override public boolean isCreative() { return false; }
     /** Breathing and everything else comes from the film's clock. */
     @Override public void tick() {}
+    @Override public Vec3 getDeltaMovementLerped(float partial) { return getDeltaMovement(); }
     @Override public boolean shouldShowName() { return false; }
 
     /** yaw turns the whole body. The head looks the same way until look() is called. */

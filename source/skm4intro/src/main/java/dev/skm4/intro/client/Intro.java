@@ -81,11 +81,12 @@ public final class Intro {
         bus.addListener((RenderGuiEvent.Post e) -> { if (after > 0) flash(e.getGuiGraphics()); });
         bus.addListener((RenderLevelStageEvent e) -> {
             boolean solid = e.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES;
-            if (film == null || time < 0 || !solid && e.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+            if (film == null || time < 0 || !solid && e.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER) return;
             guard("Drawing in the world", () -> {
                 MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
                 var pose = e.getPoseStack();
                 pose.pushPose();
+                RenderSystem.depthMask(true);
                 try {
                     film.draw(new WorldDraw(pose, buffers, e.getCamera(), e.getCamera().getPosition(), level, solid), time);
                 } finally {

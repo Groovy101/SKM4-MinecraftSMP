@@ -84,11 +84,17 @@ public final class Cast {
         here.clear();
     }
 
+    /** Animals of the world may graze in the distance, but not walk through the scene. */
+    private static boolean close(Entity e) {
+        View v = Intro.view();
+        return v != null && e.distanceToSqr(v.pos()) < 22 * 22;
+    }
+
     /** Asked for everything in the world, for every picture. */
     public static boolean onCamera(Entity e) { return !HIRED.isEmpty() && HIRED.contains(e); }
 
     public static boolean offCamera(Entity e) {
-        return Intro.playing() && !HIRED.contains(e) && (e instanceof Player || e instanceof Enemy || e instanceof ItemEntity
+        return Intro.playing() && !HIRED.contains(e) && (e instanceof LivingEntity && close(e) || e instanceof Player || e instanceof Enemy || e instanceof ItemEntity
                 || e.getCustomName() != null && e != Minecraft.getInstance().player);
     }
 }

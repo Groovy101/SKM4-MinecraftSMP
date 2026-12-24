@@ -12,6 +12,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HugeMushroomBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -96,6 +97,8 @@ public final class Stage {
             if (dx * dx + dz * dz > far * far) continue;
             double x = Math.floor(heart.x) + dx + 0.5, z = Math.floor(heart.z) + dz + 0.5;
             float y = ground(x, z), open = open(x, z, 9);
+            // Under rock or in a gorge it is dark.
+            if (level.getBrightness(LightLayer.SKY, BlockPos.containing(x, y + 1.5, z)) < 11) continue;
             float away = (float) Math.sqrt(dx * dx + dz * dz) / far;
             // Not up on a peak or down in a hole, far from everything else in the film.
             float off = Math.min(1, Math.abs(y - (float) heart.y) / 40);
@@ -105,6 +108,8 @@ public final class Stage {
         }
         dry.sort(Comparator.comparingDouble(Found::score).reversed());
         any.sort(Comparator.comparingDouble(Found::score).reversed());
+        // Everything was dark: then only the middle is left.
+        if (any.isEmpty()) any.add(new Found(heart.x, heart.z, (float) heart.y, 5, 0));
         List<Spot> out = new ArrayList<>();
         for (Found f : dry) if (out.size() < WANTED + 3 && lonely(out, f, APART)) out.add(new Spot(new Vec3(f.x, f.y, f.z), f.radius, false, f.y));
         for (float apart = APART; out.size() < WANTED && apart >= 0; apart -= 5)
@@ -124,8 +129,8 @@ public final class Stage {
             high = Math.max(high, g);
             low = Math.min(low, g);
         }
-        // Between trees it has to be a tree house.
-        if (open(f.x, f.z, 5) < 0.7F) for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) high = Math.max(high, top(f.x + x, f.z + z));
+        // Between trees it has to be a tree house: no crown may stick through the floor.
+        for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) if (x * x + z * z <= 36) high = Math.max(high, top(f.x + x, f.z + z));
         return new Spot(new Vec3(f.x, Math.ceil(high) + 1, f.z), 5, true, low);
     }
 
