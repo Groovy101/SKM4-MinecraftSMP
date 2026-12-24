@@ -2,7 +2,7 @@ plugins {
     id 'java-library'
     id 'net.neoforged.moddev' version '2.0.151'
 }
-version = '1.0.0'
+version = '1.0.1'
 group = 'dev.skm4'
 base { archivesName = 'skm4props-1.21.1' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
@@ -21,7 +21,6 @@ neoForge {
 // Only needed to compile the hooks into these mods; props also runs without them. Same versions as the pack.
 def hooked = [
     'https://cdn.modrinth.com/data/nvQzSEkH/versions/eYz2YBGT/Jade-1.21.1-NeoForge-15.10.6.jar',
-    'https://cdn.modrinth.com/data/AtB5mHky/versions/uWr2aTW9/watut-neoforge-1.21.0-1.2.7.jar',
     'https://cdn.modrinth.com/data/1bokaNcj/versions/irjR7dHk/xaerominimap-neoforge-1.21.1-26.6.0.jar',
     'https://cdn.modrinth.com/data/gedNE4y2/versions/HJZB6bmA/player-animation-lib-forge-2.0.4%2B1.21.1.jar',
 ]

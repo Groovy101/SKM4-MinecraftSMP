@@ -7,8 +7,8 @@
     "CrosshairTargetsMixin",
     "GiveMoneyMixin",
     "JadeReachMixin",
-    "RadarMixin",
-    "StatusIconsMixin"
+    "PeekMixin",
+    "RadarMixin"
   ],
   "injectors": { "defaultRequire": 0 }
 }

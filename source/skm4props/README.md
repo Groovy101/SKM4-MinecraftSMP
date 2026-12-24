@@ -15,7 +15,7 @@ A disguise ends on logout, when the guard arrests you, or when you lose operator
 
 ## Build
 
-`gradle build` in this folder, with Java 21. The jar is `build/libs/skm4props-1.21.1-1.0.0.jar`. The first build downloads the
+`gradle build` in this folder, with Java 21. The jar is `build/libs/skm4props-1.21.1-1.0.1.jar`. The first build downloads the
 mods it hooks into to `libs/`; they are only compiled against, not shipped. The core comes from the pack's `mods/` folder.
 
 To ship a new build, copy the jar to `mods/` and run `packwiz refresh`.
