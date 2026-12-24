@@ -25,6 +25,7 @@ public final class IntroServer {
     public static final int WATCHING = 0, DONE = 1, BROKEN_OFF = 2;
     /** Longer than the film with some time to think at the skip question. Then the protection ends, whatever the client says. */
     private static final long SHIELD_MILLIS = 240_000;
+    private static final long LANDING_MILLIS = 8_000;
     private static final String KEY = "skm4intro";
 
     /** After this many tries without an end (a crash, a lost connection) the player is left alone. */
@@ -97,8 +98,9 @@ public final class IntroServer {
         }
         if (!WATCHERS.containsKey(id)) return;
         if (state == DONE) memory(p).putInt(KEY, SKM4Intro.EDITION);
-        // Stays in the list until the next login, so the protection can't be asked for twice.
-        WATCHERS.put(id, new Watcher(0, p.position()));
+        // Stays in the list until the next login, so the protection can't be asked for twice. It ends a moment later than the film:
+        // SKM4 Flow's entrance still has to bring them into their body.
+        WATCHERS.put(id, new Watcher(shielded(p) ? System.currentTimeMillis() + LANDING_MILLIS : 0, p.position()));
     }
 
     /** Whoever walks about is not watching, so the protection is only there while the body stands where it was left. */

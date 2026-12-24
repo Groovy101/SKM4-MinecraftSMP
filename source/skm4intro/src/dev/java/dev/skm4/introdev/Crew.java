@@ -121,6 +121,13 @@ public final class Crew {
                 case "press" -> mc.screen.mouseClicked(1, 1, 0);
                 case "release" -> mc.screen.mouseReleased(1, 1, 0);
                 case "click" -> mc.screen.mouseClicked(Float.parseFloat(a[1]) * mc.screen.width, Float.parseFloat(a[2]) * mc.screen.height, 0);
+                case "join" -> {
+                    if (mc.level != null) leave(mc);
+                    var to = net.minecraft.client.multiplayer.resolver.ServerAddress.parseString(a[1]);
+                    net.minecraft.client.gui.screens.ConnectScreen.startConnecting(mc.screen, mc, to, new net.minecraft.client.multiplayer.ServerData("crew", a[1], net.minecraft.client.multiplayer.ServerData.Type.OTHER), false, null);
+                    wait = now() + 3;
+                }
+                case "say" -> say(line.substring(4) + ": health " + mc.player.getHealth() + ", at " + mc.player.blockPosition().toShortString() + ", film " + Intro.playing() + " " + Intro.time());
                 case "biome" -> biome(mc, a[1]);
                 case "wait" -> wait = now() + Double.parseDouble(a[1]);
                 case "shot" -> { save = a[1]; settle = 1; }
