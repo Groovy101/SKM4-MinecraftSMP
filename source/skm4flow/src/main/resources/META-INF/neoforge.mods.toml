@@ -1,0 +1,37 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="skm4flow"
+version="${version}"
+displayName="SKM4 Flow"
+authors="SKM4 server team"
+description='''
+Smooth ways in and out of the server: the camera glides down to you, a whirlwind of petals brings you in,
+you see who is online, your own character waits on the field of the title screen, and leaving carries you off in petals to the school menu.
+On the server it is only needed for the golden entrance of admins.
+'''
+
+[[mixins]]
+config="skm4flow.mixins.json"
+
+[[mixins]]
+config="skm4flow-core.mixins.json"
+
+[[mixins]]
+config="skm4flow-loading.mixins.json"
+
+[[dependencies.skm4flow]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.skm4flow]]
+modId="skm4core"
+type="optional"
+versionRange="[1.0.0,)"
+ordering="AFTER"
+side="BOTH"

@@ -21,6 +21,10 @@ git commit -am "..." && git push
 
 The check catches files whose committed bytes differ from what packwiz hashed (for example CRLF line endings), which would fail for every player. Then restart the server with server-kit/start.sh or start.bat so it pulls the same list. Players update on their next launch.
 
+## Joining and leaving
+
+SKM4 Flow does the way in and out: your character on the field of the title screen, the petals, the camera, and a loading picture that keeps moving. If joining ever makes trouble with another mod, switch off "Moving picture while loading" in Mods > SKM4 Flow > Config. Details: `source/skm4flow/README.md`.
+
 ## Freecam (admins)
 
 Operators press F4 to fly a camera through walls while their body stays where it is. F4 again brings them back. For everyone else F4 does nothing. The server log notes every use (`[SKM4 cam]`). Details: `source/skm4cam/README.md`.

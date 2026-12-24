@@ -1,0 +1,4 @@
+{ "required": false, "package": "dev.skm4.flow.mixin", "compatibilityLevel": "JAVA_21",
+  "client": ["EventLoopMixin", "TickMixin", "ToastMixin", "LoadingScreenMixin", "load.ItemStackMixin", "load.NameMixin", "load.TagsMixin", "load.RegistriesMixin",
+    "load.SnapshotMixin", "load.NumbersMixin", "load.LoginMixin", "load.RendererMixin", "sodium.BuilderMixin",
+    "iris.ProgramMixin", "iris.PatcherMixin"], "injectors": { "defaultRequire": 0 } }

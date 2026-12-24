@@ -1,0 +1,2 @@
+{ "required": true, "package": "dev.skm4.flow.mixin", "compatibilityLevel": "JAVA_21",
+  "client": ["CameraMixin", "PauseScreenMixin", "EntityDispatcherMixin"], "injectors": { "defaultRequire": 0 } }
