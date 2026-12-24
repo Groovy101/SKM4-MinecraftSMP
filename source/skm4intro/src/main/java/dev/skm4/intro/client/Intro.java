@@ -130,7 +130,7 @@ public final class Intro {
 
     private static boolean ready() {
         Minecraft mc = Minecraft.getInstance();
-        return mc.player != null && mc.level != null && mc.player.isAlive() && (mc.screen == null || mc.screen instanceof ChatScreen) && mc.getOverlay() == null
+        return mc.player != null && mc.level != null && !Entrance.running() && mc.player.isAlive() && (mc.screen == null || mc.screen instanceof ChatScreen) && mc.getOverlay() == null
                 && mc.getCameraEntity() == mc.player
                 // A server with passwords keeps players as blind spectators until they have typed theirs.
                 && !mc.player.isSpectator() && !mc.player.hasEffect(MobEffects.BLINDNESS) && !mc.player.isSleeping() && mc.player.getVehicle() == null;
