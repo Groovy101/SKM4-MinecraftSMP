@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.skm4.intro.client.Ease;
+import dev.skm4.intro.client.Look;
 import dev.skm4.intro.client.Stage;
 import dev.skm4.intro.client.WorldDraw;
 import net.minecraft.client.Minecraft;
@@ -110,7 +111,7 @@ final class Air extends RenderStateShard {
 
     /** A soft light in the sky, behind the land. size in degrees. */
     static void glow(WorldDraw w, Vec3 toward, float size, int rgb, float a) {
-        if (a > 0.004F) blob(shine(w), w.cam().add(toward.scale(far())), toward, Math.tan(size * Mth.DEG_TO_RAD) * far(), rgb, a, 24, true);
+        if (a > 0.004F && !Look.packed()) blob(shine(w), w.cam().add(toward.scale(far())), toward, Math.tan(size * Mth.DEG_TO_RAD) * far(), rgb, a, 24, true);
     }
 
     /**
@@ -183,6 +184,7 @@ final class Air extends RenderStateShard {
         }
 
         void draw(WorldDraw w) {
+            if (Look.packed()) return;
             float[] f = com.mojang.blaze3d.systems.RenderSystem.getShaderFogColor();
             int fog = rgb(f[0], f[1], f[2]), dark = rgb(f[0] * 0.42F, f[1] * 0.4F + 0.02F, f[2] * 0.5F + 0.05F);
             Pen pen = veil(w);
@@ -218,6 +220,7 @@ final class Air extends RenderStateShard {
 
         /** Goes over the land, so it comes with the other mist. from: where it begins to cover the land, as a part of the way to its end. */
         void edge(WorldDraw w, float from) {
+            if (Look.packed()) return;
             float[] f = com.mojang.blaze3d.systems.RenderSystem.getShaderFogColor();
             int fog = rgb(f[0], f[1], f[2]);
             Pen pen = veil(w);
@@ -239,6 +242,7 @@ final class Air extends RenderStateShard {
 
     /** A line of light that ends in nothing. */
     static void streak(WorldDraw w, Vec3 a, Vec3 b, double wide, int rgb, float alphaA, float alphaB) {
+        if (Look.packed()) return;
         Vec3 side = b.subtract(a).cross(a.subtract(w.cam())).normalize().scale(wide);
         Pen p = shine(w);
         // Right in front of the camera it would be a beam.
@@ -294,6 +298,7 @@ final class Air extends RenderStateShard {
         }
 
         void draw(WorldDraw w, float t, float sun, float alpha) {
+            if (Look.packed()) return;
             if (alpha < 0.01F) return;
             double far = far();
             Pen pen = shine(w);
@@ -352,6 +357,7 @@ final class Air extends RenderStateShard {
         }
 
         void draw(WorldDraw w, float t, int rgb, float alpha) {
+            if (Look.packed()) return;
             if (alpha < 0.01F) return;
             Pen pen = veil(w);
             Vec3 cam = w.cam(), look = new Vec3(w.camera().getLookVector());
@@ -382,7 +388,7 @@ final class Air extends RenderStateShard {
 
     /** Long shafts of sunlight. They are all parallel, so in the picture they fan out from the sun. */
     static void rays(WorldDraw w, float t, Vec3 sun, Vec3 middle, float spread, int rgb, float alpha) {
-        if (alpha < 0.004F) return;
+        if (alpha < 0.004F || Look.packed()) return;
         Pen pen = shine(w);
         Vec3 across = sun.cross(UP).normalize(), over = across.cross(sun).normalize();
         for (int i = 0; i < 22; i++) {
@@ -404,7 +410,7 @@ final class Air extends RenderStateShard {
 
     /** The path of the sun on water: small flat sparks between the camera and the sun. */
     static void glitter(WorldDraw w, Stage stage, float t, int rgb, float alpha) {
-        if (alpha < 0.01F) return;
+        if (alpha < 0.01F || Look.packed()) return;
         Pen pen = shine(w);
         int bx = Mth.floor(w.cam().x / 2), bz = Mth.floor(w.cam().z / 2);
         for (int i = 2; i < 62; i++) for (int wide = 2 + i / 5, j = -wide; j <= wide; j++) {

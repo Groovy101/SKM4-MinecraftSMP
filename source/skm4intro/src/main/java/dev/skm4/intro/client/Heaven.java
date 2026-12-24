@@ -65,7 +65,7 @@ public final class Heaven {
     /** Haze below the horizon and the colours of the morning above it, behind everything else. Without it the game shows a black floor there when the player's
      *  body is standing low. above: 0 leaves the sky as it is. */
     public static void depths(WorldDraw w, float above) {
-        if (!w.solid()) return;
+        if (!w.solid() || Look.packed()) return;
         float far = Minecraft.getInstance().gameRenderer.getDepthFar() * 0.9F;
         float[] rise = {0.52F, 0.2F, 0.05F, -0.05F, -0.4F, -1}, alpha = {0, 0.42F, 1, 1, 1, 1}, fog = RenderSystem.getShaderFogColor();
         var pose = w.pose().last().pose();
@@ -94,7 +94,7 @@ public final class Heaven {
 
     /** Thin mist between the clouds: the land far below only shimmers through, and where it ends one doesn't see it end. */
     public static void mist(WorldDraw w, Vec3 middle) {
-        if (w.solid()) return;
+        if (w.solid() || Look.packed()) return;
         float[] c = warm(RenderSystem.getShaderFogColor(), 0.68F);
         var pose = w.pose().last().pose();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
@@ -138,7 +138,7 @@ public final class Heaven {
      * and cuts the rays. size: blocks at that distance.
      */
     public static void burst(WorldDraw w, Vec3 to, float away, float size, float t, int rgb, float strength) {
-        if (w.solid() || strength < 0.01F) return;
+        if (w.solid() || strength < 0.01F || Look.packed()) return;
         Vec3 c = to.normalize().scale(away), side = c.cross(new Vec3(0, 1, 0)).normalize(), up = side.cross(c).normalize();
         var pose = w.pose().last().pose();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);

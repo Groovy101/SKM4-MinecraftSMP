@@ -69,7 +69,7 @@ public final class Look {
         measured = false;
         if (broken || !IntroConfig.look()) return;
         try {
-            boolean pack = shaderPack();
+            pack = shaderPack();
             RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
             guarded(() -> picture(main, g, t, !pack, !pack && deep));
         } catch (RuntimeException | LinkageError e) {
@@ -99,6 +99,12 @@ public final class Look {
     /** With a shader pack only the colours are changed: the pack has its own light, and its own idea of depth. */
     private static Method packs;
     private static Object iris;
+
+    /** Packs draw a face in one flat colour, so everything that fades out by its corners becomes hard triangles there. They bring a sky, a sun and haze of their own. */
+    private static boolean pack;
+
+    /** Soft colours over sky and land are left out while a shader pack is on. As of the last picture. */
+    public static boolean packed() { return pack; }
 
     static boolean shaderPack() {
         if (!ModList.get().isLoaded("iris")) return false;
