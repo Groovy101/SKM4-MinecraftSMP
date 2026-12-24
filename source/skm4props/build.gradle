@@ -1,0 +1,45 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.151'
+}
+version = '1.0.1'
+group = 'dev.skm4'
+base { archivesName = 'skm4props-1.21.1' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = '21.1.268'          // same as the pack
+    runs {
+        client { client() }
+        client2 { client(); gameDirectory = file('run-client2') }
+        server { server(); programArgument '--nogui'; gameDirectory = file('run-server') }
+        configureEach { systemProperty 'forge.logging.console.level', 'info' }
+    }
+    mods { skm4props { sourceSet sourceSets.main } }
+}
+
+// Only needed to compile the hooks into these mods; props also runs without them. Same versions as the pack.
+def hooked = [
+    'https://cdn.modrinth.com/data/nvQzSEkH/versions/eYz2YBGT/Jade-1.21.1-NeoForge-15.10.6.jar',
+    'https://cdn.modrinth.com/data/1bokaNcj/versions/irjR7dHk/xaerominimap-neoforge-1.21.1-26.6.0.jar',
+    'https://cdn.modrinth.com/data/gedNE4y2/versions/HJZB6bmA/player-animation-lib-forge-2.0.4%2B1.21.1.jar',
+]
+def fetchLibs = tasks.register('fetchLibs') {
+    def dir = file('libs')
+    outputs.dir dir
+    doLast {
+        dir.mkdirs()
+        hooked.each { url ->
+            def jar = new File(dir, URLDecoder.decode(url.substring(url.lastIndexOf('/') + 1).replace('+', '%2B'), 'UTF-8'))
+            if (!jar.exists()) {
+                new URI(url).toURL().withInputStream { i -> jar.withOutputStream { o -> o << i } }
+            }
+        }
+    }
+}
+
+dependencies {
+    compileOnly files('../../mods/skm4core-1.21.1-1.0.0.jar')
+    compileOnly fileTree('libs') { builtBy fetchLibs }
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
