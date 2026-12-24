@@ -1,0 +1,10 @@
+{
+  "required": false,
+  "package": "dev.skm4.fair.mixin.sodium",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "RenderSectionManagerAccessor",
+    "SodiumWorldRendererAccessor"
+  ],
+  "injectors": { "defaultRequire": 0 }
+}

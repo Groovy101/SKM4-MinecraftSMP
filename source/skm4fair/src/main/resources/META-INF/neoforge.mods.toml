@@ -1,0 +1,37 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="skm4fair"
+version="1.0.0"
+displayName="SKM4 Fair Play"
+authors="SKM4 server team"
+description='''
+Checks every player's game for x-ray, by what it really draws and by the mods and packs that aren't in SKM4, and shows admins who was flagged in /admin.
+'''
+
+[[mixins]]
+config="skm4fair.mixins.json"
+
+# The page in the core's /admin panel. Separate, so a change in the core can only lose the page, not crash the game.
+[[mixins]]
+config="skm4fair.admin.mixins.json"
+
+# Reads which chunk pieces Sodium drew. Separate as well, for the same reason.
+[[mixins]]
+config="skm4fair.sodium.mixins.json"
+
+[[dependencies.skm4fair]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.skm4fair]]
+modId="skm4core"
+type="optional"
+versionRange="[1.0.0,)"
+ordering="AFTER"
+side="BOTH"

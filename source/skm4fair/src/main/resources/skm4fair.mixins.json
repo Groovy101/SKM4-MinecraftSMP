@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "dev.skm4.fair.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "LevelMixin"
+  ],
+  "client": [
+    "LevelRendererMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}
