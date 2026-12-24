@@ -33,6 +33,12 @@ public final class Cast {
         return bring(new Actor(level, skin, at, slim));
     }
 
+    /** The one who is watching, in their own skin. */
+    public Actor self() {
+        var skin = Minecraft.getInstance().player.getSkin();
+        return bring(new Actor(level, "you", skin.texture(), skin.model() == net.minecraft.client.resources.PlayerSkin.Model.SLIM));
+    }
+
     /** An animal or a thing. It doesn't move or think by itself: call put() for every picture. */
     public <T extends Entity> T extra(EntityType<T> type) {
         T e = type.create(level);

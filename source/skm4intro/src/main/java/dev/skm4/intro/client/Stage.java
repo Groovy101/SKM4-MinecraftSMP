@@ -200,6 +200,12 @@ public final class Stage {
         return level.clip(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty())).getType() == HitResult.Type.MISS;
     }
 
+    /** How far one can look from here in this direction, at most this far. Leaves and water count as walls. */
+    public float far(Vec3 from, float yaw, float pitch, float most) {
+        var hit = level.clip(new ClipContext(from, from.add(Vec3.directionFromRotation(pitch, yaw).scale(most)), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, CollisionContext.empty()));
+        return hit.getType() == HitResult.Type.MISS ? most : (float) hit.getLocation().distanceTo(from);
+    }
+
     /** The direction (a yaw, see Rail.around) from which a camera sees the target best at this distance and height, also while it moves by sweep degrees
      *  from there. As close to the wanted direction as possible. */
     public float seat(Vec3 target, float distance, float height, float wanted, float sweep) {

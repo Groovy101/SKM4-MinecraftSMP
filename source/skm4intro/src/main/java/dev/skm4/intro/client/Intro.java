@@ -199,7 +199,7 @@ public final class Intro {
             black += step;
             if (black < 1.2 || loaded() < 0.95F && black < PATIENCE) return;
             Minecraft mc = Minecraft.getInstance();
-            film = new Film(new Set(level, Stage.survey(level, body), new Cast(level), mc.player.getGameProfile().getName()));
+            film = new Film(new Set(level, Stage.survey(level, body), new Cast(level), mc.player.getGameProfile().getName(), body));
             time = 0;
             if (!crew) Score.start();
             known = Stage.loaded(level, body) - 12;
