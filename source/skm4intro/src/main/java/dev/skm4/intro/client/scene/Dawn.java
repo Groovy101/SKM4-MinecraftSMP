@@ -112,7 +112,7 @@ public final class Dawn extends Scene {
 
     @Override protected Look.Grade grade(float t) {
         float k = light(t);
-        return new Look.Grade(Mth.lerp(k, -0.55F, 0.75F), Mth.lerp(k, 1.05F, 1.12F), Mth.lerp(k, 0.45F, 0.75F), Mth.lerp(k, 0.75F, 0.5F), 1 - Ease.smooth(t, 0.1F, 2.4F), 0, 0, 0);
+        return new Look.Grade(Mth.lerp(k, -0.3F, 0.75F), Mth.lerp(k, 1.2F, 1.12F), Mth.lerp(k, 0.5F, 0.75F), Mth.lerp(k, 0.55F, 0.5F), 1 - Ease.smooth(t, 0, 1.9F), 0, 0, 0);
     }
 
     // ---- camera ----
@@ -172,9 +172,10 @@ public final class Dawn extends Scene {
             // Sky first, so that water still lies over it.
             night.draw(w, t, h, 1 - Ease.smooth(h, -20, -6));
             fallingStar(w, t, 2.1F, 0.10F, 0.30F, 1);
+            fallingStar(w, t, 4.3F, -0.05F, 0.33F, -1);
             fallingStar(w, t, 6.0F, -0.42F, 0.26F, -1);
             // The night is blue, not black.
-            for (int i = 0; i < 5; i++) Air.glow(w, new Vec3(i == 4 ? -0.4 : 1, i > 2 ? 1.3 : 0.15 + 0.35 * (i % 2), i > 2 ? 0 : (i - 1) * 0.9).normalize(), 44, 0x22357A, 0.4F * (1 - 0.6F * k));
+            for (int i = 0; i < 5; i++) Air.glow(w, new Vec3(i == 4 ? -0.4 : 1, i > 2 ? 1.3 : 0.15 + 0.35 * (i % 2), i > 2 ? 0 : (i - 1) * 0.9).normalize(), 44, 0x263C8C, 0.5F * (1 - 0.6F * k));
             // The first light: wide and low, long before the sun itself.
             Vec3 east = Air.sun(Math.max(h, 0));
             Air.glow(w, east, 42, Air.mix(0x3A4C9E, 0xFF7A3C, Ease.smooth(t, 7, 12)), 0.34F * Ease.smooth(t, 5, 14));
@@ -183,14 +184,15 @@ public final class Dawn extends Scene {
             horizon.draw(w);
             return;
         }
-        horizon.edge(w);
+        horizon.edge(w, 0.62F);
         // It flies through the light once, far away.
         Vec3 lead = seat.eye.add(52, 11 + 0.5 * (t - 11), seat.side * (28 - 5.2 * (t - 9)));
         Air.birds(w, t, lead, new Vec3(0.25, 0.08, -seat.side), 9, 0.95F, 0x151225, 0.92F * Ease.window(t, 8.2F, 9.8F, 17, 18));
-        mist.draw(w, t, Air.mix(0x53639A, 0xF3B58E, k), Mth.lerp(k, 0.28F, 0.5F) * Ease.smooth(t, 3, 9));
+        mist.draw(w, t, Air.mix(0x6E80C0, 0xF3B58E, k), Mth.lerp(k, 0.32F, 0.5F) * Ease.smooth(t, 2, 7));
         Air.rays(w, t, Air.sun(Math.max(h, 1)), set.stage.heart.add(30, 6, 0), 60, 0xFFB060, 0.07F * Ease.smooth(t, 13.8F, 15.2F));
         Air.glitter(w, set.stage, t, 0xFFC890, 0.55F * Ease.smooth(t, 11, 15));
-        if (k > 0.05F) Fx.drift(w, t, (int) (40 * k), 0xF7B7C8);
+        // What hangs in the air shows that the camera sinks, also while there are only stars.
+        Fx.drift(w, t, 44, Air.mix(0xB9CCFF, 0xF7B7C8, k));
     }
 
     /** right, up: where in the picture it starts, as a part of the width. */

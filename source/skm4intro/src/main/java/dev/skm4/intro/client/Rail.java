@@ -53,7 +53,10 @@ public final class Rail {
     }
 
     /** The same path, but nowhere closer than this to the highest thing under it (trees too). It rises and sinks gently, long before and after the obstacle. */
-    public Rail over(Stage stage, float clearance) {
+    public Rail over(Stage stage, float clearance) { return over(stage, clearance, 0.35); }
+
+    /** steep: at most this many blocks up or down per block forward. */
+    public Rail over(Stage stage, float clearance, double steep) {
         double[] lift = new double[N + 1];
         for (int i = 0; i <= N; i++) {
             double top = -1.0e9;
@@ -65,8 +68,8 @@ public final class Rail {
         // makes sure that the average below can't cut into a peak again.
         double[] y = new double[N + 1];
         for (int i = 0; i <= N; i++) for (int d = -reach; d <= reach; d++) y[i] = Math.max(y[i], lift[Mth.clamp(i + d, 0, N)]);
-        // A ramp of at most this many blocks up per block forward: every lift is carried on to its neighbours, losing a little each step.
-        double step = length / N * 0.35;
+        // Every lift is carried on to its neighbours, losing a little each step.
+        double step = length / N * steep;
         for (int i = 1; i <= N; i++) y[i] = Math.max(y[i], y[i - 1] - step);
         for (int i = N - 1; i >= 0; i--) y[i] = Math.max(y[i], y[i + 1] - step);
         Vec3[] out = new Vec3[N + 1];
