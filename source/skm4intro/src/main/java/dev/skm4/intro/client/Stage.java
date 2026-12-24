@@ -35,6 +35,8 @@ public final class Stage {
     public final Vec3 heart;
     /** The camera may go this far from the heart. Everything within is loaded. */
     public final float reach;
+    /** The land is loaded this far around the heart. */
+    public final float land;
     /** The best place, for the owners and the last picture. */
     public final Spot plaza;
     /** At least six more, none of them the plaza, well apart from each other. The best ones first. */
@@ -52,7 +54,8 @@ public final class Stage {
         boolean near = sx * sx + sz * sz < 40 * 40;
         double x = near ? spawn.getX() + 0.5 : player.x, z = near ? spawn.getZ() + 0.5 : player.z;
         heart = new Vec3(x, ground(x, z), z);
-        reach = Mth.clamp(loaded(level, heart) * 0.75F, 32, 128);
+        land = Math.max(loaded(level, heart), 24);
+        reach = Mth.clamp(land * 0.75F, 32, 128);
         List<Spot> found = search();
         plaza = found.removeFirst();
         spots = List.copyOf(found);
