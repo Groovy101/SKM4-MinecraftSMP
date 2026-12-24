@@ -23,6 +23,7 @@ The cuts lie on the bars of the music, "Creator" by Lena Raine. It is played fro
 
 ## For admins
 
+- When the mod is new on the server, everybody counts as new: old players see the film once too.
 - New players can't be hurt and mobs ignore them while they watch, for four minutes at most and only as long as they stand still. This is not the case for `/intro`: whoever gets hurt then is back in the game at once.
 - `/intro reset <player>` (operators): that player sees it again at the next login.
 - The server remembers it in the player's own data. In singleplayer it is remembered on the computer, in `config/skm4intro/`.
@@ -36,6 +37,11 @@ The cuts lie on the bars of the music, "Creator" by Lena Raine. It is played fro
 3. Raise `EDITION` in `SKM4Intro.java`. Everybody sees the new film once, also those who know the old one.
 
 `tools/crew.sh commands.txt` films any moment on a computer without a screen, in fresh worlds, on a server or with the mods of the pack. The commands are in `src/dev/java/dev/skm4/introdev/Crew.java`; that part is never in the jar.
+
+## Not ours
+
+- Music: "Creator" by Lena Raine, from the player's own copy of Minecraft.
+- Font: [Outfit](https://github.com/Outfitio/Outfit-Fonts), SIL Open Font License 1.1. The licence is in the jar, `assets/skm4intro/font/outfit_license.txt`.
 
 ## Building
 

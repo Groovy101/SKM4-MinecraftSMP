@@ -21,6 +21,10 @@ git commit -am "..." && git push
 
 The check catches files whose committed bytes differ from what packwiz hashed (for example CRLF line endings), which would fail for every player. Then restart the server with server-kit/start.sh or start.bat so it pulls the same list. Players update on their next launch.
 
+## Introduction for new players
+
+SKM4 Intro shows a film of almost two minutes the first time somebody joins (or makes a world of their own). Only that player sees it. Hold left click for ten seconds to skip it, `/intro` plays it again. Restart the server after the update, so it can remember who has seen it and protect new players while they watch. When the first version goes live, everybody sees it once. How to make a new film when the school stands: `source/skm4intro/README.md`.
+
 ## Joining and leaving
 
 SKM4 Flow does the way in and out: your character on the field of the title screen, the petals, the camera, and a loading picture that keeps moving. If joining ever makes trouble with another mod, switch off "Moving picture while loading" in Mods > SKM4 Flow > Config. Details: `source/skm4flow/README.md`.
