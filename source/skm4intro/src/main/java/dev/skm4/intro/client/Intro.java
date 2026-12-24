@@ -130,8 +130,10 @@ public final class Intro {
     public static long daytime(long real) { return sun < 0 ? real : (long) sun; }
 
     /** True while the entrance of SKM4 Flow (or the core's) has to wait: during the film, and in the moment before it starts. */
-    public static boolean holdsEntrance() { 
-        return playing() || waiting && (ready() || !Entrance.running() && Minecraft.getInstance().screen instanceof net.minecraft.client.gui.screens.PauseScreen);
+    public static boolean holdsEntrance() {
+        // Also behind the pause screen and whatever is opened from there: the film starts when the player is back in the game.
+        Screen open = Minecraft.getInstance().screen;
+        return playing() || waiting && (ready() || !Entrance.running() && open != null && !(open instanceof ChatScreen));
     }
 
     /** The server's word on whether this player is new. In a world of your own the memory of this computer counts instead. */
@@ -256,6 +258,7 @@ public final class Intro {
             time += (float) step;
         }
         if (time >= Film.END) { end(true); return; }
+        Look.ask();
         show(time, !crew);
     }
 

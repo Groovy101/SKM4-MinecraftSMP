@@ -151,7 +151,7 @@ public final class Bits {
 
     /** Lays colours over the sky, behind all land: low just over the horizon, mid a little above, high from halfway up. The game's own sky is pale there, and white in snow. */
     public static void sky(WorldDraw w, int low, int mid, int high, float alpha) {
-        if (!w.solid() || alpha <= 0) return;
+        if (!w.solid() || alpha <= 0 || Look.packed()) return;
         VertexConsumer v = w.buffers().getBuffer(SKY);
         var m = w.pose().last();
         int chunks = Minecraft.getInstance().options.getEffectiveRenderDistance(), n = 24;

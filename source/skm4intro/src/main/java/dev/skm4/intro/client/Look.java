@@ -69,7 +69,6 @@ public final class Look {
         measured = false;
         if (broken || !IntroConfig.look()) return;
         try {
-            pack = shaderPack();
             RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
             guarded(() -> picture(main, g, t, !pack, !pack && deep));
         } catch (RuntimeException | LinkageError e) {
@@ -103,10 +102,13 @@ public final class Look {
     /** Packs draw a face in one flat colour, so everything that fades out by its corners becomes hard triangles there. They bring a sky, a sun and haze of their own. */
     private static boolean pack;
 
-    /** Soft colours over sky and land are left out while a shader pack is on. As of the last picture. */
+    /** Soft colours over sky and land are left out while a shader pack is on. */
     public static boolean packed() { return pack; }
 
-    static boolean shaderPack() {
+    /** Before every picture, because a pack can be switched on and off, and also when the film's own colours are off. */
+    static void ask() { pack = shaderPack(); }
+
+    private static boolean shaderPack() {
         if (!ModList.get().isLoaded("iris")) return false;
         try {
             if (packs == null) {
@@ -256,7 +258,7 @@ public final class Look {
             try {
                 ShaderInstance s = Shaders.get("film_far");
                 RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
-                if (s == null || !main.useDepth || shaderPack()) return;
+                if (s == null || !main.useDepth || pack) return;
                 guarded(() -> {
                     sizes(main);
                     s.setSampler("Depth", main.getDepthTextureId());
