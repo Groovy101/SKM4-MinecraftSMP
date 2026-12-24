@@ -125,7 +125,7 @@ public final class Crew {
                 case "shot" -> { save = a[1]; settle = 1; }
                 case "free" -> Intro.held = Float.NaN;
                 case "leave" -> leave(mc);
-                case "quit" -> mc.stop();
+                case "quit" -> { if (mc.level != null) leave(mc); mc.stop(); }
                 default -> say("unknown: " + line);
             }
             if (!a[0].equals("at")) say("ok " + line + (Intro.playing() ? " | film " + Intro.time() : " | screen " + (mc.screen == null ? "none" : mc.screen.getClass().getSimpleName())));

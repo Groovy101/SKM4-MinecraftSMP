@@ -21,7 +21,7 @@ neoForge {
         client { client(); sourceSet = sourceSets.dev; loadedMods = [mods.skm4intro, mods.skm4introdev]; gameDirectory = file(findProperty('runDir') ?: 'run') }
         player { client(); loadedMods = [mods.skm4intro]; gameDirectory = file('run-player') }
         server { server(); loadedMods = [mods.skm4intro]; programArgument '--nogui'; gameDirectory = file('run-server') }
-        configureEach { systemProperty 'forge.logging.console.level', 'info' }
+        configureEach { jvmArgument '-Xmx2500M'; systemProperty 'forge.logging.console.level', 'info' }
     }
 }
 
