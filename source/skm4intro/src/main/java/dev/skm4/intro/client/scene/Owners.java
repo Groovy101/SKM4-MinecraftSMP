@@ -22,15 +22,15 @@ public final class Owners extends Scene {
     private record Hiker(String skin, boolean slim, String gear, double back, double side, double x, double z, float there, float seed, Warp.Prop pack) {}
 
     private static final Hiker[] GROUP = {
-            new Hiker("mona", true, "staff", 0, 0.65, 2.7, 0.62, 2.7F, 0, null),
-            new Hiker("melly", true, "light", 0, -0.65, 2.6, -0.62, 2.75F, 3, null),
-            new Hiker("pupil_a", false, "pole", 2.1, 0.05, 0.7, -0.5, 2.9F, 1, Bits.pack(new Box(Blocks.BROWN_WOOL, 0, 1, 0, 7, 8, 3.5F), new Box(Blocks.BROWN_TERRACOTTA, 0, 4, 3.5F, 5, 4, 1.2F), new Box(Blocks.RED_WOOL, 0, -2.3F, 2.1F, 12, 3, 3))),
-            new Hiker("pupil_b", true, "staff light", 3.5, -0.85, 1.3, -2.75, 3.0F, 2, Bits.pack(new Box(Blocks.GREEN_WOOL, 0, 1.5F, 0, 6.5F, 7, 3), new Box(Blocks.ORANGE_WOOL, 0, -2, 2.1F, 11.5F, 2.8F, 2.8F))),
-            new Hiker("pupil_c", false, "staff", 3.8, 0.85, 1.1, 1.45, 3.05F, 4, Bits.pack(new Box(Blocks.BARREL, 0, 1, 0.1F, 10.5F, 9, 6), new Box(Blocks.CYAN_WOOL, 0, -2, 2.1F, 12, 2.8F, 2.8F))),
-            new Hiker("pupil_d", true, "staff", 5.3, -0.6, -0.6, -2.7, 3.2F, 5, Bits.pack(new Box(Blocks.SPRUCE_PLANKS, 0, -0.5F, 0.2F, 11, 12, 1), new Box(Blocks.IRON_BLOCK, 0, 4.8F, 1.2F, 2.4F, 2.4F, 0.7F))),
-            new Hiker("pupil_f", true, "waves", 5.6, 0.75, 0.5, 2.4, 3.25F, 6, Bits.pack(new Box(Blocks.YELLOW_WOOL, 0, 1.5F, 0, 6.5F, 7.5F, 3.2F), new Box(Blocks.BROWN_TERRACOTTA, 0, 4.5F, 3.2F, 4.5F, 3.5F, 1))),
-            new Hiker("pupil_g", false, "staff", 7.0, 0, 0.5, 3.1, 3.35F, 7, Bits.pack(new Box(Blocks.BROWN_WOOL, 0, 1, 0, 7, 8, 3.2F), new Box(Blocks.LIME_WOOL, 0, -2.2F, 2.1F, 12, 3, 3))),
-            new Hiker("pupil_e", false, "jogs", 12.5, 0.3, 1.5, -3.7, 3.6F, 8, Bits.pack(new Box(Blocks.CRAFTING_TABLE, 0, 0.5F, 0.1F, 11, 10, 7), new Box(Blocks.RED_WOOL, 0, -2.6F, 2.1F, 13, 3, 3.5F)))};
+            new Hiker("mona", true, "staff", 0, 0.78, 2.7, 0.85, 2.6F, 0, null),
+            new Hiker("melly", true, "light", 0, -0.78, 2.65, -0.85, 2.65F, 3, null),
+            new Hiker("pupil_a", false, "pole", 2.0, 0.2, 0.7, -0.51, 2.8F, 1, Bits.pack(new Box(Blocks.BROWN_WOOL, 0, 1, 0, 7, 8, 3.5F), new Box(Blocks.BROWN_TERRACOTTA, 0, 4, 3.5F, 5, 4, 1.2F), new Box(Blocks.RED_WOOL, 0, -2.3F, 2.1F, 12, 3, 3))),
+            new Hiker("pupil_b", true, "staff light", 4.7, -1.3, 1.6, -4.25, 3.2F, 2, Bits.pack(new Box(Blocks.GREEN_WOOL, 0, 1.5F, 0, 6.5F, 7, 3), new Box(Blocks.ORANGE_WOOL, 0, -2, 2.1F, 11.5F, 2.8F, 2.8F))),
+            new Hiker("pupil_c", false, "staff", 3.4, 1.35, 1.2, 1.8, 2.9F, 4, Bits.pack(new Box(Blocks.BARREL, 0, 1, 0.1F, 10.5F, 9, 6), new Box(Blocks.CYAN_WOOL, 0, -2, 2.1F, 12, 2.8F, 2.8F))),
+            new Hiker("pupil_d", true, "staff", 7.4, -1.2, 0.3, -4.05, 3.45F, 5, Bits.pack(new Box(Blocks.SPRUCE_PLANKS, 0, -0.5F, 0.2F, 11, 12, 1), new Box(Blocks.IRON_BLOCK, 0, 4.8F, 1.2F, 2.4F, 2.4F, 0.7F))),
+            new Hiker("pupil_f", true, "waves", 6.1, 1.3, 0.6, 2.65, 3.2F, 6, Bits.pack(new Box(Blocks.YELLOW_WOOL, 0, 1.5F, 0, 6.5F, 7.5F, 3.2F), new Box(Blocks.BROWN_TERRACOTTA, 0, 4.5F, 3.2F, 4.5F, 3.5F, 1))),
+            new Hiker("pupil_g", false, "staff", 8.7, -0.1, -0.2, -3.2, 3.6F, 7, Bits.pack(new Box(Blocks.BROWN_WOOL, 0, 1, 0, 7, 8, 3.2F), new Box(Blocks.LIME_WOOL, 0, -2.2F, 2.1F, 12, 3, 3))),
+            new Hiker("pupil_e", false, "jogs", 11.2, 0.9, 0.3, 3.5, 3.7F, 8, Bits.pack(new Box(Blocks.CRAFTING_TABLE, 0, 0.5F, 0.1F, 11, 10, 7), new Box(Blocks.RED_WOOL, 0, -2.6F, 2.1F, 13, 3, 3.5F)))};
 
     /** The way of one person through one shot, seen from the ridge. */
     private static final class Way {
@@ -70,9 +70,9 @@ public final class Owners extends Scene {
             for (int j = 0; j < up.length; j++) { double x = -16.2 + j * 2 - h.back; up[j] = new Vec3(x, 0, Ridge.bend(x) + h.side); }
             ways[0][i] = new Way(5.45F, up);
             // While the two of them look ahead, the others come up behind them.
-            double x = -8.4 - 0.55 * h.back, z = h.gear.equals("pole") ? -1.5 : h.side * 2.6 + (i % 2 == 0 ? -0.5 : 0.8);
+            double x = -8.4 - 0.55 * h.back, z = h.gear.equals("pole") ? -1.5 : h.side * 1.5 + (i % 2 == 0 ? -0.5 : 0.8);
             if (i > 1) ways[1][i] = new Way(6.0F, new Vec3(x - 6.5, 0, Ridge.bend(x - 6.5) + h.side), new Vec3(x - 3, 0, Ridge.bend(x - 3) + (h.side + z) / 2), new Vec3(x, 0, z));
-            double from = -1.6 - h.back;
+            double from = -0.6 - h.back;
             ways[2][i] = i < 2 ? new Way(h.there, new Vec3(from, 0, h.side), new Vec3(h.x, 0, h.z)) : new Way(h.there, new Vec3(from, 0, h.side), new Vec3(Mth.lerp(0.5, from, h.x), 0, Mth.lerp(0.3, h.side, h.z)), new Vec3(h.x - 0.9, 0, Mth.lerp(0.85, h.side, h.z)), new Vec3(h.x, 0, h.z));
         }
 
@@ -124,9 +124,9 @@ public final class Owners extends Scene {
                 yield see(-0.75 - 0.35 * k, 1.12 + 0.08 * k, 1.35 - 0.2 * k, -5, 1.36, -1.0, 42);
             }
             default -> {
-                // Down from above the ridge to the feet of those who arrive.
-                float k = Ease.smooth(Ease.glide(u / 3.7F)), on = Ease.glide(u / (length - ALL));
-                yield see(Mth.lerp(k, 9.8, 8.6) - 0.5 * on, Mth.lerp(k, 4.2, 0.7), Mth.lerp(k, 5.0, 1.6) - 0.1 * on, Mth.lerp(k, -4.5, 2.2), Mth.lerp(k, 0.1, 1.42), Mth.lerp(k, -0.7, -0.1), Mth.lerp(k, 48, 41));
+                // From the side, where the whole line can be seen winding up the trail, around and down to the feet of those who arrive.
+                float x = Ease.clamp(u / 4), k = x * x * (3 - 2 * x), on = Ease.glide(u / (length - ALL));
+                yield see(Mth.lerp(k, 6.6, 8.6) - 0.5 * on, Mth.lerp(k, 4.9, 0.8), Mth.lerp(k, 8.4, 1.6) - 0.1 * on, Mth.lerp(k, -3.8, 2.2), Mth.lerp(k, 0.1, 1.5), Mth.lerp(k, -0.2, 0), Mth.lerp(k, 49, 43));
             }
         };
         // The ground answers the staff.
@@ -151,6 +151,9 @@ public final class Owners extends Scene {
         if (n == 2) melly(t, u);
     }
 
+    /** How dark the evening is in each shot. */
+    private static final float[] DEEP = {1, 0.6F, 0.6F, 0.4F};
+
     /** What the group does on the way and at the lookout. */
     private void walk(int i, Way way, float t, float u) {
         Hiker h = GROUP[i];
@@ -160,7 +163,7 @@ public final class Owners extends Scene {
         boolean last = u > way.end - 1.2F && t > ALL;
         float yaw = Mark.towards(ridge.on(before.x, before.z), ridge.on(next.x, next.z));
         // Those at the sides turn a little to the middle.
-        float rest = EAST + (float) h.z * (i < 2 ? 3 : 5);
+        float rest = EAST - (float) h.z * (i < 2 ? 3 : 5);
         a.put(ridge.on(p.x, p.z), way.far(u) >= way.rail.length - 0.01F ? rest : Mth.rotLerp(last ? 1 - going : 0, yaw, rest));
         boolean jogs = h.gear.equals("jogs") && t > ALL;
         var body = Moves.mix(Moves.idle(t, h.seed), jogs ? Moves.run(far) : Moves.walk(far, Math.min(1, pace / 2)), going);
@@ -234,18 +237,20 @@ public final class Owners extends Scene {
         int n = shot(t);
         float u = t - BEGUN[n];
         if (w.solid()) {
-            Bits.sky(w, 0xEE9040, 0xD8707C, 0x4654A8, 0.93F);
-            Air.glow(w, sun, 24, 0xFF8A34, 0.22F);
-            Air.glow(w, sun, 6, 0xFFE0A0, 0.45F);
+            // Straight into the sun the sky has to be darker, or there is nothing left but white.
+            float d = DEEP[n];
+            Bits.sky(w, Air.mix(0xEE9040, 0xD86A24, d), Air.mix(0xD8707C, 0xC65A60, d), Air.mix(0x4654A8, 0x3C4690, d), 0.93F + 0.04F * d);
+            Air.glow(w, sun, 24, 0xFF7A28, 0.20F - 0.10F * d);
+            Air.glow(w, sun, 6 - 2 * d, 0xFFD890, 0.4F - 0.15F * d);
             horizon.draw(w);
             ridge.draw(w);
         } else {
-            horizon.edge(w);
-            Air.rays(w, t, sun, ridge.at(0, 1, 0).add(sun.scale(24)), 22, 0xFFB868, 0.035F);
+            horizon.edge(w, 0.8F);
+            Air.rays(w, t, sun, ridge.at(0, 1, 0).add(sun.scale(24)), 22, 0xFFB868, n == 0 ? 0.015F : 0.035F);
             // Mist that the wind carries over the crest.
             for (int i = 0; i < 9; i++) {
                 float k = Mth.frac(t * 0.07F + Ease.noise(i, 71)), x = -20 + 24 * k;
-                Fx.glow(w, ridge.at(x, Ridge.high(x) + 0.3 + 0.5 * Ease.noise(i, 72), 9 * Ease.noise(i, 73) - 5.5), 2.6F + 1.6F * Ease.noise(i, 74), 0xFFC48A, 0.09F * Moves.arc(k));
+                Fx.glow(w, ridge.at(x, Ridge.high(x) + 0.3 + 0.5 * Ease.noise(i, 72), 9 * Ease.noise(i, 73) - 5.5), 2.6F + 1.6F * Ease.noise(i, 74), 0xFFA860, (n == 0 ? 0.035F : 0.08F) * Moves.arc(k));
             }
             // Birds far out, on their way home.
             Air.birds(w, t, ridge.at(-60 + 2.2 * t, 13, -32 + 1.5 * t), new Vec3(2.2, 0.1, 1.5), 9, 0.8F, 0x3A2430, 0.9F);
@@ -297,7 +302,7 @@ public final class Owners extends Scene {
             Fx.glow(w, hangs.add(0, 0.16, 0), 0.95F, 0xFFB050, 0.42F + 0.05F * Mth.sin(t * 11 + i));
         }
         if (h.gear.equals("pole")) {
-            Vec3 foot = right.add(0, -0.55, 0), top = right.add(f.scale(0.04)).add(0, 2.35, 0), across = new Vec3(-f.z, 0, f.x).scale(0.72);
+            Vec3 foot = right.add(0, -0.55, 0), top = right.add(f.scale(0.04)).add(0, 2.55, 0), across = new Vec3(-f.z, 0, f.x).scale(0.72);
             Bits.rod(w, foot, top, 0.08F, Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState(), light);
             Bits.rod(w, top.add(0, -0.12, 0).subtract(across), top.add(0, -0.12, 0).add(across), 0.07F, Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState(), light);
             Bits.rod(w, top, top.add(0, 0.14, 0), 0.14F, Blocks.GOLD_BLOCK.defaultBlockState(), light);
@@ -329,13 +334,13 @@ public final class Owners extends Scene {
     }
 
     /** The sun stands a little over the hills and goes down slowly. */
-    private static final float EARLY = 36000 - Air.when(12), LATE = 36000 - Air.when(7);
+    private static final float EARLY = 36000 - Air.when(10), LATE = 36000 - Air.when(7);
     @Override protected float sun(float t) { return Mth.lerp(t / length, EARLY, LATE); }
 
     @Override protected Look.Grade grade(float t) {
         int n = shot(t);
         Vec3 sharp = n == 0 ? ridge.at(-7, 1, 0) : n < 3 ? ridge.at(-5, 1.3, 0.1) : ridge.at(1, 1, 0);
         float far = (float) camera(t).pos().distanceTo(sharp);
-        return new Look.Grade(0.45F, 1.1F, 0.34F, 0.5F, 0, 0, far, n == 0 ? 0.25F : n == 3 ? 0.3F : 0.75F);
+        return new Look.Grade(0.45F + 0.2F * DEEP[n], n == 0 ? 0.78F : n < 3 ? 0.95F : 1.02F, 0.34F - 0.22F * DEEP[n], 0.5F, 0, 0, far, n == 0 ? 0.25F : n == 3 ? 0.3F : 0.75F);
     }
 }

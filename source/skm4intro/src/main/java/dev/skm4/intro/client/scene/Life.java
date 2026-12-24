@@ -97,7 +97,7 @@ public final class Life extends Scene {
             Bits.sky(w, 0x9CCDF5, 0x62A8EE, 0x2C70D2, 0.75F);
             horizon.draw(w);
         } else {
-            horizon.edge(w);
+            horizon.edge(w, 0.8F);
             // Sunlight between the trees, where there is no sky behind the actors.
             Vec3 look = new Vec3(w.camera().getLookVector());
             Fx.glow(w, w.cam().add(look.scale(15)).add(0, 1, 0), 10, 0xFFE9A8, 0.30F * p.wood);
