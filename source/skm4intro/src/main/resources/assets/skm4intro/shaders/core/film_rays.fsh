@@ -20,7 +20,7 @@ void main() {
     for (int i = 0; i < TAPS; i++) {
         if (at.x >= 0.0 && at.x <= 1.0 && at.y >= 0.0 && at.y <= 1.0) {
             float near = length((at - Sun) * vec2(Aspect, 1.0));
-            sum += texture(Src, at).rgb * step(0.5, texture(Far, at).b) * fade * (0.12 + exp(-near * 5.0));
+            sum += texture(Src, at).rgb * step(0.5, texture(Far, at).b) * fade * (0.015 + exp(-near * 5.5));
         }
         all += fade;
         fade *= 0.965;

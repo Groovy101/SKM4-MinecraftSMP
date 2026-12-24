@@ -43,8 +43,8 @@ void main() {
         float k = f.b > 0.5 ? 1.0 : clamp((d - Focus.x * 1.12 - 0.4) / max(d, 0.1) * 1.25, 0.0, 1.0);
         c = mix(c, tent(Soft, Texel * 2.0), smoothstep(0.03, 0.3, k * Focus.y));
     }
-    if (Mix.y > 0.0) c += tent(Rays, Texel * 4.0) * Mix.y * vec3(1.0, 0.9, 0.72) * (1.0 - 0.55 * c);
-    if (Mix.x > 0.0) c += tent(Bloom, Texel * 4.0) * Mix.x * (1.0 - 0.6 * min(c, vec3(1.0)));
+    if (Mix.y > 0.0) c += tent(Rays, Texel * 4.0) * Mix.y * vec3(1.0, 0.9, 0.72) * (1.0 - 0.8 * c);
+    if (Mix.x > 0.0) c += tent(Bloom, Texel * 4.0) * Mix.x * (1.0 - 0.75 * min(c, vec3(1.0)));
 
     c *= Light;
     float l = luma(c), warm = max(Warmth, 0.0), cool = max(-Warmth, 0.0);

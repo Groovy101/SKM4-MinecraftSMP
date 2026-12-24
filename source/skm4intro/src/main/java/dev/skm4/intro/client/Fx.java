@@ -242,6 +242,8 @@ public final class Fx {
         private final List<float[]> cells = new ArrayList<>();
         private final Vec3 at;
         private final float radius;
+        /** Sand and snow need much less light than grass before they are white. 0: dark ground, 1: white. */
+        private float pale;
 
         public Pool(Stage stage, Vec3 at, float radius) {
             this.at = at;
@@ -262,16 +264,19 @@ public final class Fx {
                 // Thin snow lies on the ground without being ground.
                 if (s.is(net.minecraft.world.level.block.Blocks.SNOW)) y = p.getY() + s.getShape(stage.level, p).max(net.minecraft.core.Direction.Axis.Y);
                 cells.add(new float[]{(float) (px - at.x), (float) (y - at.y) + 0.012F, (float) (pz - at.z)});
+                int rgb = (s.is(net.minecraft.world.level.block.Blocks.SNOW) ? s : below).getMapColor(stage.level, under).col;
+                pale += ((rgb >> 16 & 255) + (rgb >> 8 & 255) + (rgb & 255)) / 765F;
             }
+            pale /= Math.max(1, cells.size());
         }
 
-        /** strength: 1 makes the middle twice as bright as it is, 3 eight times. */
+        /** strength: 1 makes the middle twice as bright as it is, 3 eight times. Pale ground gets less. */
         public void draw(WorldDraw w, int rgb, float strength) {
             if (w.solid() || strength <= 0.01F) return;
             float x = (float) (at.x - w.cam().x), y = (float) (at.y - w.cam().y), z = (float) (at.z - w.cam().z);
             VertexConsumer vc = w.buffers().getBuffer(LAMP);
             Matrix4f m = w.pose().last().pose();
-            for (float left = Math.min(strength, 5); left > 0.01F; left--) {
+            for (float left = Math.min(strength, 5) * (1 - 0.6F * Ease.smooth(pale, 0.35F, 0.95F)); left > 0.01F; left--) {
                 int c = dim(rgb, left);
                 for (float[] p : cells) for (int i = 0; i < 4; i++) {
                     float px = p[0] + (i == 1 || i == 2 ? 1 : 0), pz = p[2] + (i > 1 ? 1 : 0);

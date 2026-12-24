@@ -13,8 +13,8 @@ void main() {
     for (int x = -1; x <= 1; x += 2) for (int y = -1; y <= 1; y += 2) {
         vec3 c = texture(Src, uv + vec2(x, y) * Texel).rgb;
         float l = max(c.r, max(c.g, c.b)), w = 1.0 / (1.0 + l);
-        float knee = clamp((l - 0.55) / 0.45, 0.0, 1.0);
-        sum += c * knee * knee * 1.3 * w;
+        float knee = clamp((l - 0.68) / 0.32, 0.0, 1.0);
+        sum += c * knee * knee * 1.35 * w;
         weight += w;
     }
     fragColor = vec4(sum / weight, 1.0);

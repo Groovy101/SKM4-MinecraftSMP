@@ -63,7 +63,7 @@ public final class Compiler extends Scene {
         float best = -1.0e9F, turn = 0;
         Vec3 where = set.stage.heart;
         for (Stage.Spot s : set.stage.spots) for (int i = 0; i < 24; i++) {
-            float y = height(s, i * 15), ground = set.stage.ground(s.at().x, s.at().z), score = Math.min(s.radius(), 8) * 0.3F - Math.min(20, y - ground) * 0.5F;
+            float y = height(s, i * 15), ground = set.stage.ground(s.at().x, s.at().z), score = Math.min(s.radius(), 8) * 0.3F - Math.min(20, y - ground) * 0.2F - walls(y) * 0.45F;
             if (score <= best) continue;
             best = score;
             where = new Vec3(s.at().x, y, s.at().z);
@@ -94,6 +94,16 @@ public final class Compiler extends Scene {
             }
         }
         return y;
+    }
+
+    /** What stands high behind him, seen from the camera: stars are better there than a slope or a wood. */
+    private float walls(float y) {
+        float n = 0;
+        for (int i = 0; i <= 3; i++) for (int far = 9; far <= 27; far += 6) {
+            Vec3 p = Rail.around(foot, yaw(length * i / 3) + 180, far, 0);
+            n += Ease.clamp((set.stage.top(p.x, p.z) - y - 0.5F - far * 0.08F) / 5);
+        }
+        return n;
     }
 
     private static boolean solid(ItemStack s) { return Minecraft.getInstance().getItemRenderer().getItemModelShaper().getItemModel(s).isGui3d(); }
@@ -259,7 +269,9 @@ public final class Compiler extends Scene {
         float high = Mth.lerp(Ease.smooth(t, 0, 3), 1.75F, 1.95F);
         high = Mth.lerp(Ease.smooth(t, 3.9F, 6.6F), high, 2.05F);
         high = Mth.lerp(Ease.smooth(t, 8, 10.6F), high, 1.95F) + 0.95F * Ease.smooth(t, CALL - 0.4F, CALL + 0.6F);
-        float aside = 0.95F * Ease.window(t, 0.4F, 2.6F, 4.0F, 6.0F), a = yaw(t) * Mth.DEG_TO_RAD;
+        var window = Minecraft.getInstance().getWindow();
+        // In a narrow window there is no room beside him.
+        float room = Ease.span(window.getWidth() / (float) Math.max(1, window.getHeight()), 0.7F, 1.7F), aside = 0.95F * room * Ease.window(t, 0.4F, 2.6F, 4.0F, 6.0F), a = yaw(t) * Mth.DEG_TO_RAD;
         // The camera looks along -(direction to it), its right is this:
         Vec3 right = new Vec3(Math.cos(a), 0, Math.sin(a));
         return View.at(eye, foot.add(right.scale(aside)).add(0, high, 0), 0, 48).breathe(t, 0.8F);

@@ -38,38 +38,46 @@ public final class Titles {
     /** The storyteller: one calm line in the lower part of the picture, from in to out (seconds of the scene). */
     public static void line(GuiGraphics g, Component text, float t, float in, float out, int width, int height) {
         if (t <= in || t >= out) return;
-        float a = Ease.smooth(t, in, in + 0.9F) * (1 - Ease.smooth(t, out - 0.7F, out)), cap = height * 0.034F;
-        Words w = new Words(text.getString(), false);
+        float a = Ease.smooth(t, in, in + 0.9F) * (1 - Ease.smooth(t, out - 0.7F, out)), size = height * 0.034F;
         // The letters keep drifting apart very slowly, as if the line was breathing out.
-        float air = 0.055F + 0.075F * (1 - Ease.out((t - in) / 1.8F)) * 0.6F + 0.006F * (t - in);
-        cap = w.fit(cap, 0.055F + 0.006F * (out - in), width * 0.84F);
-        float wide = w.width(cap, air), x = (width - wide) / 2, y = height * 0.815F;
-        shade(g, width / 2F, y - cap * 0.5F, wide * 0.72F + cap * 5, cap * 4.6F, 0.68F * a);
+        float air = 0.055F + 0.045F * (1 - Ease.out((t - in) / 1.8F)) + 0.006F * (t - in), most = 0.055F + 0.006F * (out - in);
+        Words[] rows = rows(text.getString(), size, most, width * 0.84F);
+        float cap = fit(rows, size, most, width * 0.84F);
+        float wide = wide(rows, cap, air), y = height * 0.815F - (rows.length - 1) * cap;
+        shade(g, width / 2F, height * 0.815F - cap * 0.5F, wide * 0.72F + cap * 5, cap * (4 + rows.length), 0.8F * a);
         float gone = 1 - Ease.smooth(t, out - 0.7F, out);
-        w.draw(g, x, y, cap, air, Look.CREAM, Look.CREAM, 0.8F, (i, k) -> {
-            float s = Ease.smooth(t, in + k * 0.55F, in + k * 0.55F + 0.65F);
-            return new Letter(s * gone, 0, (1 - s) * height * 0.012F, 1);
-        });
+        for (int r = 0; r < rows.length; r++) {
+            float late = r * 0.45F;
+            rows[r].draw(g, (width - rows[r].width(cap, air)) / 2, y + r * cap * 2.1F, cap, air, Look.CREAM, Look.CREAM, 0.8F, (i, k) -> {
+                float s = Ease.smooth(t, in + late + k * 0.55F, in + late + k * 0.55F + 0.65F);
+                return new Letter(s * gone, 0, (1 - s) * height * 0.012F, 1);
+            });
+        }
     }
 
     /** Somebody in the film speaks: name and words, written letter by letter. */
     public static void speech(GuiGraphics g, Component name, Component text, float t, float in, float out, int width, int height) {
         if (t <= in || t >= out) return;
         float gone = 1 - Ease.smooth(t, out - 0.45F, out), come = Ease.out((t - in) / 0.45F), a = Math.min(come, gone);
-        Words says = new Words(text.getString(), false), who = new Words(name.getString().toUpperCase(Locale.ROOT), true);
-        float cap = says.fit(height * 0.034F, 0.03F, width * 0.8F), small = who.fit(height * 0.0215F, 0.22F, width * 0.8F);
-        float wide = Math.max(says.width(cap, 0.03F), who.width(small, 0.22F)), x = (width - wide) / 2, y = height * 0.845F + (1 - come) * height * 0.012F;
+        Words[] says = rows(text.getString(), height * 0.034F, 0.03F, width * 0.8F);
+        Words who = new Words(name.getString().toUpperCase(Locale.ROOT), true);
+        float cap = fit(says, height * 0.034F, 0.03F, width * 0.8F), small = who.fit(height * 0.0215F, 0.22F, width * 0.8F);
+        float wide = Math.max(wide(says, cap, 0.03F), who.width(small, 0.22F)), x = (width - wide) / 2;
+        float y = height * (says.length == 1 ? 0.845F : 0.863F) - (says.length - 1) * cap * 2.05F + (1 - come) * height * 0.012F;
         float top = y - cap - height * 0.075F, bottom = height * (1 - Overlay.BARS) + 1, reach = wide * 0.5F + height * 0.16F;
         strip(g, width / 2F, top, bottom, reach, 0.66F * a);
         // A fine line of gold draws itself along the top of it.
         hair(g, width / 2F, top, reach * 0.94F * Ease.out((t - in) / 0.8F), px(height * 0.0022F), Look.GOLD, 0.9F * a);
         who.draw(g, x, y - cap - height * 0.026F, small, 0.22F, LIGHT_GOLD, Look.GOLD, 0.5F, (i, k) -> new Letter(a, 0, 0, 1));
         // Written at a reader's pace, but always done well before it goes.
-        float pace = Math.min(1 / 26F, Math.max(0.3F, out - in - 1.6F) * 0.75F / Math.max(1, says.size()));
-        says.draw(g, x, y, cap, 0.03F, 0xFFFFFF, Look.CREAM, 0.6F, (i, k) -> {
-            float s = Ease.clamp((t - in - 0.3F - i * pace) / 0.13F);
-            return new Letter(s * gone, 0, (1 - Ease.pop(s)) * height * 0.008F, 1);
-        });
+        float pace = Math.min(1 / 26F, Math.max(0.3F, out - in - 1.6F) * 0.75F / Math.max(1, text.getString().length()));
+        for (int r = 0; r < says.length; r++) {
+            int before = r == 0 ? 0 : says[0].size();
+            says[r].draw(g, x, y + r * cap * 2.05F, cap, 0.03F, 0xFFFFFF, Look.CREAM, 0.6F, (i, k) -> {
+                float s = Ease.clamp((t - in - 0.3F - (before + i) * pace) / 0.13F);
+                return new Letter(s * gone, 0, (1 - Ease.pop(s)) * height * 0.008F, 1);
+            });
+        }
     }
 
     /** The big name card when one of the three appears. right: on the right side of the picture. */
@@ -82,7 +90,7 @@ public final class Titles {
         // It never quite stops: a slow drift towards the middle until it leaves again.
         float drift = -side * (t - in) * height * 0.004F + side * leave * height * 0.12F;
         float x = (right ? width - edge - wide : edge) + drift, y = height * 0.6F;
-        shade(g, x + wide / 2, y + height * 0.005F, wide * 0.85F + height * 0.12F, height * 0.27F, 0.62F * Ease.smooth(t, in, in + 0.5F) * gone);
+        shade(g, x + wide / 2, y + height * 0.005F, wide * 0.85F + height * 0.12F, height * 0.27F, 0.74F * Ease.smooth(t, in, in + 0.5F) * gone);
         float bigX = right ? x + wide - big.width(cap, 0.045F) : x, smallX = right ? x + wide - small.width(little, 0.24F) : x;
         big.draw(g, bigX, y, cap, 0.045F, 0xFFFBEE, LIGHT_GOLD, 0.75F, (i, k) -> {
             // From the outside in, one letter after the other.
@@ -108,7 +116,7 @@ public final class Titles {
         Words w = new Words(text.getString().toUpperCase(Locale.ROOT), true);
         float cap = w.fit(height * 0.105F, 0.04F, width * 0.78F);
         // Large, a little too small, then right; after that it keeps growing by a hair.
-        float size = Mth.lerp(Ease.pop(s), 1.55F, 1) * (1 + 0.012F * (t - in)) * (1 - 0.06F * (1 - gone));
+        float size = Mth.lerp(Ease.pop(s), Math.min(1.55F, width * 0.97F / w.width(cap, 0.04F)), 1) * (1 + 0.012F * (t - in)) * (1 - 0.06F * (1 - gone));
         float wide = w.width(cap * size, 0.04F), mid = height * 0.745F, x = (width - wide) / 2, y = mid + cap * size / 2;
         shade(g, width / 2F, mid + cap * 0.1F, wide * 0.7F + height * 0.12F, cap * 2.1F, 0.6F * a);
         w.draw(g, x, y, cap * size, 0.04F, 0xFFFDF4, LIGHT_GOLD, 0.8F, (i, k) -> new Letter(a, 0, 0, 1));
@@ -119,6 +127,26 @@ public final class Titles {
     }
 
     // ---- letters ----
+
+    /** One row, or two when it would have to become much too small to fit into one. */
+    private static Words[] rows(String text, float cap, float air, float most) {
+        Words all = new Words(text, false);
+        int cut = -1, mid = text.length() / 2;
+        for (int i = text.indexOf(' '); i >= 0; i = text.indexOf(' ', i + 1)) if (cut < 0 || Math.abs(i - mid) < Math.abs(cut - mid)) cut = i;
+        if (cut < 1 || all.fit(cap, air, most) > cap * 0.78F) return new Words[]{all};
+        return new Words[]{new Words(text.substring(0, cut), false), new Words(text.substring(cut + 1), false)};
+    }
+
+    private static float fit(Words[] rows, float cap, float air, float most) {
+        for (Words w : rows) cap = Math.min(cap, w.fit(cap, air, most));
+        return cap;
+    }
+
+    private static float wide(Words[] rows, float cap, float air) {
+        float wide = 0;
+        for (Words w : rows) wide = Math.max(wide, w.width(cap, air));
+        return wide;
+    }
 
     /** How one letter is drawn: visibility, moved by (x, y) from its place, size. */
     record Letter(float alpha, float x, float y, float size) {}
@@ -181,7 +209,7 @@ public final class Titles {
                         // The shadow is the letter itself, many times, faint and a little moved: soft without a blur.
                         else for (int j = 0; j < 8; j++) {
                             float a = (j + layer * 0.5F) * Mth.PI / 4, far = r * (layer == 0 ? 2.4F : 1.1F);
-                            put(g, ink, m, one, cx + Mth.cos(a) * far, cy + Mth.sin(a) * far + r * 0.8F, s, BLACK, BLACK, l.alpha * shadow * (layer == 0 ? 0.075F : 0.15F));
+                            put(g, ink, m, one, cx + Mth.cos(a) * far, cy + Mth.sin(a) * far + r * 0.8F, s, BLACK, BLACK, l.alpha * shadow * (layer == 0 ? 0.11F : 0.2F));
                         }
                     }
                     left += w + air * cap;
