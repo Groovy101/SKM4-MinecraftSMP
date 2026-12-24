@@ -58,6 +58,8 @@ public final class Crew {
 
     private static Path dir() { return Minecraft.getInstance().gameDirectory.toPath(); }
 
+    private float before = -1;
+
     private static void say(String s) {
         LOG.info("[crew] {}", s);
         try { Files.writeString(dir().resolve("crew.log"), s + "\n", java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND); } catch (IOException ignored) { }
@@ -106,7 +108,9 @@ public final class Crew {
                     if (Intro.time() < 0 && Float.isNaN(Intro.held)) { todo.addFirst(line); wait = now() + 0.2; return; }
                     Intro.held = Float.parseFloat(a[1]);
                     save = a[2];
-                    settle = 2;
+                    // One picture after the other needs no time to settle, a jump does.
+                    settle = Math.abs(Intro.held - before) < 0.2F ? 0 : 2;
+                    before = Intro.held;
                 }
                 case "range" -> {
                     String[] b = line.split(" ");
