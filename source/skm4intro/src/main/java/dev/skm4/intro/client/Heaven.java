@@ -51,6 +51,9 @@ public final class Heaven {
             float n = puff(x / 7F, z / 7F, seed) * 0.65F + puff(x / 2.7F, z / 2.7F, seed + 40) * 0.35F, need = 0.66F - 0.4F * Ease.span(r, 10, 40) - (shut ? 0.22F : 0);
             if (n < need) continue;
             int high = 1 + (int) ((n - need) * 7 + Ease.span(r, 34, 80) * 4 * puff(x / 9F, z / 9F, seed + 80));
+            // Towers at the horizon, but not in front of the sun.
+            float tower = puff(x / 10F, z / 10F, seed + 120) * 0.85F + puff(x / 3.5F, z / 3.5F, seed + 160) * 0.15F - 0.45F;
+            high += (int) (Mth.sqrt(Math.max(0, tower)) * 19 * Ease.window(r, 32, 42, 58, 72) * Ease.smooth(Math.abs(z) / Math.max(1F, x > 0 ? x : 1), 0.12F, 0.45F));
             for (int y = 0; y < high; y++) p.set(x, y - (n - need > 0.12F ? 1 : 0), z, Blocks.WHITE_CONCRETE.defaultBlockState());
         }
         return p.done().haze(150, 470);

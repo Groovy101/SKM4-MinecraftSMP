@@ -278,7 +278,8 @@ public final class Compiler extends Scene {
         Vec3 eye = eye(t);
         // At his face for the name card (he stands left of the middle then), at the middle of everything while it plays.
         float high = Mth.lerp(Ease.smooth(t, 0, 3), 1.75F, 1.95F);
-        high = Mth.lerp(Ease.smooth(t, 3.9F, 6.6F), high, 2.05F);
+        // Higher in the picture while the line about the mods stands below him.
+        high = Mth.lerp(Ease.smooth(t, 3.9F, 5.6F), high, 1.6F);
         high = Mth.lerp(Ease.smooth(t, 8, 10.6F), high, 1.95F) + 0.95F * Ease.smooth(t, CALL - 0.4F, CALL + 0.6F);
         var window = Minecraft.getInstance().getWindow();
         // In a narrow window there is no room beside him.
@@ -326,7 +327,34 @@ public final class Compiler extends Scene {
             size *= 1 - 0.75F * k;
         }
         float pop = Ease.pop(Ease.span(t, wake, wake + 0.45F));
+        // His face stays free, and so does the card with his name.
+        float face = Ease.smooth(t, 0.8F, 1.8F) * (1 - Ease.smooth(t, TOYS - 0.3F, TOYS + 0.6F)), card = Ease.window(t, FACE - 0.5F, FACE + 0.1F, 4.6F, 5.2F);
+        if (face > 0) {
+            View v = camera(t);
+            Vec3 ahead = v.look(), right = new Vec3(-ahead.z, 0, ahead.x).normalize(), up = right.cross(ahead);
+            float wide = 2 * Mth.sin(v.fov() / 2 * Mth.DEG_TO_RAD) / Mth.cos(v.fov() / 2 * Mth.DEG_TO_RAD);
+            float[] head = seen(feet(t).add(0, 1.62, 0), v.pos(), ahead, right, up, wide), at = seen(p, v.pos(), ahead, right, up, wide);
+            var window = Minecraft.getInstance().getWindow();
+            float aspect = window.getWidth() / (float) Math.max(1, window.getHeight()), half = Math.min(0.42F, 0.21F * aspect);
+            float move = free(at[0] - head[0], at[1] - head[1], 0.30F, 0.135F, face * Ease.smooth(head[2] - at[2], -0.4F, 0.3F));
+            move += free(at[0] - aspect / 2 + Math.min(0.075F * aspect, 0.16F) + half, at[1] + move + 0.09F, half + 0.22F, 0.17F, card);
+            p = p.add(up.scale(move * wide * at[2]));
+            size *= 1 - 0.35F * Ease.clamp(Math.abs(move) * 6);
+        }
         return new Toy(p, size * pop * (t < SNAP ? 1 : 0), Ease.span(t, wake, wake + 0.12F));
+    }
+
+    /** Where a point is in the picture, from its middle to the right and up, in heights of the picture; and how far away. */
+    private static float[] seen(Vec3 p, Vec3 eye, Vec3 ahead, Vec3 right, Vec3 up, float wide) {
+        Vec3 d = p.subtract(eye);
+        float far = Math.max(0.3F, (float) d.dot(ahead));
+        return new float[] {(float) d.dot(right) / far / wide, (float) d.dot(up) / far / wide, far};
+    }
+
+    /** How far up or down something at x, y has to go to stay out of a field of this size around 0, 0. It bulges around it, so nothing jumps. */
+    private static float free(float x, float y, float wide, float high, float k) {
+        float in = high * k * Ease.smooth((1 - Math.abs(x) / wide) * 2.2F);
+        return in <= 0 ? 0 : (y < 0 ? -1 : 1) * (Mth.sqrt(y * y + in * in) - Math.abs(y));
     }
 
     /** Not in a straight line, but with a swing around him. */

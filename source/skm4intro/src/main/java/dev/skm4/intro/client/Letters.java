@@ -43,5 +43,8 @@ public final class Letters {
         return p.order(q -> q.getY() + Ease.noise(q.getX() * 7 + q.getZ(), q.getY()) * 3).done().haze(Heaven.NEAR, Heaven.FAR);
     }
 
+    /** Whether there is gold at this place of the letter. Its front is the plane z 3, and y starts one higher than the rows. */
+    public static boolean gold(int letter, int x, int y) { return on(ALL[letter], x, y); }
+
     private static boolean on(String[] g, int x, int y) { return y >= 0 && y < g.length && x >= 0 && x < g[0].length() && g[g.length - 1 - y].charAt(x) == '#'; }
 }

@@ -210,6 +210,17 @@ public final class Fx {
         }
     }
 
+    /** A piece of light with four corners, each as strong as wanted. For sunlight in a room, a wave over the land, a gleam on metal. */
+    public static void sheet(WorldDraw w, int rgb, Vec3 a, float sa, Vec3 b, float sb, Vec3 c, float sc, Vec3 d, float sd) {
+        if (w.solid() || sa + sb + sc + sd < 0.01F) return;
+        VertexConsumer vc = w.buffers().getBuffer(LIGHT);
+        corner(w, vc, a, dim(rgb, sa)); corner(w, vc, b, dim(rgb, sb)); corner(w, vc, c, dim(rgb, sc)); corner(w, vc, d, dim(rgb, sd));
+    }
+
+    private static void corner(WorldDraw w, VertexConsumer vc, Vec3 p, int color) {
+        vc.addVertex(w.pose().last().pose(), (float) (p.x - w.cam().x), (float) (p.y - w.cam().y), (float) (p.z - w.cam().z)).setUv(0.75F, 0.5F).setColor(color);
+    }
+
     /** A beam from the sky. */
     public static void beam(WorldDraw w, Vec3 foot, float width, float height, int rgb, float alpha) {
         if (w.solid() || alpha <= 0.004F) return;

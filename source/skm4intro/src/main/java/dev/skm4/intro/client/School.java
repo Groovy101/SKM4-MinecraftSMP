@@ -42,7 +42,7 @@ public final class School {
                 p.box(bay + 2, f + 2, 0, bay + 3, f + 3, 0, GLASS);
                 if (door) {
                     p.box(bay + 2, f + 1, 0, bay + 2, f + 3, 0, CREAM);
-                    for (boolean up : new boolean[] {false, true}) p.set(bay + 2, f + (up ? 2 : 1), 0, of(Blocks.WARPED_DOOR).setValue(DoorBlock.FACING, Direction.NORTH).setValue(DoorBlock.HALF, up ? DoubleBlockHalf.UPPER : DoubleBlockHalf.LOWER));
+                    for (boolean up : new boolean[] {false, true}) p.set(bay + 2, f + (up ? 2 : 1), 0, of(Blocks.WARPED_DOOR).setValue(DoorBlock.FACING, Direction.NORTH).setValue(DoorBlock.OPEN, s == 2).setValue(DoorBlock.HALF, up ? DoubleBlockHalf.UPPER : DoubleBlockHalf.LOWER));
                     p.set(bay + 3, f + 2, 0, CREAM).set(bay + 3, f + 3, 0, CREAM);
                     p.box(bay + 1, f + 2, 0, bay + 1, f + 3, 0, GLASS);
                     p.set(bay + 1, f + 1, 1, of(s == 1 ? Blocks.POTTED_AZALEA : Blocks.POTTED_RED_TULIP));
@@ -51,6 +51,7 @@ public final class School {
                 p.box(bay, f + 1, -6, bay + 4, f + 1, -6, TEAL).box(bay, f + 2, -6, bay + 4, f + 4, -6, CREAM).box(bay + 1, f + 2, -6, bay + 3, f + 3, -6, GLASS);
                 if (bay % 8 == 0 && bay != -HALF) p.box(bay, f + 1, -5, bay, f + 4, -1, CREAM);
             }
+            if (s == 2) for (int x = 0; x < HALF; x += 8) room(p, x, f);
             for (int x : new int[] {-HALF, HALF}) {
                 p.box(x, f + 1, -6, x, f + 1, 0, TEAL).box(x, f + 2, -6, x, f + 4, 0, CREAM).box(x, f + 2, -4, x, f + 3, -2, GLASS);
                 if (s > 0) p.box(x, f + 1, 1, x, f + 1, 3, RAIL);
@@ -60,11 +61,24 @@ public final class School {
                 if (x > -HALF) p.set(x - 1, f + 4, 4, stair(Blocks.SMOOTH_SANDSTONE_STAIRS, Direction.EAST, true));
                 if (x < HALF) p.set(x + 1, f + 4, 4, stair(Blocks.SMOOTH_SANDSTONE_STAIRS, Direction.WEST, true));
                 if (s > 0 && x < HALF) p.box(x + 1, f + 1, 4, x + 3, f + 1, 4, RAIL);
+                if (s == 2 && Math.abs(x) < HALF) p.set(x, f + 1, 3, of(PLANTS[Math.floorMod(x / 4, PLANTS.length)]));
+                if (s > 0 && x < HALF && Math.abs(x + 2) > 9) p.set(x + 2, f + 1, 5, leaves(x % 8 == 0 ? Blocks.FLOWERING_AZALEA_LEAVES : Blocks.CHERRY_LEAVES));
                 if (x < HALF && x % 8 == 0) p.set(x + 2, f + 4, 2, of(Blocks.LANTERN).setValue(LanternBlock.HANGING, true));
             }
         }
         tower(p);
         return p;
+    }
+
+    private static final Block[] PLANTS = {Blocks.POTTED_FERN, Blocks.POTTED_ALLIUM, Blocks.POTTED_FLOWERING_AZALEA, Blocks.POTTED_ORANGE_TULIP};
+
+    /** What one sees through the doors of the upper floor: a green board, and tables with chairs in front of it. */
+    private static void room(Build.Plan p, int x, int f) {
+        p.box(x + 8, f + 2, -5, x + 8, f + 4, -1, of(Blocks.SPRUCE_PLANKS)).box(x + 8, f + 2, -4, x + 8, f + 3, -2, of(Blocks.GREEN_TERRACOTTA));
+        for (int row = 2; row <= 4; row += 2) for (int z = -5; z <= -2; z += row == 2 ? 3 : 2) {
+            p.set(x + row + 1, f + 1, z, slab(Blocks.BIRCH_SLAB, true)).set(x + row, f + 1, z, stair(Blocks.SPRUCE_STAIRS, Direction.WEST, false));
+        }
+        p.set(x + 5, f + 2, -3, of(Blocks.POTTED_DANDELION));
     }
 
     private static final String[][] LETTERS = {{".###", "#...", ".##.", "...#", "###."}, {"#..#", "#.#.", "##..", "#.#.", "#..#"}, {"#...#", "##.##", "#.#.#", "#...#", "#...#"}};

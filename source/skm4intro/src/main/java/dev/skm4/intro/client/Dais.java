@@ -18,7 +18,8 @@ public final class Dais {
         meadow(p, p, -36, 5, 36, 13, 0, 0.12F, 9);
         meadow(p, p, -36, 14, -9, 38, 0, 0.3F, 5);
         meadow(p, p, 9, 14, 36, 38, 0, 0.3F, 6);
-        meadow(p, p, -8, 19, 8, 38, 0, 0.1F, 7);
+        meadow(p, p, -8, 14, 8, 20, 0, 0.12F, 7);
+        meadow(p, p, -8, 28, 8, 38, 0, 0.12F, 7);
         meadow(p, p, -36, -18, 36, -4, 0, 0.3F, 12);
         tree(p, -29, 0, 12, 5, 4, Blocks.OAK_LEAVES, Blocks.OAK_LOG, 41);
         return p.done().haze(Heaven.NEAR, Heaven.FAR);
