@@ -55,7 +55,7 @@ public final class Build {
         default float leaveSize(BlockPos p, int i, float k) { return 1 - k * k; }
     }
 
-    private static final int SLICE = 512;
+    private static final int SLICE = 256;
     /** The ones that hold memory of the graphics card at the moment. */
     private static final java.util.Set<Build> HELD = new java.util.HashSet<>();
 

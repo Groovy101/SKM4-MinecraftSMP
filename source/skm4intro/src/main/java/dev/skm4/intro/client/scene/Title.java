@@ -231,7 +231,7 @@ public final class Title extends Scene {
     private static Consumer<PlayerModel<?>> wave(float t, float k) { return Moves.mix(m -> { }, Moves.wave(t), k); }
 
     @Override protected View camera(float t) {
-        float k = Ease.glide((t + 0.4F) / (length + 0.9F)), shake = 0, up = 1 - Ease.smooth(t, 0.9F, 3.0F);
+        float go = (t + 0.4F) / (length + 0.5F), k = 0.3F * Ease.glide(go) + 0.7F * go, shake = 0, up = 1 - Ease.smooth(t, 0.9F, 3.0F);
         for (int i = 0; i < 4; i++) { float a = t - hit(i); if (a >= 0) shake += (0.55F + 0.15F * i) * (float) Math.exp(-6.5 * a) * Mth.cos(a * 46); }
         Vec3 eye = crane.at(k).add(0, shake * 0.16, 0);
         View v = View.at(eye, at(Mth.lerp(k, -1.4F, 0.5F), eye.y - middle.y + Mth.lerp(up, -0.6F, 5.0F), 0), Mth.lerp(up, 53, 62));
@@ -254,6 +254,12 @@ public final class Title extends Scene {
         Swarm s = new Swarm(w, new Vec3(0.6, 0.6, 0.2).normalize());
         if (w.solid()) {
             for (int i = 0; i < 4; i++) dust(s, i, t - hit(i));
+            // Where he stood a few petals are left.
+            for (int i = 0; i < 22 && t > AWAY - 0.06F; i++) {
+                float k = (t - AWAY + 0.06F) / (0.7F + 0.5F * Ease.noise(i, 71)), a = i * 2.4F + 2 * k;
+                Vec3 p = perch(t).add(Mth.sin(a) * (0.3 + 1.6 * k), 0.1 + 1.8 * i / 22 + 1.1 * k, Mth.cos(a) * (0.3 + 1.6 * k));
+                if (k < 1) Vision.petal(s, i, p.x, p.y, p.z, t, 1.7F * (1 - k * k));
+            }
             // The petals of the buildings flew into the sun; here they come out of it again and become the letters.
             for (int i = 0; i < 560; i++) {
                 int to = 1 + i % 4;
@@ -263,7 +269,7 @@ public final class Title extends Scene {
                 // The last ones pass the camera on all sides.
                 Vec3 from = at(-3, 22, -120), goal = to < 4 ? at(left[to] + SIZE + Letters.width(to) * SIZE * m, HIGH * 0.62 + 9 * c, 1) : at((i / 4 % 2 == 0 ? -1 : 1) * (9 + 9 * m), 3 + 14 * c, 36);
                 Vec3 p = from.lerp(goal, near).add(Math.sin(a) * 2, Math.cos(a) * r, Math.sin(a) * r);
-                Vision.petal(s, i, p.x, p.y, p.z, t, 3.0F * Ease.out(k * 4) * Math.min(1, (1 - k) * 5));
+                Vision.petal(s, i, p.x, p.y, p.z, t, (to < 4 ? 3.0F : 2.6F - 1.9F * k) * Ease.out(k * 4) * Math.min(1, (1 - k) * 5));
             }
         }
         if (w.solid()) for (int i = 0; i < ROCKETS.length; i++) sparks(s, i, t);
@@ -272,8 +278,8 @@ public final class Title extends Scene {
             people(w);
             if (t < AWAY && lit != null) {
                 lit.from = new Vec3(0, 1, 0);
-                lit.edge = 0.9F;
-                lit.dim = 0.10F;
+                lit.edge = 0.32F;
+                lit.dim = 0;
                 lit.crown = 0.12F + 0.5F * Ease.window(t, CROWN + 0.2F, CROWN + 0.45F, CROWN + 0.9F, CROWN + 1.3F);
                 lit.draw(w, stranger, 1);
             }
@@ -290,7 +296,6 @@ public final class Title extends Scene {
             if (t > r.in - 0.5F && t < r.in + 0.7F) Fx.whirl(w, at(r.x, 0, r.z), 1.9F, (t - r.in + 0.5F) / 1.2F, 0xFFC1D6);
             if (t > r.in) { float high = (float) (cast[i].getY() - middle.y); Fx.shadow(w, at(r.x, 0.01, r.z), 0.75F, 0.6F * Ease.span(t, r.in, r.in + 0.4F) / (1 + high)); }
         }
-        if (t > AWAY - 0.1F) Fx.burst(w, perch(t).add(0, 1, 0), 2.6F, Ease.span(t, AWAY - 0.1F, AWAY + 1.1F), 34, 0xFFC1D6);
         for (float at : new float[] {2.5F, PARTY, FLIP}) gleam(w, (t - at) / 1.2F);
         for (int i = 0; i < ROCKETS.length; i++) rocket(w, ROCKETS[i], i, t);
         Fx.drift(w, t, 130, 0xFFC1D6);

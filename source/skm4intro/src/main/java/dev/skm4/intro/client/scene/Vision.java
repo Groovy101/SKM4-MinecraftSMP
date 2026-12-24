@@ -94,20 +94,21 @@ public final class Vision extends Scene {
             if (Math.hypot(x - eye.x, z - eye.z) < 5) continue;
             float y = stage.top(x, z);
             BlockState s = set.level.getBlockState(net.minecraft.core.BlockPos.containing(x, y - 1, z));
-            if (!s.getFluidState().isEmpty()) s = Blocks.PRISMARINE.defaultBlockState();
+            boolean wet = !s.getFluidState().isEmpty();
+            if (wet) s = Blocks.PRISMARINE.defaultBlockState();
             else if (s.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL || !s.isSolidRender(set.level, net.minecraft.core.BlockPos.ZERO) && !(s.getBlock() instanceof LeavesBlock)) s = Blocks.GRASS_BLOCK.defaultBlockState();
             if (Ease.noise(i, 3) > 0.5F) s = TOYS[(int) (Ease.noise(i, 4) * TOYS.length)];
             // Torn out as the wave runs over them. Half of them go on the first beat, the others beat by beat after them.
             float wave = when(r), go = SHOOT + (i % 2 == 0 ? 0 : 1 + i / 2 % 5) * Moves.BEAT + 0.12F * Ease.noise(i, 5) + (float) r * 0.003F;
             float start = i % 2 == 0 ? wave : Math.max(wave, go - 0.55F - 0.25F * Ease.noise(i, 5));
-            loose.add(new Loose(new Vec3(x, y - 0.5, z), s, start, go, 0.7F + 0.3F * Ease.noise(i, 6), y - Math.floor(y) < 0.01 && !(set.level.getBlockState(net.minecraft.core.BlockPos.containing(x, y - 1, z)).getBlock() instanceof LeavesBlock)));
+            loose.add(new Loose(new Vec3(x, y - 0.5, z), s, start, go, 0.7F + 0.3F * Ease.noise(i, 6), !wet && y - Math.floor(y) < 0.01 && !(set.level.getBlockState(net.minecraft.core.BlockPos.containing(x, y - 1, z)).getBlock() instanceof LeavesBlock)));
         }
         circle = Rail.through(at(YAW, -52, 7, 60), at(YAW, -46, 11, 57), at(YAW, -37, 16, 53));
         // Along the corridor, out over the railing at its end, and up until one can look into the arena.
         hall = Rail.through(at(0, 6, School.CORRIDOR_Y + 1.9, School.CORRIDOR_Z), at(0, 15, School.CORRIDOR_Y + 1.85, 2.15), at(0, 24, School.CORRIDOR_Y + 2.1, 2.2), at(0, 31.5, School.CORRIDOR_Y + 6.5, 4), at(0, 41, School.CORRIDOR_Y + 13.5, 9.5));
         wide = Rail.through(at(YAW, -95, 14, 86), at(YAW, -105, 17, 95), at(YAW, -114, 21, 103));
         // The way of somebody who is late: down the corridor and in at the door.
-        late = Rail.through(at(0, 11, School.CORRIDOR_Y, 2.2), at(0, 16.6, School.CORRIDOR_Y, 2.1), at(0, 18.4, School.CORRIDOR_Y, 1.0), at(0, 18.6, School.CORRIDOR_Y, -1.6));
+        late = Rail.through(at(0, 9.5, School.CORRIDOR_Y, 2.2), at(0, 16.6, School.CORRIDOR_Y, 2.1), at(0, 18.4, School.CORRIDOR_Y, 1.0), at(0, 18.6, School.CORRIDOR_Y, -1.6));
     }
 
     private static final float YAW = Campus.TURNED;
@@ -135,14 +136,14 @@ public final class Vision extends Scene {
         for (Actor a : pupils) a.away();
         if (t < FLY - 0.05F || t >= WIDE) return;
         // One is late, one leans on the railing and turns round.
-        float run = (t - 9.0F) / 1.9F, way = late.length * run;
+        float run = (t - 8.85F) / 1.55F, way = late.length * run;
         if (run > -0.3F && run < 1) {
             Vec3 p = late.at(run), q = late.at(run + 0.02F);
             pupils[0].put(p, View.at(p, q, 0).yaw()).gesture(Moves.run(way)).tilt(6, 0);
         }
         if (t < 11.6F) {
             float turn = Ease.smooth(t, 9.0F, 9.6F);
-            pupils[1].put(at(0, 16.8, School.CORRIDOR_Y, 3.62), Mth.lerp(turn, 0, 75)).gesture(Moves.both(Moves.idle(t, 4), Moves.mix(Moves.fish(0), Moves.waveLeft(t), turn)));
+            pupils[1].put(at(0, 18.2, School.CORRIDOR_Y, 3.6), Mth.lerp(turn, 0, 75)).gesture(Moves.both(Moves.idle(t, 4), Moves.mix(Moves.fish(0), Moves.waveLeft(t), turn)));
             if (turn > 0.2F) pupils[1].lookAt(camera(t).pos());
         }
         // A team in the ring: heads together, and then everybody jumps.
@@ -228,8 +229,10 @@ public final class Vision extends Scene {
         for (int j = 0; j < RAYS; j++) {
             Vec3 a = onLand(r, j, 0.4F), b = onLand(r, j + 1, 0.4F), c = onLand(in, j, 0.4F);
             // Not up the side of a tree.
-            float flat = fade * (1 - Ease.smooth((float) Math.max(Math.abs(a.y - b.y), Math.abs(a.y - c.y)), 3, 7));
+            float flat = fade * (1 - Ease.smooth((float) Math.max(Math.abs(a.y - b.y), Math.abs(a.y - c.y)), 1.5F, 4.5F));
             Fx.sheet(w, Look.GOLD, c, 0, a, 0.8F * flat, b, 0.8F * flat, onLand(in, j + 1, 0.4F), 0);
+            // Close to the camera there is only the light on the ground.
+            flat *= Ease.smooth((float) a.distanceTo(w.cam()), 12, 24);
             Fx.sheet(w, 0xFFE3A0, a, 0.8F * flat, a.add(0, high, 0), 0, b.add(0, high, 0), 0, b, 0.8F * flat);
         }
     }
@@ -247,7 +250,7 @@ public final class Vision extends Scene {
             float up = high * out - dip + 5 * k + 8.5F * k * k, turn = 0.2F * k * k, in = 1 - 0.55F * Ease.smooth(k / 3.4F);
             // What is left is a hole, for as long as the camera looks at the ground.
             float open = 1 - Ease.smooth(t, 2.4F, 3);
-            if (l.hole && open > 0 && i % 2 == 0 && near(l, eye)) s.block(Blocks.COARSE_DIRT.defaultBlockState(), l.from.x, l.from.y + 0.5, l.from.z, 0, 0.3F * i, 1.15F * open, 0.05F, 1.15F * open, 0x300000);
+            if (l.hole && open > 0 && i % 2 == 0 && near(l, eye)) s.block(Blocks.COARSE_DIRT.defaultBlockState(), Math.floor(l.from.x) + 0.5, l.from.y + 0.505, Math.floor(l.from.z) + 0.5, 0, 0, open, 0.02F, open, 0x700000);
             if (up > 95) continue;
             double x = l.from.x - focus.x, z = l.from.z - focus.z, c = Math.cos(turn), d = Math.sin(turn), shake = k > 0 ? 0 : 0.05 * Math.sin(a * 70 + i) * (1 - Ease.span(a, 0, 0.5F));
             Vec3 now = new Vec3(focus.x + (x * c - z * d) * in + shake, l.from.y + up, focus.z + (x * d + z * c) * in);
@@ -284,7 +287,7 @@ public final class Vision extends Scene {
     /** What is left of every wall and roof flies into the sun, slowly first. The title goes on from there. */
     private void petals(Swarm s, float t, Vec3 sun) {
         Vec3 to = wide.at(1).add(sun.scale(230));
-        for (int i = 0; i < 1000; i++) {
+        for (int i = 0; i < 800; i++) {
             float n = Ease.noise(i, 62), a = t - GO + 0.1F - Ease.noise(i, 61) * 1.3F, k = a / (2 + 0.5F * n), far = 0.03F * Ease.clamp(k * 3) + 0.8F * (float) Math.pow(Ease.clamp(k), 2.4), wind = Math.min(1, a) * (1 - far);
             if (a <= 0) continue;
             Vec3 p = campus.somewhere(i), at = at(YAW, p.x, p.y, p.z).lerp(to, far);

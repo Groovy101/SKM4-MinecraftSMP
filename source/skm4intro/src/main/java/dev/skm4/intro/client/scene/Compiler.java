@@ -78,7 +78,7 @@ public final class Compiler extends Scene {
         cue(RISE, () -> Score.sound(SoundEvents.AMETHYST_BLOCK_CHIME, 0.8F, 0.8F));
         cue(TOYS, () -> Score.sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F, 0.8F));
         // Something bright falls past him.
-        cue(4.75F, () -> Score.sound(SoundEvents.AMETHYST_CLUSTER_HIT, 1.5F, 0.6F));
+        cue(4.65F, () -> Score.sound(SoundEvents.AMETHYST_CLUSTER_HIT, 1.5F, 0.6F));
         cue(TIP + 0.4F, () -> Score.sound(SoundEvents.ARMOR_EQUIP_GOLD.value(), 1.3F, 0.35F));
         cue(CALL, () -> Score.sound(SoundEvents.BEACON_POWER_SELECT, 1.4F, 0.6F));
         cue(SNAP, () -> { Score.sound(SoundEvents.PLAYER_ATTACK_CRIT, 0.6F, 0.8F); Score.sound(SoundEvents.BEACON_DEACTIVATE, 1.5F, 0.4F); });
@@ -333,12 +333,12 @@ public final class Compiler extends Scene {
         }
         if (t < TOYS) {
             // From below, and then further and further away, until he is small.
-            float k = Ease.glide((t - RISE + 0.1F) / (TOYS - RISE + 0.3F));
+            float k = Ease.smooth((t - RISE + 0.1F) / (TOYS - RISE + 0.3F));
             return new float[] {Mth.lerp(k, 36, -6), Mth.lerp(k, 4.6F, 11), Mth.lerp(k, 0.45F, 0.9F), Mth.lerp(k, 0.25F, 0), Mth.lerp(k, 1.75F, 1.7F), 48};
         }
         if (t < BACK) {
             float k = Ease.glide((t - TOYS + 0.1F) / (BACK - TOYS + 0.2F));
-            return new float[] {Mth.lerp(k, 100, 122), Mth.lerp(k, 3.3F, 2.9F), Mth.lerp(k, 1.55F, 1.85F), 0.45F, 1.82F, 46};
+            return new float[] {Mth.lerp(k, 100, 122), Mth.lerp(k, 4.0F, 3.5F), Mth.lerp(k, 1.6F, 1.9F), 0.55F, 2.05F, 46};
         }
         float k = Ease.glide((t - BACK + 0.1F) / (length - BACK)), call = Ease.smooth(t, CALL - 0.7F, CALL + 0.9F);
         return new float[] {Mth.lerp(k, 218, 172), Mth.lerp(k, 3.6F, 4.6F) + 1.9F * call, Mth.lerp(k, 2.0F, 1.7F) - 0.5F * call, 0, 1.72F + 1.0F * Ease.smooth(t, CALL - 0.4F, CALL + 0.6F), 48};
@@ -399,9 +399,9 @@ public final class Compiler extends Scene {
             size *= 1 - 0.75F * k;
         }
         float pop = Ease.pop(Ease.span(t, wake, wake + 0.45F));
-        // The card with his name stays free.
-        float card = Ease.window(t, 1.4F, 1.9F, 4.2F, 4.6F);
-        if (card > 0) {
+        // The card with his name stays free, and he himself while he rises.
+        float card = t < RISE ? Ease.smooth(t, 1.4F, 1.9F) : 0, clear = t < RISE ? 0 : 1 - Ease.smooth(t, RISE + 1.7F, RISE + 2.8F);
+        if (card > 0 || clear > 0) {
             View v = camera(t);
             Vec3 ahead = v.look(), right = new Vec3(-ahead.z, 0, ahead.x).normalize(), up = right.cross(ahead);
             float wide = 2 * Mth.sin(v.fov() / 2 * Mth.DEG_TO_RAD) / Mth.cos(v.fov() / 2 * Mth.DEG_TO_RAD);
@@ -409,6 +409,8 @@ public final class Compiler extends Scene {
             var window = Minecraft.getInstance().getWindow();
             float aspect = window.getWidth() / (float) Math.max(1, window.getHeight()), half = Math.min(0.42F, 0.21F * aspect);
             float move = free(at[0] - aspect / 2 + Math.min(0.075F * aspect, 0.16F) + half, at[1] + 0.09F, half + 0.22F, 0.17F, card);
+            float[] him = seen(feet(t).add(0, 1.15, 0), v.pos(), ahead, right, up, wide);
+            move += free(at[0] - him[0], at[1] - him[1], 0.24F, 0.33F, clear * Ease.smooth(him[2] - at[2], -0.5F, 0.2F));
             p = p.add(up.scale(move * wide * at[2]));
             size *= 1 - 0.35F * Ease.clamp(Math.abs(move) * 6);
         }
@@ -497,11 +499,11 @@ public final class Compiler extends Scene {
     }
 
     /** 0 to 1 while something bright falls past his chest: fast, slow in front of him, fast again. */
-    private static float falling(float t) { return Ease.span(t, 4.7F, 6.0F); }
+    private static float falling(float t) { return Ease.span(t, 4.55F, 5.85F); }
 
     private Vec3 star(float t) {
         float k = 1 - 2 * falling(t);
-        return Rail.around(feet(t), facing(t) + 16 - 20 * k, 0.72, 1.32 + 2.8 * k * k * k + 0.12 * k);
+        return Rail.around(feet(t), facing(t) - 34 - 14 * k, 0.8, 1.32 + 2.8 * k * k * k + 0.12 * k);
     }
 
     /** The edge of light around him, the lights near him, and the glimpses. */
@@ -607,7 +609,7 @@ public final class Compiler extends Scene {
             if (p != null) { Fx.glow(w, p, 0.5F * k, 0xFFD070, 0.7F * k); Fx.glow(w, p, 0.16F * k, 0xFFFFFF, k); }
         }
         float fall = falling(t);
-        if (fall > 0 && fall < 1) for (int i = 0; i < 9; i++) Fx.glow(w, star(t - i * 0.035F), (i == 0 ? 0.75F : 0.3F) * (1 - i * 0.08F), i == 0 ? 0xFFE9C0 : 0xFFC05A, (0.75F - 0.075F * i) * Math.min(1, 6 * Math.min(fall, 1 - fall)));
+        if (fall > 0 && fall < 1) for (int i = 0; i < 9; i++) Fx.glow(w, star(t - i * 0.035F), (i == 0 ? 0.42F : 0.2F) * (1 - i * 0.08F), i == 0 ? 0xFFE9C0 : 0xFFC05A, (0.6F - 0.06F * i) * Math.min(1, 6 * Math.min(fall, 1 - fall)));
         // Star dust turning with the rings; gone once they have become a globe.
         float dust = Ease.smooth(t, 0.2F, 2.4F) * (1 - 0.75F * Ease.smooth(t, TOYS - 1, TOYS + 0.5F)) * (1 - Ease.smooth(t, CALL, SNAP));
         for (int i = 0; i < 170 && dust > 0; i++) {

@@ -44,7 +44,7 @@ public final class Campus {
 
     /** Called during the first pictures of the scene, when nothing of it can be seen yet. */
     public void warm() {
-        int most = clouds.warm(2);
+        int most = clouds.warm(4);
         for (Build b : all()) most = b.warm(most);
     }
 
@@ -67,7 +67,7 @@ public final class Campus {
             return new Vec3(far * SUN_X - sway * SUN_Z, k * (1 + 3 * Ease.noise(i, 2)) + k * k * (4 + 12 * Ease.noise(i, 3)), far * SUN_Z + sway * SUN_X);
         }
         /** Only some of the blocks fly, the others are petals at once: that looks the same and is much less to draw. */
-        @Override public float leaveSize(BlockPos p, int i, float k) { return i % 4 == 0 ? 1 - Ease.smooth(k) : 0; }
+        @Override public float leaveSize(BlockPos p, int i, float k) { return i % 5 == 0 ? 1 - Ease.smooth(k) : 0; }
         @Override public float leaveTurn(BlockPos p, int i, float k) { return k * k * (1 + 4 * Ease.noise(i, 5)); }
     }
 
@@ -78,7 +78,7 @@ public final class Campus {
             return new Vec3(Mth.cos(a * 6.28F + r) * 14 * r, -(34 + 26 * a) * r, Mth.sin(a * 6.28F + r) * 14 * r);
         }
         @Override public float share() { return 0.17F; }
-        @Override public float leaveSize(BlockPos p, int i, float k) { return i % 3 == 0 ? 1 - Ease.out(k * 1.6F) : 0; }
+        @Override public float leaveSize(BlockPos p, int i, float k) { return i % 5 == 0 ? 1 - Ease.out(k * 1.6F) : 0; }
         @Override public float turn(BlockPos p, int i, float k) { return 0; }
         @Override public float size(BlockPos p, int i, float k) { return Ease.out(k * 2.5F); }
     };
@@ -235,8 +235,8 @@ public final class Campus {
             float k = strength * Ease.smooth(t, 8.4F + (bay + 4) * 0.075F, 9.4F + (bay + 4) * 0.075F) * (0.9F + 0.1F * Mth.sin(t * 1.3F + bay));
             for (int j = 0; j < 6; j++) for (int r = 0; r < 3; r++) {
                 double x = bay + 1.3 + j * 0.48, y0 = FLOOR + 1.2 + 2.6 * high[r], y1 = FLOOR + 1.2 + 2.6 * high[r + 1], deep = out - 0.2;
-                Fx.sheet(w, 0xFFC36A, at.add(x, y0, out), 0.085F * k * soft[r], at.add(x, y1, out), 0.085F * k * soft[r + 1], at.add(x - back * deep, y1 - down * deep, out - deep), 0.03F * k * soft[r + 1],
-                        at.add(x - back * deep, y0 - down * deep, out - deep), 0.03F * k * soft[r]);
+                Fx.sheet(w, 0xFFC36A, at.add(x, y0, out), 0.13F * k * soft[r], at.add(x, y1, out), 0.13F * k * soft[r + 1], at.add(x - back * deep, y1 - down * deep, out - deep), 0.045F * k * soft[r + 1],
+                        at.add(x - back * deep, y0 - down * deep, out - deep), 0.045F * k * soft[r]);
             }
             // On the wall and on the floor.
             double l = bay + 1 - back * 3.4, h = bay + 4 - back * 3.4, top = FLOOR + 3.9 - down * 3.4;
