@@ -1,0 +1,14 @@
+{
+  "required": false,
+  "package": "dev.skm4.props.mixin.compat",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "AdminScreenMixin",
+    "CrosshairTargetsMixin",
+    "GiveMoneyMixin",
+    "JadeReachMixin",
+    "RadarMixin",
+    "StatusIconsMixin"
+  ],
+  "injectors": { "defaultRequire": 0 }
+}

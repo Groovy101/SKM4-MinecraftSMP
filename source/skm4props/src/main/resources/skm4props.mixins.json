@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "dev.skm4.props.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "EntityMixin",
+    "LivingEntityMixin"
+  ],
+  "client": [
+    "EntityRendererInvoker",
+    "LivingEntityRendererMixin",
+    "PlayerRendererMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

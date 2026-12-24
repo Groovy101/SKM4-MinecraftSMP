@@ -1,0 +1,33 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="skm4props"
+version="1.0.0"
+displayName="SKM4 Props"
+authors="SKM4 server team"
+description='''
+Hide and seek for admins: walk around as a barrel or a chest. Hold crouch to become the block, let go to pop out.
+'''
+
+[[mixins]]
+config="skm4props.mixins.json"
+
+# Hooks into other mods. Separate, so an update of those can only lose the hook, not crash the game.
+[[mixins]]
+config="skm4props.compat.mixins.json"
+
+[[dependencies.skm4props]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.skm4props]]
+modId="skm4core"
+type="optional"
+versionRange="[1.0.0,)"
+ordering="AFTER"
+side="BOTH"
