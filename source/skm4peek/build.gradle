@@ -1,0 +1,43 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.151'
+}
+version = mod_version
+group = 'dev.skm4'
+base { archivesName = 'skm4peek-1.21.1' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = '21.1.268'          // same as the pack
+    runs {
+        client { client() }
+        client2 { client(); gameDirectory = file('run-client2'); programArguments.addAll '--username', 'Second' }
+        server { server(); programArgument '--nogui'; gameDirectory = file('run-server') }
+    }
+    mods { skm4peek { sourceSet sourceSets.main } }
+}
+
+// Only needed to compile the bridge to Entity Model Features; the mod also runs without them. Same versions as the pack.
+def hooked = [
+    'https://cdn.modrinth.com/data/4I1XuqiY/versions/aGnXZLgh/entity_model_features-3.3.16-1.21-neoforge.jar',
+    'https://cdn.modrinth.com/data/BVzZfTc1/versions/ds8cqZB1/entity_texture_features-7.2.9-1.21-neoforge.jar',
+]
+def fetchLibs = tasks.register('fetchLibs') {
+    def dir = file('libs')
+    outputs.dir dir
+    doLast {
+        dir.mkdirs()
+        hooked.each { url ->
+            def jar = new File(dir, url.substring(url.lastIndexOf('/') + 1))
+            if (!jar.exists()) {
+                new URI(url).toURL().withInputStream { i -> jar.withOutputStream { o -> o << i } }
+            }
+        }
+    }
+}
+
+dependencies { compileOnly fileTree('libs') { builtBy fetchLibs } }
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 21 }
+processResources { inputs.property 'version', version; filesMatching('META-INF/neoforge.mods.toml') { expand version: version } }
+jar { manifest { attributes 'Implementation-Version': version } }

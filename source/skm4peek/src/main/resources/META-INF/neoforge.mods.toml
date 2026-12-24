@@ -1,0 +1,37 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="skm4peek"
+version="${version}"
+displayName="SKM4 Peek"
+authors="SKM4 server team"
+description='''
+See what your friends are doing: a live hologram of the inventory, chest or crafting table they are using, with their hand moving over it.
+'''
+
+[[mixins]]
+config="skm4peek.mixins.json"
+
+[[dependencies.skm4peek]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.skm4peek]]
+modId="watut"
+type="incompatible"
+reason="SKM4 Peek does the same job. Remove What Are They Up To (Watut) and CoroUtil."
+versionRange="[0,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.skm4peek]]
+modId="entity_model_features"
+type="optional"
+versionRange="[3.3,)"
+ordering="AFTER"
+side="CLIENT"

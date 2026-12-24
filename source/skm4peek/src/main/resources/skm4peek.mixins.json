@@ -1,0 +1,8 @@
+{
+  "required": false,
+  "package": "dev.skm4.peek.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["PlayerListMixin"],
+  "client": ["GuiGraphicsMixin", "InventoryScreenMixin", "ItemInHandLayerMixin", "PlayerModelMixin", "PlayerTabOverlayMixin"],
+  "injectors": { "defaultRequire": 0 }
+}

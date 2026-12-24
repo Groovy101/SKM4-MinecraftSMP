@@ -1,0 +1,125 @@
+{
+  "_help": "Activity -> screens. A class also stands for its subclasses; a name ending in * is a prefix; @modid is every screen of that mod. PRIVATE wins over everything: others only see 'busy'. 'icon only' never shows the screen itself. Players can add their own private screens in the settings.",
+  "NOTHING": [
+    "dev.skm4.core.client.TabMenu$Menu", "dev.skm4.core.client.CreditsScreen", "dev.skm4.core.admin.client.AdminScreen",
+    "com.simibubi.create.content.contraptions.wrench.RadialWrenchMenu", "com.simibubi.create.content.equipment.toolbox.RadialToolboxMenu",
+    "com.simibubi.create.content.schematics.client.ToolSelectionScreen", "com.simibubi.create.content.redstone.link.controller.LinkedControllerClientHandler$1",
+    "com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsScreen", "neoforge.nl.requios.effortlessbuilding.screen.RadialMenu",
+    "com.pockyl.diegesis.impl.client.focus.FocusScreen",
+    "de.keksuccino.fancymenu.*", "de.keksuccino.konkrete.*", "de.keksuccino.drippyloadingscreen.*",
+    "net.minecraft.client.gui.screens.DeathScreen", "net.minecraft.client.gui.screens.InBedChatScreen", "net.minecraft.client.gui.screens.ReceivingLevelScreen", "net.minecraft.client.gui.screens.LevelLoadingScreen",
+    "net.minecraft.client.gui.screens.ProgressScreen", "net.minecraft.client.gui.screens.ConnectScreen", "net.minecraft.client.gui.screens.WinScreen"
+  ],
+  "PRIVATE": [
+    "io.github.lightman314.lightmanscurrency.client.gui.screen.inventory.ATMScreen", "io.github.lightman314.lightmanscurrency.client.gui.screen.ATMCardScreen",
+    "io.github.lightman314.lightmanscurrency.client.gui.screen.inventory.WalletScreen", "io.github.lightman314.lightmanscurrency.client.gui.screen.inventory.WalletBankScreen",
+    "io.github.lightman314.lightmanscurrency.client.gui.screen.inventory.CoinChestScreen", "io.github.lightman314.lightmanscurrency.client.gui.screen.inventory.TransactionRegisterScreen",
+    "io.github.lightman314.lightmanscurrency.client.gui.screen.inventory.TraderStorageScreen", "io.github.lightman314.lightmanscurrency.client.gui.screen.inventory.TraderInterfaceScreen",
+    "io.github.lightman314.lightmanscurrency.client.gui.screen.inventory.EjectionRecoveryScreen", "io.github.lightman314.lightmanscurrency.client.gui.screen.inventory.TaxCollectorScreen",
+    "io.github.lightman314.lightmanscurrency.client.gui.screen.inventory.PlayerTradeScreen",
+    "io.github.lightman314.lightmanscurrency.client.gui.screen.NotificationScreen", "io.github.lightman314.lightmanscurrency.client.gui.screen.TeamManagerScreen",
+    "com.craisinlord.antos.content.client.screen.*", "com.craisinlord.antos.content.client.studio.*",
+    "dev.skm4.core.admin.client.NewsletterEditorScreen", "dev.skm4.core.client.BailScreen",
+    "de.markusbordihn.easynpc.configui.*", "de.markusbordihn.easynpc.client.screen.inventory.*",
+    "net.blay09.mods.waystones.client.gui.screen.AdminSelectionScreen",
+    "net.minecraft.client.gui.screens.inventory.AbstractCommandBlockEditScreen", "net.minecraft.client.gui.screens.inventory.StructureBlockEditScreen", "net.minecraft.client.gui.screens.inventory.JigsawBlockEditScreen",
+    "net.mehvahdjukaar.moonlight.core.client.SpawnBoxScreen", "net.mehvahdjukaar.moonlight.api.client.gui.screen.JsonEditScreen",
+    "team.creative.creativecore.common.gui.integration.*",
+    "de.maxhenkel.voicechat.gui.EnterPasswordScreen", "de.maxhenkel.voicechat.gui.CreateGroupScreen", "de.maxhenkel.voicechat.gui.group.*",
+    "me.chrr.camerapture.gui.UploadScreen",
+    "net.minecraft.client.gui.screens.multiplayer.*", "net.minecraft.client.gui.screens.reporting.*", "net.minecraft.client.gui.screens.social.*", "com.mojang.realmsclient.*",
+    "dev.ftb.mods.ftbteams.client.gui.*", "dev.ftb.mods.ftblibrary.config.ui.*",
+    "com.mrcrayfish.furniture.refurbished.client.gui.screen.PostBoxScreen", "com.mrcrayfish.furniture.refurbished.client.gui.screen.ComputerScreen", "@pcs"
+  ],
+  "OTHER icon only": [
+    "dev.lucaargolo.charta.*", "net.exavior.jackpot.gui.screen.CardTableScreen", "net.exavior.jackpot.gui.screen.CardHandScreen", "net.exavior.jackpot.gui.screen.BlackjackScreen",
+    "net.exavior.jackpot.gui.screen.CardDeckConfigScreen", "net.exavior.jackpot.gui.screen.PlinkoConfigScreen", "net.exavior.jackpot.gui.screen.PoolConfigScreen",
+    "@blockandboard", "@pooltable", "de.markusbordihn.easynpc.client.screen.dialog.DialogScreen"
+  ],
+  "INVENTORY": [
+    "net.minecraft.client.gui.screens.inventory.InventoryScreen", "top.theillusivec4.curios.client.gui.CuriosScreen",
+    "org.violetmoon.quark.addons.oddities.client.screen.BackpackInventoryScreen", "lain.mods.cos.impl.client.gui.GuiCosArmorInventory"
+  ],
+  "CREATIVE": ["net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"],
+  "CRAFTING": [
+    "net.minecraft.client.gui.screens.inventory.CraftingScreen", "net.minecraft.client.gui.screens.inventory.CrafterScreen", "net.minecraft.client.gui.screens.inventory.StonecutterScreen",
+    "net.minecraft.client.gui.screens.inventory.LoomScreen", "net.minecraft.client.gui.screens.inventory.CartographyTableScreen", "earth.terrarium.chipped.client.screens.WorkbenchScreen",
+    "de.geheimagentnr1.manyideas_core.elements.blocks.*", "net.jewelry.client.GemCuttingScreen", "com.razz.decocraft.client.screens.DecobenchScreen", "com.razz.decocraft.client.screens.DecomposerScreen",
+    "com.unlikepaladin.pfm.client.screens.WorkbenchScreen", "com.simibubi.create.content.equipment.blueprint.BlueprintScreen", "net.mcreator.butchery.client.gui.MeatgrinderguiScreen",
+    "net.mcreator.butchery.client.gui.PestleandmotarguiScreen", "net.mcreator.butchery.client.gui.TaxidermystationguiScreen", "com.craisinlord.antarchy.content.client.screen.RoyalJudgmentScreen",
+    "com.mrcrayfish.furniture.refurbished.client.gui.screen.WorkbenchScreen"
+  ],
+  "FORGING": ["net.minecraft.client.gui.screens.inventory.AnvilScreen", "net.minecraft.client.gui.screens.inventory.SmithingScreen", "com.iafenvoy.iceandfire.screen.gui.DragonForgeScreen"],
+  "STORAGE": [
+    "net.minecraft.client.gui.screens.inventory.ContainerScreen", "net.minecraft.client.gui.screens.inventory.ShulkerBoxScreen", "net.minecraft.client.gui.screens.inventory.DispenserScreen",
+    "net.minecraft.client.gui.screens.inventory.HopperScreen", "net.minecraft.client.gui.screens.inventory.HorseInventoryScreen",
+    "org.violetmoon.quark.addons.oddities.client.screen.CrateScreen", "org.violetmoon.quark.content.management.client.screen.HeldShulkerBoxScreen", "org.violetmoon.quark.content.automation.client.screen.TroughScreen",
+    "com.razz.decocraft.client.screens.DecoStorageScreen", "net.mehvahdjukaar.supplementaries.client.screens.VariableSizeContainerScreen", "net.mehvahdjukaar.supplementaries.client.screens.PresentScreen",
+    "net.mehvahdjukaar.supplementaries.client.screens.TrappedPresentScreen", "net.mehvahdjukaar.supplementaries.client.screens.PulleyScreen", "net.mehvahdjukaar.supplementaries.client.screens.NoticeBoardScreen",
+    "io.github.lucaargolo.kibe.client.screen.EntangledChestScreen", "io.github.lucaargolo.kibe.client.screen.EntangledBagScreen", "io.github.lucaargolo.kibe.client.screen.CoolerScreen",
+    "io.github.lucaargolo.kibe.client.screen.CoolerBlockItemScreen", "io.github.lucaargolo.kibe.client.screen.TrashCanScreen", "io.github.lucaargolo.kibe.client.screen.PocketTrashCanScreen",
+    "io.github.lucaargolo.kibe.client.screen.VacuumHopperScreen", "com.unlikepaladin.pfm.client.screens.FreezerScreen", "com.unlikepaladin.pfm.client.screens.TrashcanScreen",
+    "net.mcreator.butchery.client.gui.FreezerinventoryScreen", "com.simibubi.create.content.equipment.toolbox.ToolboxScreen", "net.mhaks.dustydecorations.gui.screen.custom.VintageCashRegisterScreen",
+    "dev.skm4.core.client.ParcelScreen", "com.mrcrayfish.backpacked.client.gui.screen.inventory.*", "com.mrcrayfish.furniture.refurbished.client.gui.screen.RecyclingBinScreen",
+    "com.mrcrayfish.furniture.refurbished.client.gui.screen.FreezerScreen", "net.mcreator.testt.client.gui.HappyGhastInventoryScreen", "com.craisinlord.antarchy.content.client.screen.DorrieInventoryScreen",
+    "net.raptorzizi.fangs_n_claws.entity.horse.HorseArmorScreen", "com.iafenvoy.iceandfire.screen.gui.DragonScreen", "com.iafenvoy.iceandfire.screen.gui.HippogryphScreen", "com.iafenvoy.iceandfire.screen.gui.HippocampusScreen"
+  ],
+  "COOKING": [
+    "net.minecraft.client.gui.screens.inventory.AbstractFurnaceScreen", "vectorwing.farmersdelight.client.gui.CookingPotScreen", "net.satisfy.farm_and_charm.client.gui.CookingPotGui",
+    "net.satisfy.farm_and_charm.client.gui.RoasterGui", "net.satisfy.farm_and_charm.client.gui.StoveGui", "umpaz.brewinandchewin.client.gui.KegScreen", "com.unlikepaladin.pfm.client.screens.OvenScreen",
+    "com.unlikepaladin.pfm.client.screens.MicrowaveScreen", "com.craisinlord.antarchy.content.client.screen.GiantFryingPanScreen", "com.mrcrayfish.furniture.refurbished.client.gui.screen.StoveScreen",
+    "com.mrcrayfish.furniture.refurbished.client.gui.screen.MicrowaveScreen"
+  ],
+  "BREWING": ["net.minecraft.client.gui.screens.inventory.BrewingStandScreen"],
+  "ENCHANTING": [
+    "net.minecraft.client.gui.screens.inventory.EnchantmentScreen", "net.minecraft.client.gui.screens.inventory.GrindstoneScreen", "net.minecraft.client.gui.screens.inventory.BeaconScreen",
+    "org.violetmoon.quark.addons.oddities.client.screen.MatrixEnchantingScreen", "com.iafenvoy.iceandfire.screen.gui.LecternScreen", "com.iafenvoy.iceandfire.screen.gui.PodiumScreen", "@botania"
+  ],
+  "TRADING": [
+    "net.minecraft.client.gui.screens.inventory.MerchantScreen", "io.github.lightman314.lightmanscurrency.client.gui.screen.inventory.TraderScreen",
+    "io.github.lightman314.lightmanscurrency.client.gui.screen.inventory.MintScreen", "io.github.lightman314.lightmanscurrency.client.gui.screen.inventory.TicketStationScreen",
+    "net.mehvahdjukaar.supplementaries.client.screens.RedMerchantScreen", "com.bobmowzie.mowziesmobs.client.gui.*"
+  ],
+  "TRADING icon only": [
+    "io.github.lightman314.lightmanscurrency.client.gui.screen.NetworkTerminalScreen", "com.simibubi.create.content.logistics.stockTicker.StockKeeperRequestScreen"
+  ],
+  "MAP icon only": [
+    "xaero.map.gui.*", "xaero.common.gui.*", "com.chaosthedude.naturescompass.gui.*", "dev.skm4.core.client.GerakScreen", "dev.skm4.core.client.GerakGpsScreen",
+    "net.blay09.mods.waystones.client.gui.screen.*", "dev.ftb.mods.ftbchunks.client.gui.*"
+  ],
+  "QUESTS": ["io.ejekta.bountiful.client.*"],
+  "QUESTS icon only": [
+    "betteradvancements.common.gui.*", "net.minecraft.client.gui.screens.advancements.*", "vazkii.patchouli.client.gui.GuiAdvancementsExt", "dev.ftb.mods.ftbquests.client.gui.*"
+  ],
+  "READING icon only": [
+    "vazkii.patchouli.client.book.gui.*", "net.mcreator.luminousbeasts.client.gui.*", "net.minecraft.client.gui.screens.inventory.BookViewScreen", "de.maxhenkel.gravestone.gui.*",
+    "com.unlikepaladin.pfm.client.screens.PFMBookScreen", "dev.skm4.core.client.NewsletterScreen", "dev.skm4.core.client.KeyGuideScreen", "net.createmod.ponder.foundation.ui.AbstractPonderScreen",
+    "com.iafenvoy.iceandfire.screen.gui.bestiary.*"
+  ],
+  "RECIPES icon only": ["dev.emi.emi.screen.RecipeScreen", "dev.emi.emi.screen.BoMScreen"],
+  "WRITING icon only": [
+    "net.minecraft.client.gui.screens.inventory.BookEditScreen", "vazkii.patchouli.client.book.gui.GuiBookWriter", "net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen",
+    "vectorwing.farmersdelight.client.gui.CanvasSignEditScreen", "vectorwing.farmersdelight.client.gui.HangingCanvasSignEditScreen", "net.mehvahdjukaar.supplementaries.client.screens.SignPostScreen",
+    "net.mehvahdjukaar.supplementaries.client.screens.DoormatScreen", "net.mehvahdjukaar.supplementaries.client.screens.SpeakerBlockScreen", "net.mehvahdjukaar.supplementaries.client.screens.BlackBoardScreen",
+    "net.satisfy.bakery.client.gui.StreetSignEditGui", "net.satisfy.farm_and_charm.client.gui.PetBowlEditGui", "net.satisfy.foundation.client.gui.WallDecorationEditScreen",
+    "com.simibubi.create.content.equipment.clipboard.ClipboardScreen", "com.mrcrayfish.furniture.refurbished.client.gui.screen.DoorMatScreen"
+  ],
+  "CHAT icon only": ["net.minecraft.client.gui.screens.ChatScreen"],
+  "PHONE icon only": ["@handyphone"],
+  "BUILDING": [
+    "com.simibubi.create.content.schematics.table.SchematicTableScreen", "com.simibubi.create.content.schematics.cannon.SchematicannonScreen", "neoforge.nl.requios.effortlessbuilding.screen.RandomizerScreen"
+  ],
+  "BUILDING icon only": [
+    "com.simibubi.create.content.schematics.client.*", "com.simibubi.create.content.equipment.zapper.*", "com.simibubi.create.content.equipment.symmetryWand.*", "neoforge.nl.requios.effortlessbuilding.*",
+    "org.violetmoon.quark.content.experimental.client.screen.*", "com.yuushya.gui.*", "net.conczin.immersive_paintings.client.gui.*", "me.chrr.camerapture.gui.*"
+  ],
+  "MACHINE": ["com.simibubi.create.*", "io.github.lucaargolo.kibe.client.screen.*", "net.exavior.jackpot.gui.screen.SlotMachineScreen", "net.exavior.jackpot.gui.screen.PlinkoScreen", "net.exavior.jackpot.gui.screen.PoolScreen"],
+  "LOOKS icon only": ["com.mrcrayfish.backpacked.client.gui.screen.CustomiseBackpackScreen"],
+  "MENU icon only": [
+    "net.minecraft.client.gui.screens.PauseScreen", "net.minecraft.client.gui.screens.options.*", "net.minecraft.client.gui.screens.packs.*", "net.neoforged.neoforge.client.gui.*",
+    "com.blamejared.controlling.client.*", "net.zynwro.afkstation.*", "net.irisshaders.iris.gui.*", "net.caffeinemc.mods.sodium.*", "com.seibel.distanthorizons.*", "xaero.lib.client.gui.*",
+    "xaeroplus.*", "snownee.jade.gui.*", "dlovin.inventoryhud.gui.*", "traben.tconfig.gui.*", "me.shedaniel.clothconfig2.gui.*", "dev.isxander.yacl3.gui.*", "me.fzzyhmstrs.fzzy_config.screen.*",
+    "com.teamresourceful.resourcefulconfig.client.*", "org.violetmoon.zeta.client.config.*", "net.createmod.catnip.config.ui.*", "io.github.lightman314.lightmanscurrency.api.config.client.*",
+    "net.mehvahdjukaar.moonlight.core.client.config.*", "de.maxhenkel.voicechat.gui.*", "com.iafenvoy.jupiter.render.screen.*", "dev.emi.emi.screen.ConfigScreen"
+  ]
+}
