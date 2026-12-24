@@ -187,12 +187,13 @@ public final class Owners extends Scene {
     }
 
     /** The staff goes with every whole stride: set down in front, passed, swung forward again. */
+    private static final float DOWN = 0.35F;
     private static float cycle(float far) { return Mth.frac(far / STRIDE + 0.5F); }
-    private static float reach(float far, float going) { return Mth.lerp(going, 0.92F, 0.74F + 0.28F * Mth.cos(cycle(far) * Mth.TWO_PI)); }
+    private static float reach(float far, float going) { return Mth.lerp(going, 0.92F, 0.64F + 0.38F * Mth.cos(cycle(far) * Mth.TWO_PI)); }
 
     /** Where the staff of somebody who walks touches the ground, or how high it is lifted on the way to the next place. */
     private static Vec3 foot(Actor a, float far, float going) {
-        float c = cycle(far), swing = Ease.smooth(c, 0.5F, 1), ahead = c < 0.5F ? 0.66F - STRIDE * c : Mth.lerp(swing, 0.66F - STRIDE * 0.5F, 0.66F), up = c < 0.5F ? 0 : 0.2F * Moves.arc((c - 0.5F) * 2);
+        float c = cycle(far), swing = Ease.smooth(c, DOWN, 1), ahead = c < DOWN ? 0.52F - STRIDE * c : Mth.lerp(swing, 0.52F - STRIDE * DOWN, 0.52F), up = c < DOWN ? 0 : 0.2F * Moves.arc((c - DOWN) / (1 - DOWN));
         Vec3 f = Vec3.directionFromRotation(0, a.yBodyRot);
         return a.position().add(f.scale(Mth.lerp(going, 0.5F, ahead))).add(new Vec3(-f.z, 0, f.x).scale(0.52)).add(0, up * going, 0);
     }
