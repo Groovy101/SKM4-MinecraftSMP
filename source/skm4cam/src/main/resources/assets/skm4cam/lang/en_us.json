@@ -1,0 +1,9 @@
+{
+  "key.skm4cam.toggle": "Freecam (admins only)",
+  "msg.skm4cam.on": "Freecam: your body stays here. %s takes you back.",
+  "msg.skm4cam.off": "Back in your body.",
+  "msg.skm4cam.hurt": "Your body was hurt, so you are back in it.",
+  "msg.skm4cam.busy": "The camera is busy. Try again in a moment.",
+  "msg.skm4cam.ride": "Get off first, or the keys would drive what you are riding.",
+  "msg.skm4cam.edge": "This is as far as you can see from your body."
+}

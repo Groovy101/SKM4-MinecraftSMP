@@ -1400,8 +1400,12 @@ hash = "e6c590903ab9902bcacfc92da2510cc289f1ccd93e27e997cabc12f9d1c4e550"
 metafile = true
 
 [[files]]
+file = "mods/skm4cam-1.21.1-1.0.0.jar"
+hash = "0f754d1c14d2efe01bc988ba3f71b682e7f9394a50acc1fc88ba69c5141bcc33"
+
+[[files]]
 file = "mods/skm4core-1.21.1-1.0.0.jar"
-hash = "9d9c5c2ef41290f7ae44f44e12c68c6729d21d92f30ec972a20abce919724758"
+hash = "c8d21580e1ae57480f9d279652626fc4a74e84776a2fa1c844251de99d9b6466"
 
 [[files]]
 file = "mods/skm4fair-1.21.1-1.0.0.jar"

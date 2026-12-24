@@ -1,0 +1,10 @@
+{
+  "required": true,
+  "package": "dev.skm4.cam.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "EntityMixin",
+    "LocalPlayerMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

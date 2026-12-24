@@ -1,0 +1,10 @@
+{
+  "required": false,
+  "package": "dev.skm4.cam.mixin.compat",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "AfkStationMixin",
+    "CreateControlsMixin"
+  ],
+  "injectors": { "defaultRequire": 0 }
+}
