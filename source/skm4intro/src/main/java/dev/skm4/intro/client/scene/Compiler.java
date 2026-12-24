@@ -3,7 +3,6 @@ package dev.skm4.intro.client.scene;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.skm4.intro.client.Actor;
-import dev.skm4.intro.client.Deck;
 import dev.skm4.intro.client.Ease;
 import dev.skm4.intro.client.Fx;
 import dev.skm4.intro.client.Look;
@@ -14,6 +13,7 @@ import dev.skm4.intro.client.Titles;
 import dev.skm4.intro.client.View;
 import dev.skm4.intro.client.WorldDraw;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -22,7 +22,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -35,7 +34,7 @@ import net.neoforged.fml.ModList;
 
 /** Night. Somebody hovers in the dark and works; the mods light up around him one by one, and he plays them like an orchestra. */
 public final class Compiler extends Scene {
-    private static final int MOST = 56;
+    private static final int MOST = 56, HOUSE = 28;
     /** Bar lines: the light reaches his face, he stands up, tree and house, both hands up. */
     private static final float FACE = 2.22F, RISE = 4.44F, TOYS = 8.89F, CALL = 14.8F, SNAP = 15.62F;
     private static final Item[] PRETTY = {Items.DIAMOND_PICKAXE, Items.GRASS_BLOCK, Items.ENDER_EYE, Items.CAKE, Items.CRAFTING_TABLE, Items.AMETHYST_CLUSTER, Items.ELYTRA, Items.REDSTONE_LAMP,
@@ -45,16 +44,15 @@ public final class Compiler extends Scene {
             Items.COOKIE, Items.CARVED_PUMPKIN, Items.SADDLE, Items.PINK_GLAZED_TERRACOTTA, Items.ENCHANTED_BOOK, Items.WARPED_NYLIUM, Items.RABBIT_STEW, Items.LODESTONE, Items.AXOLOTL_BUCKET,
             Items.SHROOMLIGHT, Items.COMPASS, Items.MOSS_BLOCK, Items.GOLDEN_CARROT, Items.BEACON, Items.SPORE_BLOSSOM, Items.CHISELED_QUARTZ_BLOCK, Items.FLOWERING_AZALEA, Items.DRAGON_EGG};
 
-    private Stage.Spot spot;
-    /** The ground under him, and the yaw from which the camera sees him first. */
+    /** The place under his feet: on open land the ground, elsewhere just above the trees or the water. And the yaw from which the camera sees him first. */
     private Vec3 foot;
     private float seat;
-    /** What the camera has to rise by to stay clear of the ground, along its way. */
-    private final float[] lift = new float[65];
     private Fx.Pool pool;
+    /** The first half are things for a house, so blocks as far as there are any. */
     private List<ItemStack> toys;
-    private float[] big;
+    private boolean[] block;
     private int mods;
+    private static final ItemStack LOG = new ItemStack(Items.OAK_LOG);
     private Actor hero;
 
     public Compiler(float from, float to) { super("compiler", from, to); }
@@ -62,48 +60,43 @@ public final class Compiler extends Scene {
     // ---- before the film ----
 
     @Override protected void prepare() {
-        float best = -1.0e9F;
+        float best = -1.0e9F, turn = 0;
+        Vec3 where = set.stage.heart;
         for (Stage.Spot s : set.stage.spots) for (int i = 0; i < 24; i++) {
-            float score = rate(s, i * 15);
-            if (score > best) { best = score; spot = s; seat = i * 15; }
+            float y = height(s, i * 15), ground = set.stage.ground(s.at().x, s.at().z), score = Math.min(s.radius(), 8) * 0.3F - Math.min(20, y - ground) * 0.5F;
+            if (score <= best) continue;
+            best = score;
+            where = new Vec3(s.at().x, y, s.at().z);
+            turn = i * 15;
         }
-        foot = spot.at();
-        for (int i = 0; i < lift.length; i++) {
-            Vec3 eye = eye(length * i / (lift.length - 1), 0);
-            float need = 0;
-            for (int j = 0; j < 9; j++) need = Math.max(need, set.stage.ground(eye.x + j % 3 - 1, eye.z + j / 3 - 1) + 0.8F - (float) eye.y);
-            // Over a deck it must not be lower than the planks either.
-            if (spot.deck()) need = Math.max(need, (float) (foot.y + 0.5 - eye.y));
-            lift[i] = need;
-        }
-        for (int round = 0; round < 6; round++) for (int i = 0; i < lift.length; i++) {
-            float a = lift[Math.max(0, i - 1)], b = lift[Math.min(lift.length - 1, i + 1)];
-            lift[i] = Math.max(lift[i], (a + b) / 2);
-        }
-        pool = new Fx.Pool(set.stage, foot, 8, spot.deck());
+        foot = where;
+        seat = turn;
+        pool = new Fx.Pool(set.stage, foot, 9);
         mods = ModList.get().size();
         toys = toys();
-        big = new float[toys.size()];
-        for (int i = 0; i < big.length; i++) {
-            BakedModel m = Minecraft.getInstance().getItemRenderer().getItemModelShaper().getItemModel(toys.get(i));
-            big[i] = m.isGui3d() ? 1.75F : 1.05F;
-        }
+        block = new boolean[toys.size()];
+        for (int i = 0; i < block.length; i++) block[i] = solid(toys.get(i));
     }
 
-    /** How well the whole camera move works here. */
-    private float rate(Stage.Spot s, float yaw) {
-        foot = s.at();
+    /** How high he has to be here, so that nothing stands between him and the camera all the way around. */
+    private float height(Stage.Spot s, float yaw) {
+        foot = new Vec3(s.at().x, 0, s.at().z);
         seat = yaw;
-        float score = Math.min(s.radius(), 7) * 0.7F - (s.deck() ? 1.5F : 0);
-        Vec3 chest = foot.add(0, 1.6, 0);
-        for (int i = 0; i <= 12; i++) {
-            Vec3 eye = eye(length * i / 12, 0);
-            if (eye.y < set.stage.ground(eye.x, eye.z) + 0.5) score -= 3;
-            if (!set.level.getBlockState(BlockPos.containing(eye)).isAir()) score -= 3;
-            if (!set.stage.sees(eye, chest) || !set.stage.sees(chest, eye)) score -= 2.5F;
+        float y = set.stage.ground(foot.x, foot.z);
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) y = Math.max(y, set.stage.top(foot.x + x, foot.z + z) - 0.1F);
+        Vec3 chest = foot.add(0, 1.3, 0);
+        for (int i = 0; i <= 16; i++) {
+            Vec3 eye = eye(length * i / 16);
+            for (int j = 0; j < 9; j++) y = Math.max(y, set.stage.top(eye.x + j % 3 - 1, eye.z + j / 3 - 1) + 0.6F - (float) eye.y);
+            for (int j = 1; j < 4; j++) {
+                Vec3 p = chest.lerp(eye, j / 4F);
+                y = Math.max(y, set.stage.top(p.x, p.z) + 0.2F - (float) p.y);
+            }
         }
-        return score;
+        return y;
     }
+
+    private static boolean solid(ItemStack s) { return Minecraft.getInstance().getItemRenderer().getItemModelShaper().getItemModel(s).isGui3d(); }
 
     /** One or two things of every mod that has things. The same ones on every computer with the same mods. */
     private List<ItemStack> toys() {
@@ -127,10 +120,13 @@ public final class Compiler extends Scene {
             }
         }
         for (Item i : PRETTY) if (out.size() < MOST) out.add(new ItemStack(i));
-        // Mixed, so blocks and tools of one mod don't stand side by side.
-        List<ItemStack> mixed = new ArrayList<>();
-        for (int i = 0; i < out.size(); i++) mixed.add(out.get(i * 23 % out.size()));
-        return out.size() % 23 == 0 ? out : mixed;
+        // Mixed, so things of one mod don't stand side by side.
+        out.sort(Comparator.comparingInt(s -> (BuiltInRegistries.ITEM.getKey(s.getItem()).toString().hashCode() * 0x9E3779B9) >>> 8));
+        List<ItemStack> house = new ArrayList<>(), rest = new ArrayList<>();
+        for (ItemStack s : out) (solid(s) && house.size() < HOUSE ? house : rest).add(s);
+        while (house.size() < Math.min(HOUSE, out.size() / 2)) house.add(rest.removeFirst());
+        house.addAll(rest);
+        return house;
     }
 
     /** Only things with an ordinary picture: no missing ones, and none that a mod draws by code of its own. */
@@ -176,7 +172,7 @@ public final class Compiler extends Scene {
                 Ease.pop(Ease.span(t, RISE - 0.05F, RISE + 0.6F)));
         // One toy over each hand. Lifted a little with every beat, like weighing them.
         float weigh = 0.10F * Mth.sin((t - TOYS) * 2.83F), shrug = Ease.window(t, 12.25F, 12.6F, 13.3F, 13.9F);
-        a = to(a, new float[]{-1.22F - weigh - 0.28F * shrug, 0.62F + 0.2F * shrug, 0.22F, -1.22F + weigh - 0.28F * shrug, -0.62F - 0.2F * shrug, -0.22F}, Ease.pop(Ease.span(t, TOYS - 0.1F, TOYS + 0.6F)));
+        a = to(a, new float[]{-1.18F - weigh - 0.25F * shrug, 0.95F + 0.2F * shrug, 0.15F, -1.18F + weigh - 0.25F * shrug, -0.95F - 0.2F * shrug, -0.15F}, Ease.pop(Ease.span(t, TOYS - 0.1F, TOYS + 0.6F)));
         // Down for a moment, then both up; and together.
         a = to(a, new float[]{-0.55F, 0.35F, 0.25F, -0.55F, -0.35F, -0.25F}, Ease.smooth(t, CALL - 0.42F, CALL - 0.06F));
         a = to(a, new float[]{-2.75F, 0.1F, -0.38F, -2.75F, -0.1F, 0.38F}, Ease.pop(Ease.span(t, CALL - 0.02F, CALL + 0.42F)));
@@ -244,27 +240,25 @@ public final class Compiler extends Scene {
     private float yaw(float t) { return seat + 4.6F * t + 10 * Ease.glide(t / length); }
 
     private static float distance(float t) {
-        float d = Mth.lerp(Ease.smooth(t, -0.6F, 3.3F), 7.6F, 3.7F);
+        float d = Mth.lerp(Ease.smooth(t, -0.6F, 3.3F), 7.6F, 4.0F);
         d = Mth.lerp(Ease.smooth(t, 3.9F, 6.6F), d, 7.4F);
-        d = Mth.lerp(Ease.smooth(t, 8.0F, 10.6F), d, 4.5F);
-        return d - 0.05F * Math.max(0, t - 9) + 0.9F * Ease.smooth(t, CALL - 0.5F, CALL + 1.2F);
+        d = Mth.lerp(Ease.smooth(t, 8.0F, 10.6F), d, 5.0F);
+        return d - 0.05F * Math.max(0, t - 9) + 1.5F * Ease.smooth(t, CALL - 0.7F, CALL + 0.9F);
     }
 
-    private Vec3 eye(float t, float up) {
+    private Vec3 eye(float t) {
         float high = Mth.lerp(Ease.smooth(t, 0, 3), 2.7F, 1.95F);
         high = Mth.lerp(Ease.smooth(t, 3.9F, 6.6F), high, 1.2F);
         high = Mth.lerp(Ease.smooth(t, 8, 10.6F), high, 1.9F) - 0.7F * Ease.smooth(t, CALL - 0.6F, CALL + 0.7F);
-        return Rail.around(foot, yaw(t), distance(t), high + up);
+        return Rail.around(foot, yaw(t), distance(t), high);
     }
 
     @Override protected View camera(float t) {
-        float f = Ease.clamp(t / length) * (lift.length - 1);
-        int i = Math.min((int) f, lift.length - 2);
-        Vec3 eye = eye(t, Mth.lerp(f - i, lift[i], lift[i + 1]));
+        Vec3 eye = eye(t);
         // At his face for the name card (he stands left of the middle then), at the middle of everything while it plays.
         float high = Mth.lerp(Ease.smooth(t, 0, 3), 1.75F, 1.95F);
         high = Mth.lerp(Ease.smooth(t, 3.9F, 6.6F), high, 2.05F);
-        high = Mth.lerp(Ease.smooth(t, 8, 10.6F), high, 1.72F) + 0.95F * Ease.smooth(t, CALL - 0.3F, CALL + 0.8F);
+        high = Mth.lerp(Ease.smooth(t, 8, 10.6F), high, 1.95F) + 0.95F * Ease.smooth(t, CALL - 0.4F, CALL + 0.6F);
         float aside = 0.95F * Ease.window(t, 0.4F, 2.6F, 4.0F, 6.0F), a = yaw(t) * Mth.DEG_TO_RAD;
         // The camera looks along -(direction to it), its right is this:
         Vec3 right = new Vec3(Math.cos(a), 0, Math.sin(a));
@@ -295,9 +289,9 @@ public final class Compiler extends Scene {
         // And the globe falls apart into two things, one over each hand.
         k = Ease.pop(Ease.span(t, TOYS - 0.55F + 0.7F * b, TOYS + 0.35F + 0.7F * b));
         if (k > 0) {
-            boolean right = i % 2 == 0;
-            p = swing(p, palm(t, right).add(0, 0.10, 0).add((right ? tree(i / 2, (n + 1) / 2, t) : house(i / 2, n / 2, t))), k, b);
-            size = Mth.lerp(k, size, 0.52F);
+            boolean right = i >= HOUSE;
+            p = swing(p, stand(t, right).add(right ? tree(i - HOUSE, n - HOUSE, t) : house(i, t)), k, b);
+            size = Mth.lerp(k, size, right ? 0.42F : i < 25 ? 0.47F : 0.29F);
         }
         // Everything back into one point between his raised hands.
         k = Ease.in(Ease.span(t, CALL + 0.02F + 0.22F * c, SNAP - 0.12F + 0.1F * c));
@@ -319,10 +313,11 @@ public final class Compiler extends Scene {
         return a.lerp(b, k).add(-d.z * 0.25 * bow, 0.35 * bow, d.x * 0.25 * bow);
     }
 
+    /** Low in front of him and high behind, seen from the camera: so they frame his face and never cover it. */
     private Vec3 ring(float k, boolean inner, float t) {
-        float a = k * Mth.TWO_PI + (inner ? 0.62F : -0.40F) * t, r = inner ? 2.05F : 3.05F, tilt = inner ? 0.30F : -0.22F;
-        float x = Mth.cos(a) * r, z = Mth.sin(a) * r;
-        return foot.add(x, 1.35 + (inner ? x : z) * tilt + 0.09 * Mth.sin(a * 3 + t * 2), z);
+        float a = k * Mth.TWO_PI + (inner ? 0.62F : -0.40F) * t, r = inner ? 1.6F : 2.5F, x = Mth.cos(a), z = Mth.sin(a), see = yaw(t) * Mth.DEG_TO_RAD;
+        float front = -x * Mth.sin(see) + z * Mth.cos(see), side = x * Mth.cos(see) + z * Mth.sin(see);
+        return foot.add(x * r, 1.5 - front * (inner ? 0.62 : 0.85) + side * (inner ? 0.30 : -0.42) + 0.07 * Mth.sin(a * 3 + t * 2), z * r);
     }
 
     private Vec3 globe(int i, int n, float t) {
@@ -334,25 +329,39 @@ public final class Compiler extends Scene {
 
     private static Vec3 spin(double x, double y, double z, float a) { return new Vec3(x * Mth.cos(a) - z * Mth.sin(a), y, x * Mth.sin(a) + z * Mth.cos(a)); }
 
-    private static Vec3 tree(int i, int n, float t) {
-        int trunk = n / 5;
-        if (i < trunk) return spin(0.05 * ((i & 1) * 2 - 1), 0.02 + i * 0.115, 0, t * 0.8F);
-        int m = n - trunk;
-        float v = 1 - 2 * (i - trunk + 0.5F) / m, flat = Mth.sqrt(1 - v * v), a = (i - trunk) * 2.39996F;
-        return spin(Mth.cos(a) * flat * 0.42, 0.02 + trunk * 0.115 + 0.30 + v * 0.36, Mth.sin(a) * flat * 0.42, t * 0.8F);
+    /** Where the thing over a hand stands: a little further out than the hand, so his face stays free, and it doesn't follow the hands when they let go of it. */
+    private Vec3 stand(float t, boolean right) {
+        Vec3 hand = palm(Math.min(t, CALL - 0.45F), right);
+        return hand.add(hand.subtract(foot).multiply(right ? 0.42 : 0.6, 0, right ? 0.42 : 0.6)).add(0, right ? 0.02 : 0.1, 0);
     }
 
-    /** Four walls and a roof. */
-    private static Vec3 house(int i, int n, float t) {
-        int roof = n * 3 / 7, wall = n - roof;
-        if (i < wall) {
-            int side = i % 4, step = i / 4 % 2, level = i / 8;
-            double x = step == 0 ? -0.32 : 0, z = -0.32;
-            return spin(side == 0 ? x : side == 1 ? -z : side == 2 ? -x : z, 0.02 + level * 0.235, side == 0 ? z : side == 1 ? x : side == 2 ? -z : -x, -t * 0.7F);
+    private static final float TRUNK = 0.62F, CROWN = 0.42F;
+
+    /** The things hang in the crown of the tree like fruit. */
+    private static Vec3 tree(int i, int n, float t) {
+        float v = 1 - 1.85F * (i + 0.5F) / n, flat = Mth.sqrt(1 - v * v), a = i * 2.39996F;
+        return spin(Mth.cos(a) * flat * CROWN * 1.08, TRUNK + 0.30 + v * CROWN * 0.95, Mth.sin(a) * flat * CROWN * 1.08, t * 0.7F);
+    }
+
+    private static final float BRICK = 0.205F;
+
+    /** The door looks more or less at the camera. */
+    private float turn(float t) { return yaw(t) * Mth.DEG_TO_RAD + 0.35F + 0.5F * Mth.sin((t - 10) * 0.75F); }
+
+    /** A little house of 28 blocks: three rounds of walls with a door, two gables and a chimney. The roof is made of petals. */
+    private Vec3 house(int i, float t) {
+        float x, y, z;
+        if (i < 23) {
+            // Around the outside; the last place of the lowest round is the door.
+            int[] ox = {-1, 0, 1, 1, 1, 0, -1, -1}, oz = {-1, -1, -1, 0, 1, 1, 1, 0};
+            int j = i < 7 ? (i + 6) % 8 : (i - 7) % 8;
+            x = ox[j]; z = oz[j]; y = i < 7 ? 0 : 1 + (i - 7) / 8;
+        } else if (i < 25) {
+            x = 0; z = i == 23 ? -0.98F : 0.98F; y = 2.85F;
+        } else {
+            x = 0.85F; z = -0.75F; y = 3.1F + (i - 25) * 0.62F;
         }
-        i -= wall;
-        int row = i % 3, along = i / 3, rows = (roof + 2) / 3;
-        return spin((row - 1) * 0.27, 0.02 + ((wall - 1) / 8 + 1) * 0.235 + (row == 1 ? 0.24 : 0.02), (along / (double) Math.max(1, rows - 1) - 0.5) * 0.78, -t * 0.7F);
+        return spin(x * BRICK, y * BRICK, z * BRICK, turn(t));
     }
 
     /** Between his raised hands. */
@@ -362,7 +371,6 @@ public final class Compiler extends Scene {
     private static float shine(float t) { return Ease.smooth(t, 0.4F, 2.5F) * (1 - 0.35F * Ease.smooth(t, CALL, SNAP)); }
 
     @Override protected void draw(WorldDraw w, float t) {
-        Deck.draw(w, spot);
         if (w.solid()) solid(w, t); else light(w, t);
     }
 
@@ -386,6 +394,17 @@ public final class Compiler extends Scene {
             pose.popPose();
         }
         var items = Minecraft.getInstance().getItemRenderer();
+        float grown = Ease.pop(Ease.span(t, TOYS - 0.1F, TOYS + 0.7F)) * (1 - Ease.smooth(t, CALL, CALL + 0.45F));
+        for (int i = 0; i < 5 && grown > 0.02F; i++) {
+            Vec3 log = stand(t, true).add(0, (i + 0.5) * 0.125 * grown, 0);
+            pose.pushPose();
+            pose.translate(log.x - w.cam().x, log.y - w.cam().y, log.z - w.cam().z);
+            pose.mulPose(Axis.YP.rotation(-t * 0.7F));
+            pose.scale(0.5F * grown, 0.5F * grown, 0.5F * grown);
+            pose.translate(0, -0.1875, 0);
+            items.renderStatic(LOG, ItemDisplayContext.GROUND, 15728880, OverlayTexture.NO_OVERLAY, pose, w.buffers(), w.level(), 0);
+            pose.popPose();
+        }
         for (int i = 0; i < toys.size(); i++) {
             ItemStack s = toys.get(i);
             if (s.isEmpty() || t < awake(i)) continue;
@@ -396,12 +415,15 @@ public final class Compiler extends Scene {
             p.last().pose().set(pose.last().pose());
             p.last().normal().set(pose.last().normal());
             p.translate(toy.at.x - w.cam().x, toy.at.y - w.cam().y, toy.at.z - w.cam().z);
-            p.mulPose(Axis.YP.rotation(t * (0.9F + 0.6F * Ease.noise(i, 44)) + i));
-            p.mulPose(Axis.XP.rotation(0.22F * Mth.sin(t * 1.4F + i)));
-            float size = toy.size * big[i];
+            // Each turns by itself, but in the house every block has to lie straight.
+            float still = i < HOUSE ? Ease.smooth(t, TOYS - 0.3F, TOYS + 0.8F) * (1 - Ease.smooth(t, CALL, CALL + 0.4F)) : 0, own = t * (0.9F + 0.6F * Ease.noise(i, 44)) + i;
+            p.mulPose(Axis.YP.rotation(Mth.lerp(still, own, Mth.HALF_PI * Math.round((own + turn(t)) / Mth.HALF_PI) - turn(t))));
+            p.mulPose(Axis.XP.rotation(0.22F * (1 - still) * Mth.sin(t * 1.4F + i)));
+            // Close to the lens they shrink away instead of filling the picture.
+            float size = toy.size * (block[i] ? 1.75F : 1.05F) * Ease.smooth((float) toy.at.distanceTo(w.cam()), 1.2F, 3.0F);
             p.scale(size, size, size);
             // The game shows things on the ground a little above their place.
-            p.translate(0, -0.14, 0);
+            p.translate(0, block[i] ? -0.1875 : -0.125, 0);
             try {
                 items.renderStatic(s, ItemDisplayContext.GROUND, 15728880, OverlayTexture.NO_OVERLAY, p, w.buffers(), w.level(), 0);
             } catch (RuntimeException | LinkageError e) {
@@ -445,6 +467,14 @@ public final class Compiler extends Scene {
                 if (far > 0.07F * tail) Fx.glow(w, was, 0.17F * (1 - tail * 0.2F), 0xFFB347, Math.min(0.4F, far * 0.9F) * (1 - tail * 0.22F) * out);
             }
         }
+        // The crown of the tree, and somebody is at home in the house.
+        float grown = Ease.pop(Ease.span(t, TOYS + 0.1F, TOYS + 0.9F)) * (1 - Ease.smooth(t, CALL, CALL + 0.4F));
+        if (grown > 0.02F) {
+            Fx.leaves(w, stand(t, true).add(0, TRUNK * Math.min(1, grown) + 0.30, 0), CROWN * grown, 130, t);
+            Fx.glow(w, stand(t, true).add(0, TRUNK + 0.3, 0), 1.1F, 0x6FD85A, 0.28F * grown);
+            Fx.roof(w, stand(t, false).add(0, BRICK * 2.45F, 0), turn(t), BRICK * 1.95F * grown, BRICK * 2.0F * grown, BRICK * 1.75F * grown, 0xB5312B);
+            Fx.glow(w, stand(t, false).add(0, BRICK * 0.8F, 0), 0.5F, 0xFFC060, 0.9F * grown);
+        }
         // Keys of light under his fingers.
         float keys = Ease.window(t, 0.1F, 0.8F, FACE + 0.3F, FACE + 0.8F);
         if (keys > 0) {
@@ -464,7 +494,7 @@ public final class Compiler extends Scene {
         if (gather > 0) {
             Vec3 p = point(t);
             float burst = Ease.window(t, SNAP - 0.08F, SNAP, SNAP + 0.02F, SNAP + 0.2F);
-            Fx.glow(w, p, 0.35F + 0.5F * gather + 2.6F * burst, 0xFFE2A8, gather);
+            Fx.glow(w, p, 0.35F + 0.5F * gather + 1.5F * burst, 0xFFE2A8, gather);
             Fx.glow(w, p, 0.16F + 0.22F * gather, 0xFFFFFF, gather);
             Fx.glow(w, p, 2.4F * gather, 0xF2A03A, 0.35F * gather);
         }
@@ -487,6 +517,6 @@ public final class Compiler extends Scene {
         // Close to him the land behind turns soft; wide pictures stay sharp for the stars.
         float close = Math.max(Ease.window(t, 1.2F, 2.8F, 4.0F, 5.4F), Ease.window(t, 9.2F, 10.8F, CALL - 0.4F, CALL + 0.5F));
         float dark = Math.max(1 - Ease.smooth(t, 0, 0.9F), Ease.smooth(t, SNAP + 0.03F, SNAP + 0.17F));
-        return new Look.Grade(Mth.lerp(shine, -0.6F, 0.22F), 1 + 0.35F * snap, 0.75F + 0.6F * snap, 0.8F, 0, 0, 0, 0).focus(distance(t) + 0.6F, 0.75F * close).fade(dark, 0x000000);
+        return new Look.Grade(Mth.lerp(shine, -0.3F, 0.22F), 1 + 0.35F * snap, 0.75F + 0.6F * snap, 0.8F, 0, 0, 0, 0).focus(distance(t) + 0.6F, 0.75F * close).fade(dark, 0x000000);
     }
 }

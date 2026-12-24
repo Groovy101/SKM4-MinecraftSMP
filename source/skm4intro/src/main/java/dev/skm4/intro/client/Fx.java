@@ -68,7 +68,7 @@ public final class Fx {
         float x = (float) (feet.x - w.cam().x), y = (float) (feet.y - w.cam().y), z = (float) (feet.z - w.cam().z);
         VertexConsumer vc = w.buffers().getBuffer(PETAL);
         Matrix4f m = w.pose().last().pose();
-        int n = 460;
+        int n = 620;
         for (int i = 0; i < n; i++) {
             float a = Ease.noise(i, 1), b = Ease.noise(i, 2), c = Ease.noise(i, 3), d = Ease.noise(i, 4), start = a * 0.24F;
             float size = Ease.smooth(k, start, start + 0.12F) * (1 - Ease.smooth(k, 0.76F + 0.1F * b, 0.88F + 0.12F * b));
@@ -81,13 +81,14 @@ public final class Fx {
             // Slow at first, fastest when it closes.
             float angle = a * 37 + (Ease.smooth(k * 1.05F) * 3.1F + k * 0.9F) * Mth.TWO_PI * (0.86F + 0.28F * d);
             float turn = i + k * 26;
-            petal(vc, m, x + Mth.cos(angle) * reach, y + Math.max(0.03F, high * height), z + Mth.sin(angle) * reach, (0.085F + 0.05F * c) * size, -angle + b, turn * (0.5F + c * 0.4F), turn * 0.37F + d * 6,
+            petal(vc, m, x + Mth.cos(angle) * reach, y + Math.max(0.03F, high * height), z + Mth.sin(angle) * reach, (0.085F + 0.05F * c) * (1 + 0.85F * close * (1 - open)) * size, -angle + b, turn * (0.5F + c * 0.4F), turn * 0.37F + d * 6,
                     tint(rgb, i), 1, 1.06F, i & 3);
         }
         float flash = Ease.window(k, 0.26F, 0.48F, 0.5F, 0.72F);
         if (flash > 0) {
             Vec3 mid = feet.add(0, height * 0.52, 0);
-            glow(w, mid, height * (0.85F + 0.5F * flash), blend(rgb, 0xFFFFFF, 0.5F), 0.75F * flash);
+            glow(w, mid, height * (0.85F + 0.5F * flash), blend(rgb, 0xFFFFFF, 0.5F), flash);
+            glow(w, mid, height * 0.8F, 0xFFFFFF, 0.8F * flash * flash);
             glow(w, mid, height * 2, rgb, 0.3F * flash);
         }
         ring(w, feet, 3.2F * wide, Ease.span(k, 0.46F, 0.95F), rgb);
@@ -134,6 +135,39 @@ public final class Fx {
             if (size < 0.006F || dist < 0.7F) continue;
             float turn = t * (1.1F + 1.3F * a);
             petal(vc, m, x, y, z, size, turn + b * 9, turn * 0.8F + sway * 0.8F + c * 9, swirl + d * 9, tint(rgb, i), 1, day, i & 3);
+        }
+    }
+
+    /** The crown of a tiny tree, made of petals in green. */
+    public static void leaves(WorldDraw w, Vec3 at, float radius, int count, float t) {
+        if (w.solid() || radius <= 0) return;
+        float x = (float) (at.x - w.cam().x), y = (float) (at.y - w.cam().y), z = (float) (at.z - w.cam().z);
+        VertexConsumer vc = w.buffers().getBuffer(PETAL);
+        Matrix4f m = w.pose().last().pose();
+        for (int i = 0; i < count; i++) {
+            float a = Ease.noise(i, 61), b = Ease.noise(i, 62), v = 1 - 2 * (i + 0.5F) / count, flat = Mth.sqrt(1 - v * v), angle = i * 2.39996F + t * 0.7F, far = radius * (0.72F + 0.3F * a);
+            petal(vc, m, x + Mth.cos(angle) * flat * far, y + v * far * 0.86F, z + Mth.sin(angle) * flat * far, radius * (0.24F + 0.1F * b), -angle + a, i + 0.35F * Mth.sin(t * 2 + i), b * 6,
+                    blend(0x3E8F2E, 0x9BD94F, 0.15F + 0.5F * (v * 0.5F + 0.5F) + 0.35F * b), 1, 1.05F, i & 3);
+        }
+    }
+
+    /** The roof of a tiny house, petals laid like tiles. at: the middle of its lower edge, long and wide: half of its length and width. angle in radians, like the rest of the house. */
+    public static void roof(WorldDraw w, Vec3 at, float angle, float half, float wide, float high, int rgb) {
+        if (w.solid() || wide <= 0) return;
+        float x = (float) (at.x - w.cam().x), y = (float) (at.y - w.cam().y), z = (float) (at.z - w.cam().z), ca = Mth.cos(angle), sa = Mth.sin(angle);
+        VertexConsumer vc = w.buffers().getBuffer(PETAL);
+        Matrix4f m = w.pose().last().pose();
+        int rows = 6, columns = 9;
+        float tile = half / columns * 1.75F, slope = 1.0F / rows;
+        for (int side = -1; side <= 1; side += 2) for (int row = 0; row < rows; row++) for (int i = 0; i <= columns; i++) {
+            // The ridge runs from gable to gable; every other row is moved by half a tile, upper ones lie on the lower ones.
+            float along = Mth.clamp((i - columns / 2F + (row & 1) * 0.5F - 0.25F) / columns * 2, -1, 1) * half, low = row * slope - 0.12F, up = low + slope * 2.1F, off = 0.012F + row * 0.004F;
+            int col = 0xFF000000 | scale(blend(rgb, 0xFF8A66, 0.35F * Ease.noise(i, row * 2 + side + 9)), (side > 0 ? 1.05F : 0.85F) * (0.8F + 0.05F * row)), kind = i + row & 1;
+            float u = kind * 0.5F;
+            for (int c = 0; c < 4; c++) {
+                float px = side * wide * (1 - (c == 0 || c == 3 ? low : Math.min(1, up))), py = high * (c == 0 || c == 3 ? low : Math.min(1, up)) + off, pz = along + (c < 2 ? -tile : tile);
+                vc.addVertex(m, x + px * ca - pz * sa, y + py, z + px * sa + pz * ca).setUv(u + (c < 2 ? 0 : 0.5F), c == 0 || c == 3 ? 0 : 0.5F).setColor(col);
+            }
         }
     }
 
@@ -185,8 +219,8 @@ public final class Fx {
         Matrix4f m = w.pose().last().pose();
         // A wide pale one with a bright core. It fades out towards the sky.
         for (int layer = 0; layer < 2; layer++) {
-            float half = width * (layer == 0 ? 1 : 0.38F), strength = alpha * (layer == 0 ? 0.45F : 0.6F);
-            int tone = layer == 0 ? rgb : blend(rgb, 0xFFFFFF, 0.55F), n = 6;
+            float half = width * (layer == 0 ? 1 : 0.38F), strength = alpha * (layer == 0 ? 0.42F : 0.5F);
+            int tone = blend(rgb, 0xFFFFFF, layer == 0 ? 0.25F : 0.65F), n = 6;
             for (int i = 0; i < n; i++) {
                 float a = i / (float) n, b = (i + 1) / (float) n;
                 int low = dim(tone, strength * fall(a)), top = dim(tone, strength * fall(b));
@@ -202,14 +236,14 @@ public final class Fx {
 
     private static float fall(float k) { return (1 - k) * (1 - k); }
 
-    /** A pool of light on the ground. The land is looked at once, in the constructor: make it in prepare(). */
+    /** Light on the ground, the leaves or the water around a lamp at this place. The land is looked at once, in the constructor: make it in prepare(). */
     public static final class Pool {
         /** x, y and z of each lit block, relative to the middle. */
         private final List<float[]> cells = new ArrayList<>();
         private final Vec3 at;
         private final float radius;
 
-        public Pool(Stage stage, Vec3 at, float radius, boolean deck) {
+        public Pool(Stage stage, Vec3 at, float radius) {
             this.at = at;
             this.radius = radius;
             int r = Mth.ceil(radius);
@@ -217,12 +251,16 @@ public final class Fx {
             for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
                 double px = mid.getX() + x, pz = mid.getZ() + z;
                 if (Math.hypot(px + 0.5 - at.x, pz + 0.5 - at.z) > radius) continue;
-                double y = deck ? at.y : stage.ground(px + 0.5, pz + 0.5);
+                double y = stage.top(px + 0.5, pz + 0.5);
                 if (Math.abs(y - at.y) > radius) continue;
-                BlockPos p = BlockPos.containing(px, y + 0.05, pz);
-                BlockState s = stage.level.getBlockState(p);
+                BlockPos p = BlockPos.containing(px, y + 0.05, pz), under = p.below();
+                BlockState s = stage.level.getBlockState(p), below = stage.level.getBlockState(under);
+                // Water and the like end a little below the edge of their block.
+                if (!below.getFluidState().isEmpty()) y = under.getY() + 0.89;
+                else if (below.isAir()) continue;
+                else if (!below.is(net.minecraft.tags.BlockTags.LEAVES)) y = under.getY() + Math.max(0, Math.min(1, below.getShape(stage.level, under).max(net.minecraft.core.Direction.Axis.Y)));
                 // Thin snow lies on the ground without being ground.
-                if (!deck && s.is(net.minecraft.world.level.block.Blocks.SNOW)) y = p.getY() + s.getShape(stage.level, p).max(net.minecraft.core.Direction.Axis.Y);
+                if (s.is(net.minecraft.world.level.block.Blocks.SNOW)) y = p.getY() + s.getShape(stage.level, p).max(net.minecraft.core.Direction.Axis.Y);
                 cells.add(new float[]{(float) (px - at.x), (float) (y - at.y) + 0.012F, (float) (pz - at.z)});
             }
         }
@@ -237,7 +275,7 @@ public final class Fx {
                 int c = dim(rgb, left);
                 for (float[] p : cells) for (int i = 0; i < 4; i++) {
                     float px = p[0] + (i == 1 || i == 2 ? 1 : 0), pz = p[2] + (i > 1 ? 1 : 0);
-                    vc.addVertex(m, x + px, y + p[1], z + pz).setUv(0.25F + 0.25F * Mth.clamp(px / radius, -1, 1), 0.5F + 0.5F * Mth.clamp(pz / radius, -1, 1)).setColor(c);
+                    vc.addVertex(m, x + px, y + p[1], z + pz).setUv(0.25F + 0.25F * Math.min(1, Mth.sqrt(px * px + p[1] * p[1] + pz * pz) / radius), 0.5F).setColor(c);
                 }
             }
         }

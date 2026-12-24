@@ -44,7 +44,7 @@ public final class Titles {
         float air = 0.055F + 0.075F * (1 - Ease.out((t - in) / 1.8F)) * 0.6F + 0.006F * (t - in);
         cap = w.fit(cap, 0.055F + 0.006F * (out - in), width * 0.84F);
         float wide = w.width(cap, air), x = (width - wide) / 2, y = height * 0.815F;
-        shade(g, width / 2F, y - cap * 0.5F, wide * 0.72F + cap * 5, cap * 4.6F, 0.55F * a);
+        shade(g, width / 2F, y - cap * 0.5F, wide * 0.72F + cap * 5, cap * 4.6F, 0.68F * a);
         float gone = 1 - Ease.smooth(t, out - 0.7F, out);
         w.draw(g, x, y, cap, air, Look.CREAM, Look.CREAM, 0.8F, (i, k) -> {
             float s = Ease.smooth(t, in + k * 0.55F, in + k * 0.55F + 0.65F);
@@ -115,7 +115,7 @@ public final class Titles {
         hair(g, width / 2F, mid + cap * 0.5F + height * 0.028F, (wide * 0.5F + height * 0.02F) * Ease.out((t - in - 0.12F) / 0.5F), px(height * 0.004F), Look.GOLD, a);
         // The punch itself: a short flash of light behind it.
         float hit = Ease.clamp((t - in) / 0.06F) * (1 - Ease.smooth(t, in + 0.06F, in + 0.55F));
-        if (hit > 0) spark(g, width / 2F, mid, wide * 0.6F, Look.GOLD, hit * 0.35F);
+        if (hit > 0) disc(g, Fx.LIGHT, width / 2F, mid, wide * 0.75F, height * 0.15F, Look.GOLD, hit * 0.4F);
     }
 
     // ---- letters ----
