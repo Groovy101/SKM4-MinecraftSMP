@@ -102,8 +102,8 @@ public final class Actor extends RemotePlayer {
     }
 
     /** Called by the mixin at the end of the model's own posing. */
-    public void act(PlayerModel<?> m) {
-        if (gesture == null) return;
+    public boolean act(PlayerModel<?> m) {
+        if (gesture == null) return false;
         gesture.accept(m);
         m.hat.copyFrom(m.head);
         m.jacket.copyFrom(m.body);
@@ -111,5 +111,10 @@ public final class Actor extends RemotePlayer {
         m.rightSleeve.copyFrom(m.rightArm);
         m.leftPants.copyFrom(m.leftLeg);
         m.rightPants.copyFrom(m.rightLeg);
+        return true;
+    }
+
+    public static void straighten(PlayerModel<?> m) {
+        for (var p : java.util.List.of(m.head, m.hat, m.body, m.jacket, m.leftArm, m.leftSleeve, m.rightArm, m.rightSleeve, m.leftLeg, m.leftPants, m.rightLeg, m.rightPants)) p.resetPose();
     }
 }

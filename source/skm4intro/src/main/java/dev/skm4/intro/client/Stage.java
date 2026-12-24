@@ -58,7 +58,7 @@ public final class Stage {
         land = Math.max(loaded(level, heart), 24);
         reach = Mth.clamp(land * 0.75F, 32, 128);
         List<Spot> found = search();
-        plaza = found.removeFirst();
+        plaza = even(found.removeFirst());
         spots = List.copyOf(found);
         dev.skm4.intro.SKM4Intro.LOG.info("[SKM4 Intro] {} at {}, reach {}, plaza {}, others {}", level.getBiome(BlockPos.containing(heart)).unwrapKey().map(k -> k.location().toString()).orElse("?"),
                 brief(heart), reach, brief(plaza), spots.stream().map(Stage::brief).toList());
@@ -120,6 +120,14 @@ public final class Stage {
     private static boolean lonely(List<Spot> out, Found f, float apart) {
         for (Spot s : out) if (Math.max(Math.abs(s.at.x - f.x), Math.abs(s.at.z - f.z)) < apart) return false;
         return true;
+    }
+
+    /** The owners run about here, so a step in the ground would show. Then they get a floor. */
+    private Spot even(Spot s) {
+        if (s.deck) return s;
+        for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++)
+            if (x * x + z * z <= 18 && Math.abs(ground(s.at.x + x, s.at.z + z) - s.at.y) > 0.3F) return deck(new Found(s.at.x, s.at.z, (float) s.at.y, 5, 0));
+        return s;
     }
 
     private Spot deck(Found f) {
