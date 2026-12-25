@@ -23,8 +23,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class IntroServer {
     /** What a client may report. */
     public static final int WATCHING = 0, DONE = 1, BROKEN_OFF = 2;
-    /** Longer than the film with some time to think at the skip question. Then the protection ends, whatever the client says. */
-    private static final long SHIELD_MILLIS = 240_000;
+    /** Longer than the film, with time to spare: the black card waits for the player's click, and so does the skip question. Then the protection ends, whatever the client says. */
+    private static final long SHIELD_MILLIS = 600_000;
     private static final long LANDING_MILLIS = 8_000;
     private static final String KEY = "skm4intro";
 

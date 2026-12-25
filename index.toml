@@ -1411,8 +1411,8 @@ file = "mods/skm4flow-1.21.1-1.5.1.jar"
 hash = "dcf4c3612e5a048031a3f3191530abb28e52f25f582312f75a32a093748c2300"
 
 [[files]]
-file = "mods/skm4intro-1.21.1-1.0.1.jar"
-hash = "082eeb3dc0222a171d0beed2c4a6fbb0783d4adc4e53dbc882ba47bbb76105d1"
+file = "mods/skm4intro-1.21.1-1.0.3.jar"
+hash = "f1cc36f1d847981af902b28f5a46a6f683c47adae23b732d1c9379f2d02952fc"
 
 [[files]]
 file = "mods/skm4light-1.21.1-1.0.0.jar"

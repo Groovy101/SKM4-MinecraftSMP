@@ -31,7 +31,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The drop of the music: the land lets go of its blocks, they stream up and become a school, an arena and a town above the clouds.
- * Then all of it turns into petals, because it is only what somebody could build here.
+ * Then all of it turns into petals, and the title goes on from there. The words have to be true whether the real ones are built by now or not.
  * Bars: 0 the land, 2 the school rises, 4 through its corridor towards the sun, 6 everything, 7 it goes.
  */
 public final class Vision extends Scene {

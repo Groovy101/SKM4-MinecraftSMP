@@ -58,6 +58,10 @@ public final class Intro {
     /** Seconds of the film; below 0 the black card waits for the land. */
     private static float time;
     private static double black, last;
+    /** The land was there after this many seconds of the black card, and since then it asks the player to click. Below 0: not yet. */
+    private static double asks;
+    /** The player has clicked, so the film may begin. */
+    private static boolean begun;
     /** Seconds the card was up before the film had started. */
     private static double covered;
     private static View view;
@@ -92,7 +96,7 @@ public final class Intro {
         bus.addListener(EventPriority.HIGHEST, (RenderGuiEvent.Pre e) -> {
             if (!hides() || e.isCanceled()) return;
             e.setCanceled(true);
-            if (covers()) { guard("The card", () -> Overlay.waiting(e.getGuiGraphics(), (float) covered, e.getGuiGraphics().guiWidth(), e.getGuiGraphics().guiHeight())); return; }
+            if (covers()) { guard("The card", () -> Overlay.waiting(e.getGuiGraphics(), (float) covered, 0, e.getGuiGraphics().guiWidth(), e.getGuiGraphics().guiHeight())); return; }
             guard("The look", () -> { if (time >= 0) Look.apply(grade, time); });
         });
         bus.addListener((RenderGuiEvent.Post e) -> { if (after > 0) flash(e.getGuiGraphics()); });
@@ -265,6 +269,8 @@ public final class Intro {
         if (!asked && retries == 0 && mc.hasSingleplayerServer() && !Seen.tried()) { level = null; return; }
         time = -1;
         black = 0;
+        asks = -1;
+        begun = false;
         last = now();
         after = 0;
         failed = false;
@@ -324,7 +330,11 @@ public final class Intro {
             // Nobody looks at a window in the background: the card stays until they are back.
             // The rest may follow in the night, where hardly any land is seen. A steep slope beside the camera may even stay hidden from it until then.
             float enough = Mth.lerp(Ease.span((float) black, 2, 7), 0.95F, 0.75F);
-            if (black < 1.2 || !asked && !Minecraft.getInstance().isWindowActive() || loaded() < enough && black < PATIENCE) return;
+            if (asks < 0) {
+                if (black < 1.2 || !asked && !Minecraft.getInstance().isWindowActive() || loaded() < enough && black < PATIENCE) return;
+                asks = black;
+            }
+            if (!begun) return;
             Minecraft mc = Minecraft.getInstance();
             SKM4Intro.LOG.info("[SKM4 Intro] {} percent of the land was there after {} s", Math.round(loaded() * 100), String.format(java.util.Locale.ROOT, "%.1f", black));
             film = new Film(new Set(level, Stage.survey(level, body), new Cast(level), mc.player.getGameProfile().getName(), body));
@@ -376,10 +386,20 @@ public final class Intro {
     static void overlay(GuiGraphics g, int width, int height) {
         guard("The titles", () -> {
             if (!playing()) return;
-            if (film == null) { Overlay.waiting(g, (float) (covered + black), width, height); return; }
+            if (film == null) { Overlay.waiting(g, (float) (covered + black), asks < 0 ? 0 : Ease.smooth((float) (black - asks), 0, 0.9F), width, height); return; }
             Overlay.bars(g, grade, time, width, height);
             film.overlay(g, time, width, height);
         });
+    }
+
+    /** The black card is still up: nothing of the film has been seen, so there is nothing to skip either. */
+    static boolean card() { return playing() && film == null; }
+
+    /** The player clicked on the black card. Too early, while the land still loads and the card doesn't ask yet, it does nothing. */
+    public static void begin() {
+        if (!card() || asks < 0 || begun) return;
+        begun = true;
+        Score.sound(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 1, 0.25F);
     }
 
     /** The player said yes to the skip question. */

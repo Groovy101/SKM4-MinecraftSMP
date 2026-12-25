@@ -31,7 +31,7 @@ import org.slf4j.Logger;
 /**
  * Test tool, driven by the file "crew.txt" in the game folder. It is read line by line and removed; "crew.log" says what happened.
  *   world SEED          leaves the current world and makes a new one (deletes the old test world of that name)
- *   play                starts the film the way /intro does and lets it run
+ *   play                starts the film the way /intro does and lets it run, once the card has got its click (click 0.5 0.5)
  *   at T NAME           holds the film at second T and saves shots/NAME.png
  *   range A B FPS NAME  saves shots/NAME_0001.png and so on
  *   run COMMAND         runs a server command
@@ -208,7 +208,7 @@ public final class Crew {
                 case "play" -> { Intro.held = Float.NaN; Intro.offered(true, true); }
                 case "at" -> {
                     if (!Intro.playing()) { Intro.held = Float.NaN; Intro.offered(true, true); todo.addFirst(line); wait = now() + 0.3; return; }
-                    if (Intro.time() < 0 && Float.isNaN(Intro.held)) { todo.addFirst(line); wait = now() + 0.2; return; }
+                    if (Intro.time() < 0 && Float.isNaN(Intro.held)) { Intro.begin(); todo.addFirst(line); wait = now() + 0.2; return; }
                     Intro.held = Float.parseFloat(a[1]);
                     save = a[2];
                     // One picture after the other needs no time to settle, a jump does.

@@ -2,6 +2,7 @@ package dev.skm4.intro.client;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 
@@ -15,11 +16,21 @@ final class Overlay {
 
     private Overlay() {}
 
-    /** The land is still loading. t: seconds so far. */
-    static void waiting(GuiGraphics g, float t, int width, int height) {
+    /** The land is still loading, or the film waits for the player's click. t: seconds so far. asks: how much of the request to click is to be seen. */
+    static void waiting(GuiGraphics g, float t, float asks, int width, int height) {
         g.fill(0, 0, width, height, 0xFF000000);
         ring(g, t, Ease.smooth(t, 0.15F, 1.1F), 0, width, height);
+        begin(g, t, asks, width, height);
     }
+
+    /** "Left click to begin", below the petals. It breathes with them, so that nobody takes it for a loading screen. */
+    private static void begin(GuiGraphics g, float t, float shown, int width, int height) {
+        if (shown <= 0) return;
+        Titles.prompt(g, Component.translatable("skm4intro.begin"), shown * (0.62F + 0.38F * beat(t)), width, height);
+    }
+
+    /** 1 on the first beat of every bar, and 0 between them. */
+    private static float beat(float t) { return (float) Math.pow(0.5 + 0.5 * Math.cos(t * Mth.TWO_PI / Film.BAR), 3); }
 
     static void bars(GuiGraphics g, Look.Grade grade, float t, int width, int height) {
         if (grade.fade() > 0) g.fill(0, 0, width, height, Titles.argb(grade.fade(), grade.fadeColor()));
@@ -29,11 +40,13 @@ final class Overlay {
         g.fill(0, 0, width, high, 0xFF000000);
         g.fill(0, height - high, width, height, 0xFF000000);
         if (t < 1.4F) ring(g, 0, 1, t / 1.4F, width, height);
+        // The words go while everything is still black.
+        begin(g, 0, 1 - Ease.smooth(t, 0, 0.45F), width, height);
     }
 
     /** A small flower of golden petals that breathes and turns. away: 0 to 1, it blows apart. */
     private static void ring(GuiGraphics g, float t, float shown, float away, int width, int height) {
-        float x = width / 2F, y = height / 2F, r = height * 0.042F, beat = (float) Math.pow(0.5 + 0.5 * Math.cos(t * Mth.TWO_PI / Film.BAR), 3);
+        float x = width / 2F, y = height / 2F, r = height * 0.042F, beat = beat(t);
         float gone = 1 - Ease.smooth(away), fly = Ease.out(away);
         Titles.spark(g, x, y, r * (3.4F + 0.5F * beat + fly * 6), Look.GOLD, shown * gone * (0.16F + 0.12F * beat));
         g.flush();

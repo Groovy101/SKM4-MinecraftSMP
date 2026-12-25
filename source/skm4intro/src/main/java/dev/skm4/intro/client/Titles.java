@@ -64,6 +64,13 @@ public final class Titles {
         }
     }
 
+    /** What the player has to do now, on the black card. */
+    static void prompt(GuiGraphics g, Component text, float alpha, int width, int height) {
+        Words w = new Words(text.getString(), false);
+        float air = 0.1F, cap = w.fit(height * 0.028F, air, width * 0.84F);
+        w.draw(g, (width - w.width(cap, air)) / 2, height * 0.68F, cap, air, Look.CREAM, Look.CREAM, 0, (i, k) -> new Letter(alpha, 0, 0, 1));
+    }
+
     /** Somebody in the film speaks: name and words, written letter by letter. */
     public static void speech(GuiGraphics g, Component name, Component text, float t, float in, float out, int width, int height) {
         if (t <= in || t >= out) return;

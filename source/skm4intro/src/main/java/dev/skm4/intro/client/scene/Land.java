@@ -39,6 +39,8 @@ public final class Land extends Scene {
     /** The same flight once more, over all the land that has loaded since the film began. */
     private CompletableFuture<Land> wide;
     private Rail low, high;
+    /** How far each of the three is lifted in the low flight, every TICK seconds from BEFORE on. The camera's own way is clear of the land, but they fly beside it and far ahead of it. */
+    private float[][] lifts;
     private float lowSky;
     /** Where the high camera looks, how much it has to be lifted for the flyers, and the side it drifts to at first: 1 is right. */
     private float heading, lift, side;
@@ -74,6 +76,7 @@ public final class Land extends Scene {
         stage = o.stage;
         low = o.low;
         high = o.high;
+        lifts = o.lifts;
         lowSky = o.lowSky;
         heading = o.heading;
         lift = o.lift;
@@ -89,11 +92,17 @@ public final class Land extends Scene {
         mist = new Air.Mist(s);
         horizon = new Air.Horizon(s);
         float len = Mth.clamp(s.reach * 1.2F, 40, 125), most = -1.0e9F;
+        Rail way = null;
         for (int dir = -22; dir <= 22; dir += 22) for (int turn = -85; turn <= 85; turn += turn == -60 ? 120 : 25) for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
-            Rail r = glide(dir, turn, x * s.reach * 0.28F, z * s.reach * 0.28F, len);
-            float score = judge(r);
-            if (score > most) { most = score; low = r; }
+            low = glide(dir, turn, x * s.reach * 0.28F, z * s.reach * 0.28F, len);
+            float[][] up = climb();
+            float highest = 0;
+            for (float[] one : up) for (float y : one) highest = Math.max(highest, y);
+            // Rather a way on which the three can stay low, too.
+            float score = judge(low) - 0.1F * highest;
+            if (score > most) { most = score; way = low; lifts = up; }
         }
+        low = way;
         lowSky = Math.max(Air.skyline(s, low.at(0.1F), 0), horizon.east(low.at(0.1F)));
         int wetter = 0;
         for (int i = 0; i < 20; i++) { Vec3 p = low.at(i / 16F); if (s.water(p.x, p.z)) wetter++; }
@@ -118,7 +127,8 @@ public final class Land extends Scene {
             high = sweep();
             lift = 0;
             float up = 0, score = seat.score;
-            for (float t = CUT; t <= length; t += 0.2F) for (int i = 0; i < 3; i++) {
+            // At the end they do a block and more in a twentieth of a second.
+            for (float t = CUT; t <= length; t += 0.05F) for (int i = 0; i < 3; i++) {
                 Vec3 q = flight(i, t);
                 for (int x = -2; x <= 2; x += 2) for (int z = -2; z <= 2; z += 2) up = Math.max(up, s.top(q.x + x, q.z + z) + 2.5F - (float) q.y);
             }
@@ -281,12 +291,49 @@ public final class Land extends Scene {
 
     /** They come from behind and race ahead of the low camera, close above the ground. */
     private static final float[] PASS = {3.3F, 4.1F, 4.5F}, LANE = {2.6F, -3.6F, 5.2F};
+    private static final float TICK = 0.04F, BEFORE = 2.7F;
+
     private Vec3 race(int i, float t) {
+        float f = Mth.clamp((t - BEFORE) / TICK, 0, lifts[i].length - 1.001F);
+        return lane(i, t).add(0, Mth.lerp(f - (int) f, lifts[i][(int) f], lifts[i][(int) f + 1]), 0);
+    }
+
+    /** Works out the lifts for the way in low: gently up before everything that stands in the way of a flyer, and down behind it. The same idea as in Rail.over. */
+    private float[][] climb() {
+        int n = Math.round((CUT - BEFORE) / TICK) + 10, soft = 10;
+        float[][] out = new float[3][n + 1];
+        for (int i = 0; i < 3; i++) {
+            float[] need = new float[n + 1], far = new float[n + 1], y = new float[n + 1];
+            Vec3 before = null;
+            for (int k = 0; k <= n; k++) {
+                Vec3 q = lane(i, BEFORE + k * TICK);
+                for (int x = -2; x <= 2; x += 2) for (int z = -2; z <= 2; z += 2) need[k] = Math.max(need[k], stage.top(q.x + x, q.z + z) + 2 - (float) q.y);
+                if (k > 0) far[k] = (float) Math.hypot(q.x - before.x, q.z - before.z);
+                before = q;
+            }
+            for (int k = 0; k <= n; k++) for (int d = -soft; d <= soft; d++) y[k] = Math.max(y[k], need[Mth.clamp(k + d, 0, n)]);
+            // At most this steep, so they begin to climb long before a wall.
+            for (int k = 1; k <= n; k++) y[k] = Math.max(y[k], y[k - 1] - 0.8F * far[k]);
+            for (int k = n - 1; k >= 0; k--) y[k] = Math.max(y[k], y[k + 1] - 0.8F * far[k + 1]);
+            for (int k = 0; k <= n; k++) {
+                double sum = 0, weight = 0;
+                for (int d = -soft; d <= soft; d++) {
+                    double w = 1 + Math.cos(Math.PI * d / (soft + 1));
+                    sum += y[Mth.clamp(k + d, 0, n)] * w;
+                    weight += w;
+                }
+                out[i][k] = (float) (sum / weight);
+            }
+        }
+        return out;
+    }
+
+    /** Their way without the lift. */
+    private Vec3 lane(int i, float t) {
         float u = t - PASS[i], k = 0.92F * t / CUT + 0.08F * Ease.smooth(t / CUT);
         double ahead = -5 + 6.5 * u + 0.9 * u * u;
         Vec3 p = low.at((float) (k + ahead / low.length)), q = low.at((float) (k + (ahead + 3) / low.length)), way = q.subtract(p).multiply(1, 0, 1).normalize();
-        double past = Math.max(0, k * low.length + ahead - low.length);
-        return p.add(way.scale(past)).add(new Vec3(-way.z, 0, way.x).scale(LANE[i] * (1 - 0.35 * Ease.smooth(u, 0, 2)) + 0.8 * Math.sin(u * 2.1 + i))).add(0, 0.9 + 0.5 * i - 0.9 * Ease.smooth(u, 0.6F, 1.8F) + 2.5 * Ease.in(Ease.span(u, 1.8F, 4.2F)), 0);
+        return p.add(new Vec3(-way.z, 0, way.x).scale(LANE[i] * (1 - 0.35 * Ease.smooth(u, 0, 2)) + 0.8 * Math.sin(u * 2.1 + i))).add(0, 0.9 + 0.5 * i - 0.9 * Ease.smooth(u, 0.6F, 1.8F) + 2.5 * Ease.in(Ease.span(u, 1.8F, 4.2F)), 0);
     }
 
     private Vec3 flight(int i, float t) {

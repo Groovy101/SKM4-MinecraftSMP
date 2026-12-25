@@ -4,12 +4,12 @@ A film of two and a half minutes for everybody who joins the server, or makes a 
 
 | Time | Scene |
 |---|---|
-| 0:00 | Dawn: from the stars down to an empty land, until the sun rises |
+| 0:00 | Dawn: from the stars down to the land around the spawn, until the sun rises |
 | 0:15 | Land: over the hills, with three flyers |
 | 0:29 | Life: build, fight, farm, ride, or do none of that. See below |
 | 1:27 | Principals: Mona and Melly, the server owners, lead the whole school up a hill, with lanterns |
 | 1:40 | Compiler: somebody in the dark and all the mods. Who it is stays unsaid on purpose |
-| 1:57 | Vision: a school, an arena and a town that nobody has built yet |
+| 1:57 | Vision: the land lets go of its blocks, and above the clouds they become a school, an arena and a town |
 | 2:15 | Title, with the whole school |
 | 2:26 | You: the viewer, and up into SKM4 Flow's entrance |
 
@@ -29,14 +29,16 @@ Another song: make a `film.ogg` that begins with the film and has its loudest mo
 
 ## For players
 
-- **Skip:** hold left click for ten seconds until the ring is full, then answer the question. The film waits while the question is open.
+- **Begin:** the black card with the turning petals asks for a left click as soon as the land has loaded. The film and its music wait for that.
+- **Music too quiet:** when the music and master volume together are below 25 percent, a note at the top of the black card says so. The mouse wheel turns the volume up right there, and it stays that way in the options.
+- **Skip:** hold left click for three seconds until the ring in the lower right corner is full, then answer the question. The film waits while the question is open.
 - **Watch it again:** `/intro`
 - **Never show it, or no film colours:** Mods > SKM4 Intro > Config
 
 ## For admins
 
 - When the mod is new on the server, everybody counts as new: old players see the film once too.
-- New players can't be hurt and mobs ignore them while they watch, for four minutes at most and only as long as they stand still. This is not the case for `/intro`: whoever gets hurt then is back in the game at once.
+- New players can't be hurt and mobs ignore them while they watch, for ten minutes at most (the film, and the time the card waits for the click) and only as long as they stand still. This is not the case for `/intro`: whoever gets hurt then is back in the game at once.
 - `/intro reset <player>` (operators): that player sees it again at the next login.
 - The server remembers it in the player's own data. In singleplayer it is remembered on the computer, in `config/skm4intro/`.
 - The film waits until the player stands still: on a slow connection they first fall through a land that isn't there yet. They don't see that, a black card is in front of it for five seconds at most.

@@ -126,6 +126,11 @@ public final class Score {
     /** A sound that is simply there, not at a place. */
     public static void sound(SoundEvent s, float pitch, float volume) { Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(s, pitch, volume)); }
 
+    /** One sound that is as loud as the music would be. */
+    static void sample(SoundEvent s) {
+        Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(s.getLocation(), SoundSource.MUSIC, 1, 1, RandomSource.create(), false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true));
+    }
+
     /** A sound at a place in the scene. The ears are at the camera. */
     public static void sound(SoundEvent s, Vec3 at, float pitch, float volume) {
         Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(s, SoundSource.NEUTRAL, volume, pitch, RandomSource.create(), at.x, at.y, at.z));

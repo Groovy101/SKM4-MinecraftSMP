@@ -14,11 +14,13 @@ import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 import org.lwjgl.glfw.GLFW;
 
-/** Hold the left button for ten seconds: a ring fills up. Then a question in the middle: really skip? Film and music stand still until it is answered. */
+/** Hold the left button for three seconds: a small ring in the lower right corner fills up. Then a question in the middle: really skip? Film and music stand still until it is answered. */
 final class SkipGate {
-    static final float HOLD = 10;
+    static final float HOLD = 3;
     /** The picture is thought to be this high, so everything has the same size at every gui scale. */
-    private static final float UNIT = 270;
+    static final float UNIT = 270;
+    /** The ring in the lower black bar, which is 27 units high, and its distance to the edge of the picture. */
+    private static final float RING = 8, EDGE = 12;
     private static final int PANEL_W = 214, PANEL_H = 92, BUTTON_W = 88, BUTTON_H = 20;
 
     private final FilmScreen screen;
@@ -107,14 +109,15 @@ final class SkipGate {
         if (panel > 0) g.fill(0, 0, width, height, Titles.argb(0.55F * panel, 0x0C0403));
         g.pose().translate(width / 2F, height / 2F, 0);
         g.pose().scale(unit, unit, 1);
-        if (ring > 0.01F) ring(g);
-        float h = Math.min(1, Math.max(hint, down ? 1 : 0)) * (1 - panel);
+        float h = Math.max(Math.min(1, Math.max(hint, down ? 1 : 0)), ring) * (1 - panel);
         if (h > 0.03F) {
             Component c = Component.translatable("skm4intro.skip.hold");
             var font = Minecraft.getInstance().font;
             // In the lower black bar, out of the way of the picture.
             g.pose().pushPose();
-            g.pose().translate(width / unit / 2 - 12, UNIT / 2 - UNIT * Overlay.BARS / 2, 0);
+            g.pose().translate(width / unit / 2 - EDGE - RING, UNIT / 2 - UNIT * Overlay.BARS / 2, 0);
+            ring(g, h);
+            g.pose().translate(-RING - 6, 0, 0);
             g.pose().scale(0.75F, 0.75F, 1);
             g.drawString(font, c, -font.width(c), -4, Titles.argb(0.62F * h, Look.CREAM), false);
             g.pose().popPose();
@@ -125,21 +128,25 @@ final class SkipGate {
 
     private static float toward(float v, boolean on, float step) { return on ? Math.min(1, v + step) : Math.max(0, v - step); }
 
-    private void ring(GuiGraphics g) {
-        float a = Ease.smooth(ring), r = 25 + 5 * Ease.pop(ring);
-        arc(g, 0, r + 9, 0, 1, Titles.argb(0.34F * a, 0x0C0403), 7);
-        arc(g, r - 2.2F, r + 2.2F, 0, 1, Titles.argb(0.28F * a, Look.CREAM), 0.6F);
-        arc(g, r - 2.6F, r + 2.6F, 0, filled, Titles.argb(a, Look.GOLD), 0.6F);
+    /** shown: its empty track is there as long as the words beside it, the rest only while the button is held. */
+    private void ring(GuiGraphics g, float shown) {
+        float a = Ease.smooth(ring) * shown;
+        arc(g, 0, RING + 2, 0, 1, Titles.argb(0.34F * shown, 0x0C0403), 2);
+        arc(g, RING - 0.7F, RING + 0.7F, 0, 1, Titles.argb(0.3F * shown, Look.CREAM), 0.4F);
+        if (a < 0.01F) return;
+        arc(g, RING - 1, RING + 1, 0, filled, Titles.argb(a, Look.GOLD), 0.4F);
         float at = filled * Mth.TWO_PI;
         g.pose().pushPose();
-        g.pose().translate(Mth.sin(at) * r, -Mth.cos(at) * r, 0);
-        arc(g, 0, 3.6F, 0, 1, Titles.argb(a, Look.CREAM), 0.7F);
+        g.pose().translate(Mth.sin(at) * RING, -Mth.cos(at) * RING, 0);
+        arc(g, 0, 1.4F, 0, 1, Titles.argb(a, Look.CREAM), 0.4F);
         g.pose().popPose();
         String left = Integer.toString(Mth.ceil((1 - filled) * HOLD));
         var font = Minecraft.getInstance().font;
         g.pose().pushPose();
-        g.pose().scale(2, 2, 1);
-        g.drawString(font, left, Math.round(-font.width(left) / 2F), -4, Titles.argb(a, Look.CREAM), true);
+        g.pose().scale(0.9F, 0.9F, 1);
+        // A digit is five wide and seven high, so half a dot brings it to the middle.
+        g.pose().translate(0.5F, 0.5F, 0);
+        g.drawString(font, left, -font.width(left) / 2, -4, Titles.argb(a, Look.CREAM), false);
         g.pose().popPose();
     }
 
@@ -201,7 +208,7 @@ final class SkipGate {
         return over(x, y, true) || over(x, y, false);
     }
 
-    private static void fit(GuiGraphics g, Component text, float x, float y, float size, float most, int argb) {
+    static void fit(GuiGraphics g, Component text, float x, float y, float size, float most, int argb) {
         var font = Minecraft.getInstance().font;
         int w = font.width(text);
         size = Math.min(size, most / Math.max(1, w));
