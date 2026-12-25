@@ -32,7 +32,7 @@ public final class Swarm {
     public Swarm(WorldDraw w, Vec3 sun) { this.w = w; this.sun = sun; ox = -w.cam().x; oy = -w.cam().y; oz = -w.cam().z; }
 
     /** Everything after this is meant in the coordinates of a thing that stands at this origin, turned by yaw. */
-    Swarm in(Vec3 origin, float yaw, float scale) {
+    public Swarm in(Vec3 origin, float yaw, float scale) {
         cos = Mth.cos(-yaw * Mth.DEG_TO_RAD);
         sin = Mth.sin(-yaw * Mth.DEG_TO_RAD);
         this.scale = scale;
@@ -51,6 +51,46 @@ public final class Swarm {
 
     public void block(BlockState s, Vec3 at, int spin, float turn, float size, int light) { block(s, at.x, at.y, at.z, spin, turn, size, size, size, light); }
 
+    /** A part of a machine, see Gears. at: its middle, or in the axes of the thing. axis: 0 x, 1 y, 2 z, along which its shaft lies and around which it turns. */
+    public void part(String name, Vec3 at, int axis, float turn, float size) {
+        Shape s = Shape.part(name, -1);
+        if (s == null) return;
+        float c = Mth.cos(turn) * size, q = Mth.sin(turn) * size;
+        switch (axis) {
+            case 0 -> { m[0] = 0; m[1] = size; m[2] = 0; m[3] = -c; m[4] = 0; m[5] = -q; m[6] = -q; m[7] = 0; m[8] = c; }
+            case 1 -> { m[0] = c; m[1] = 0; m[2] = q; m[3] = 0; m[4] = size; m[5] = 0; m[6] = -q; m[7] = 0; m[8] = c; }
+            default -> { m[0] = c; m[1] = 0; m[2] = q; m[3] = q; m[4] = 0; m[5] = -c; m[6] = 0; m[7] = size; m[8] = 0; }
+        }
+        at(s, at.x, at.y, at.z);
+    }
+    /** The same model upright, turned like block(). */
+    public void part(String name, double x, double y, double z, int spin, float turn, float sx, float sy, float sz) {
+        Shape s = Shape.part(name, -1);
+        if (s == null) return;
+        place(spin, turn, sx, sy, sz);
+        at(s, x, y, z);
+    }
+    /** Turned around x, and laid down along x first if around is 0. back: turned by half around y after that. */
+    public void part(String name, double x, double y, double z, int around, float turn, boolean back) {
+        if (around == 0) { part(name, new Vec3(x, y, z), 0, turn, 1); return; }
+        Shape s = Shape.part(name, -1);
+        if (s == null) return;
+        place(1, turn, 1, 1, 1);
+        if (back) for (int i : new int[] {0, 1, 2, 6, 7, 8}) m[i] = -m[i];
+        at(s, x, y, z);
+    }
+    public void belt(String name, int step, double x, double y, double z, float up, float length) {
+        Shape s = Shape.part(name, step);
+        if (s == null) return;
+        place(1, up, 1, 1, length);
+        at(s, x, y, z);
+    }
+
+    private void at(Shape s, double x, double y, double z) {
+        double a = x * scale, b = z * scale;
+        put(s, (float) (a * cos + b * sin + ox), (float) (y * scale + oy), (float) (b * cos - a * sin + oz), null, null, null, 0, DAY, 1);
+    }
+
     /** The turn and size of the next block, in the axes of the thing. */
     private void place(int spin, float turn, float sx, float sy, float sz) {
         float[] a = AXES[spin & 7];
@@ -61,7 +101,7 @@ public final class Swarm {
     }
 
     /** For Build: a block of its own that is on its way. x, y, z: its middle in the axes of the thing; colors and lights: what it will look like in its place, taken over with home. */
-    void part(Shape s, float x, float y, float z, int spin, float turn, float size, int[] colors, int[] lights, int[] near, int standing, float home) {
+    public void part(Shape s, float x, float y, float z, int spin, float turn, float size, int[] colors, int[] lights, int[] near, int standing, float home) {
         place(spin, turn, size, size, size);
         float a = x * scale, b = z * scale;
         put(s, (float) (a * cos + b * sin + ox), (float) (y * scale + oy), (float) (b * cos - a * sin + oz), colors, lights, near, standing, DAY, home);

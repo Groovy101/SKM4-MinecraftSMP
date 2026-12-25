@@ -30,19 +30,23 @@ public final class Cast {
     /** skin: a picture in textures/actor, without ".png". */
     public Actor actor(String skin, boolean slim) {
         ResourceLocation at = SKM4Intro.id("textures/actor/" + skin + ".png");
-        return bring(new Actor(level, skin, at, slim));
+        return bring(new Actor(level, skin, here.size(), at, slim));
     }
 
     /** The one who is watching, in their own skin. */
     public Actor self() {
         var skin = Minecraft.getInstance().player.getSkin();
-        return bring(new Actor(level, "you", skin.texture(), skin.model() == net.minecraft.client.resources.PlayerSkin.Model.SLIM));
+        return bring(new Actor(level, "you", here.size(), skin.texture(), skin.model() == net.minecraft.client.resources.PlayerSkin.Model.SLIM));
     }
 
     /** An animal or a thing. It doesn't move or think by itself: call put() for every picture. */
-    public <T extends Entity> T extra(EntityType<T> type) {
+    public <T extends Entity> T extra(EntityType<T> type) { return extra(type, null); }
+
+    /** id: resource packs choose one of several looks by it. */
+    public <T extends Entity> T extra(EntityType<T> type, java.util.UUID id) {
         T e = type.create(level);
         if (e == null) throw new IllegalStateException("cannot create " + type);
+        if (id != null) e.setUUID(id);
         e.setNoGravity(true);
         e.setSilent(true);
         e.setInvulnerable(true);

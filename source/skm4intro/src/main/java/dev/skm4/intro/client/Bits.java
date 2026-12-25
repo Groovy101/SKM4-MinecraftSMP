@@ -109,6 +109,94 @@ public final class Bits {
         }
     }
 
+    /** Fire that streams from a mouth to something that holds it off, and goes round that on all sides. t: seconds, on and off: when the breath begins and ends. */
+    public static void fire(WorldDraw w, Vec3 from, Vec3 to, float t, float on, float off, float strong) {
+        if (w.solid()) return;
+        final float fly = 0.34F, life = 0.78F;
+        final int all = 150, kinds = 6;
+        Vec3 way = to.subtract(from).normalize(), side = new Vec3(-way.z, 0, way.x).normalize(), up = side.cross(way).normalize();
+        // One texture after the other, so that each needs to be bound only once.
+        for (int kind = 0; kind < kinds; kind++) {
+            w.flush();
+            VertexConsumer v = w.buffers().getBuffer(RenderType.entityTranslucent(ResourceLocation.withDefaultNamespace("textures/particle/" + (kind == 0 ? "flame" : "generic_" + (kind + 2)) + ".png")));
+            for (int i = kind; i < all; i += kinds) {
+                float turn = t / life + i / (float) all, age = Mth.frac(turn) * life, born = t - age;
+                if (born < on || born > off) continue;
+                int seed = Mth.floor(turn) * 7 + i;
+                float a = Ease.noise(seed, 3) * Mth.TWO_PI, n = Ease.noise(seed, 5), r = Ease.noise(seed, 9);
+                if (age < fly) {
+                    float k = age / fly, wide = (0.05F + 0.3F * k) * n * strong;
+                    Vec3 p = from.lerp(to, k).add(side.scale(Mth.cos(a) * wide)).add(up.scale(Mth.sin(a) * wide));
+                    puff(w, v, p, (0.10F + 0.2F * k) * (0.7F + 0.6F * r) * strong, 0, Fx.blend(0xFFF6B8, 0xFFB431, k), 0.95F, 0xF000F0);
+                } else {
+                    float k = (age - fly) / (life - fly), out = (0.25F + (0.7F + 0.8F * n) * Ease.out(k)) * strong;
+                    // Along the shield and past it, more upwards than into the ground.
+                    Vec3 p = to.subtract(way.scale(0.12)).add(side.scale(Mth.cos(a) * out)).add(0, Math.abs(Mth.sin(a)) * out * (Mth.sin(a) < 0 ? -0.55 : 0.85) + 0.35 * k * k, 0).add(way.scale(0.55 * k * k * strong));
+                    puff(w, v, p, (0.27F - 0.13F * k) * (0.7F + 0.6F * r) * strong, 0, k < 0.45F ? Fx.blend(0xFFA526, 0xF0490F, k / 0.45F) : Fx.blend(0xF0490F, 0x4A3631, (k - 0.45F) / 0.55F), 0.85F * (1 - k) * (1 - 0.4F * k), 0xF000F0);
+                }
+            }
+        }
+    }
+
+    /** Fire that rushes at somebody, is split by the shield there and goes on past both sides. t: seconds since it began. close: 0 to 1, the gap behind the shield fills. */
+    public static void blast(WorldDraw w, Vec3 from, Vec3 shield, float t, float strong, float close) {
+        if (w.solid() || t <= 0) return;
+        final float life = 0.8F;
+        final int all = 560, kinds = 7, lights = 110;
+        double gap = shield.distanceTo(from), ground = shield.y - 0.95;
+        Vec3 way = shield.subtract(from).normalize(), side = new Vec3(-way.z, 0, way.x).normalize(), up = side.cross(way).normalize(), behind = shield.subtract(w.cam());
+        Vec3[] them = {behind.add(way.scale(0.8)), behind.add(way.scale(2)), behind.add(way.scale(3.2))};
+        // First its light, then the flames themselves, each kind of them in one go. They hide what comes after them, so nothing may mix up this order.
+        for (int kind = -1; kind < kinds; kind++) {
+            w.flush();
+            VertexConsumer v = kind < 0 ? null : w.buffers().getBuffer(RenderType.entityTranslucent(ResourceLocation.withDefaultNamespace("textures/particle/" + (kind < 2 ? "flame" : "generic_" + (kind + 1)) + ".png")));
+            for (int i = Math.max(kind, 0); i < (kind < 0 ? lights : all); i += kind < 0 ? 1 : kinds) {
+                float turn = t / life + i / (float) (kind < 0 ? lights : all), k = Mth.frac(turn);
+                if (k * life > t) continue;
+                int seed = Mth.floor(turn) * 7 + i + (kind < 0 ? 5000 : 0);
+                float a = Ease.noise(seed, 3) * Mth.TWO_PI, n = Ease.noise(seed, 5), r = Ease.noise(seed, 9), d = (float) (gap + 7) * (float) Math.pow(k, 0.85), past = (float) (d - gap);
+                float hole = Ease.smooth(past, -0.7F, 0.35F) * (1.3F - 1.1F * close) * (1 - 0.25F * Ease.smooth(past, 2, 7)), out = (0.1F + 0.15F * d) * Mth.sqrt(n) * strong;
+                out = Mth.sqrt(out * out + hole * hole);
+                Vec3 p = from.add(way.scale(d)).add(side.scale(Mth.cos(a) * out * 1.15)).add(up.scale(Mth.sin(a) * out));
+                float size = (0.05F + 0.028F * d) * (0.5F + 1.1F * r) * strong;
+                if (p.y < ground + size) p = new Vec3(p.x, ground + size + 0.3 * r * Math.max(0, past) * 0.3, p.z);
+                // Right before the lens it would hide everything else.
+                float near = (float) p.distanceTo(w.cam()), seen = Mth.lerp(close, Ease.smooth(near, 1.2F, 4), 1) * (1 - Ease.smooth(k, 0.8F, 1));
+                // And one wants to see those who hold it off.
+                float over = 0;
+                for (Vec3 one : them) if (near < one.length() + 0.3) over = Math.max(over, Ease.smooth((float) p.subtract(w.cam()).normalize().dot(one.normalize()), 0.97F, 0.991F));
+                seen *= 1 - 0.88F * (1 - close) * over;
+                if (kind < 0) {
+                    Fx.glow(w, p, size * 5, Fx.blend(0xFF9A30, 0xD03006, k), 0.3F * seen);
+                    continue;
+                }
+                // Pale at its heart, red at its edge, in the end only soot.
+                float hot = Ease.clamp(k * 0.75F + n * 0.4F + (r - 0.5F) * 0.3F);
+                int rgb = hot < 0.35F ? Fx.blend(0xFFF9D0, 0xFFC040, hot / 0.35F) : hot < 0.7F ? Fx.blend(0xFFC040, 0xF25A12, (hot - 0.35F) / 0.35F) : Fx.blend(0xF25A12, 0x5A1C10, (hot - 0.7F) / 0.3F);
+                puff(w, v, p, size * (kind < 2 ? 1.5F : 1), 0, kind < 2 ? Fx.blend(rgb, 0xFFFFFF, 0.35F) : rgb, 0.9F * seen, 0xF000F0);
+            }
+        }
+        w.flush();
+    }
+
+    /** Dust and embers from all around that are drawn into a mouth, more from this side. t: seconds since it began, strong: 0 to 1. */
+    public static void inhale(WorldDraw w, Vec3 mouth, Vec3 before, float t, float strong) {
+        if (w.solid() || strong <= 0) return;
+        final float life = 0.8F;
+        VertexConsumer v = w.buffers().getBuffer(RenderType.entityTranslucent(ResourceLocation.withDefaultNamespace("textures/particle/generic_3.png")));
+        for (int pass = 0; pass < 2; pass++) for (int i = pass; i < 120; i += 2) {
+            float turn = t / life + i / 120F, k = Mth.frac(turn);
+            if (k * life > t) continue;
+            int seed = Mth.floor(turn) * 11 + i;
+            float a = Ease.noise(seed, 3) * Mth.TWO_PI, n = Ease.noise(seed, 5), r = Ease.noise(seed, 9), pull = k * k;
+            Vec3 start = before.add(Mth.cos(a) * (1 + 3.5 * n), 0.1 + 1.6 * r * r, Mth.sin(a) * (1 + 3.5 * n));
+            float swirl = (1 - pull) * k * 1.6F;
+            Vec3 p = start.lerp(mouth, pull).add(Mth.cos(a + k * 7) * swirl * 0.5, 0.5 * Moves.arc(k), Mth.sin(a + k * 7) * swirl * 0.5);
+            float seen = strong * Math.min(1, k * 5);
+            if (pass == 0) puff(w, v, p, 0.05F + 0.05F * r, a, 0xD8CDB8, 0.8F * seen, 0xF000A0); else Fx.glow(w, p, 0.09F + 0.08F * r, 0xFFA030, 0.9F * seen);
+        }
+    }
+
     /** Sparks flying off something that was hit: short bright streaks that fall. dt: seconds since the hit. */
     public static void sparks(WorldDraw w, Vec3 at, float dt, float size, int count, int seed, int rgb) {
         if (w.solid() || dt < 0 || dt > 0.5F) return;
@@ -238,6 +326,23 @@ public final class Bits {
             v.addVertex(p.last(), (x - 0.5F) * wide + 0.05F * tall * k * Mth.sin(t * 3.1F - k * 3), -down, out).setColor(shade, shade, shade, 255).setUv(Mth.lerp(x, u0, u1), v1 * k)
                     .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p.last(), 0, 1, 0);
         }
+    }
+
+    /** A pole with a crossbar and the cloth of the school. hand: where it is held, yaw: where the one who holds it looks. */
+    public static void banner(WorldDraw w, Vec3 hand, float yaw, float t, float blow, int light) {
+        Vec3 f = Vec3.directionFromRotation(0, yaw), foot = hand.add(0, -0.55, 0), top = hand.add(f.scale(0.04)).add(0, 2.55, 0), across = new Vec3(-f.z, 0, f.x).scale(0.72);
+        BlockState wood = Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState();
+        rod(w, foot, top, 0.08F, wood, light);
+        rod(w, top.add(0, -0.12, 0).subtract(across), top.add(0, -0.12, 0).add(across), 0.07F, wood, light);
+        rod(w, top, top.add(0, 0.14, 0), 0.14F, Blocks.GOLD_BLOCK.defaultBlockState(), light);
+        if (!w.solid()) return;
+        Vec3 c = top.add(f.scale(0.06)).add(0, -0.12, 0).subtract(w.cam());
+        PoseStack p = w.pose();
+        p.pushPose();
+        p.translate(c.x, c.y, c.z);
+        p.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-yaw));
+        cloth(p, w.buffers(), false, 1.3F, 1.66F, t, blow, light);
+        p.popPose();
     }
 
     /** One part of what is on somebody's back, in sixteenths of a block: x from the middle to the left, y down from the shoulders, z away from the back; then how big it is. */

@@ -56,7 +56,7 @@ public final class Land extends Scene {
         cue(-5, () -> { Stage more = set.stage.wider(); wide = more == set.stage ? CompletableFuture.completedFuture(this) : CompletableFuture.supplyAsync(() -> over(more), Util.backgroundExecutor()); });
         cue(0.1F, () -> Score.sound(SoundEvents.ELYTRA_FLYING, 1.2F, 0.12F));
         // The three flyers come past one after the other.
-        for (int i = 0; i < 3; i++) { int n = i; cue(CUT + LATE[i], () -> Score.sound(SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.9F + n * 0.12F, 0.4F)); }
+        for (int i = 0; i < 3; i++) { int n = i; cue(PASS[i] + 0.5F, () -> Score.sound(SoundEvents.ELYTRA_FLYING, 1.7F + 0.1F * n, 0.2F)); cue(CUT + LATE[i], () -> Score.sound(SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.9F + n * 0.12F, 0.4F)); }
         cue(FULL, () -> Score.sound(SoundEvents.FIREWORK_ROCKET_TWINKLE, 1, 0.45F));
     }
 
@@ -279,7 +279,18 @@ public final class Land extends Scene {
     /** 0 before the loop, 1 after it. The top of it is where the music is full. */
     private static float turned(int i, float u) { return Ease.smooth(u, FULL - CUT - 1.5F + 0.12F * i, FULL - CUT + 1.5F + 0.12F * i); }
 
+    /** They come from behind and race ahead of the low camera, close above the ground. */
+    private static final float[] PASS = {3.3F, 4.1F, 4.5F}, LANE = {2.6F, -3.6F, 5.2F};
+    private Vec3 race(int i, float t) {
+        float u = t - PASS[i], k = 0.92F * t / CUT + 0.08F * Ease.smooth(t / CUT);
+        double ahead = -5 + 6.5 * u + 0.9 * u * u;
+        Vec3 p = low.at((float) (k + ahead / low.length)), q = low.at((float) (k + (ahead + 3) / low.length)), way = q.subtract(p).multiply(1, 0, 1).normalize();
+        double past = Math.max(0, k * low.length + ahead - low.length);
+        return p.add(way.scale(past)).add(new Vec3(-way.z, 0, way.x).scale(LANE[i] * (1 - 0.35 * Ease.smooth(u, 0, 2)) + 0.8 * Math.sin(u * 2.1 + i))).add(0, 0.9 + 0.5 * i - 0.9 * Ease.smooth(u, 0.6F, 1.8F) + 2.5 * Ease.in(Ease.span(u, 1.8F, 4.2F)), 0);
+    }
+
     private Vec3 flight(int i, float t) {
+        if (t < CUT) return race(i, t);
         Vec3 l = local(i, t - CUT), f = Vec3.directionFromRotation(0, heading), r = new Vec3(-f.z, 0, f.x);
         return perch(t).add(r.scale(l.x * side)).add(f.scale(l.z)).add(0, l.y, 0);
     }
@@ -320,7 +331,7 @@ public final class Land extends Scene {
     @Override protected void pose(float t) {
         if (sea) for (int i = 0; i < 3; i++) leap(dolphins[i], i, t);
         for (int i = 0; i < 3; i++) {
-            if (t < CUT) { flyers[i].put(stage.heart.add(0, -300, 0), 0); continue; }
+            if (t < PASS[i] - 0.4F) { flyers[i].put(stage.heart.add(0, -300, 0), 0); continue; }
             fly(flyers[i], i, t);
         }
     }

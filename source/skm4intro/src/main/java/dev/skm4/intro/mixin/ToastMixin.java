@@ -12,5 +12,5 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ToastComponent.class)
 public abstract class ToastMixin {
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
-    private void skm4intro$later(GuiGraphics g, CallbackInfo ci) { if (Intro.playing()) ci.cancel(); }
+    private void skm4intro$later(GuiGraphics g, CallbackInfo ci) { if (Intro.quiet()) ci.cancel(); }
 }

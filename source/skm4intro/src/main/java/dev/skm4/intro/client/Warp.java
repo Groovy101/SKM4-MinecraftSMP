@@ -28,6 +28,12 @@ public final class Warp {
     /** Where the hands were when the actor was drawn last, in the world. */
     private Vec3 rightHand = Vec3.ZERO, leftHand = Vec3.ZERO;
     private boolean away;
+    /** See Joints. */
+    final org.joml.Matrix4f[] grips = new org.joml.Matrix4f[2];
+    /** The blade in the right hand: its middle and its tip, and where both were before, with the time. */
+    private Vec3 middleOf = Vec3.ZERO, tip = Vec3.ZERO;
+    private record Cut(float t, Vec3 a, Vec3 b) {}
+    private final java.util.ArrayDeque<Cut> cuts = new java.util.ArrayDeque<>();
 
     static {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (RenderLivingEvent.Pre<?, ?> e) -> before(e));
@@ -96,6 +102,7 @@ public final class Warp {
             if (who instanceof Actor) {
                 w.rightHand = fist(HumanoidArm.RIGHT, m, who, p);
                 w.leftHand = fist(HumanoidArm.LEFT, m, who, p);
+                w.blade(m, who, p);
             }
             if (w.back != null) {
                 p.pushPose();
@@ -118,6 +125,42 @@ public final class Warp {
         var at = p.last().pose().transformPosition(new org.joml.Vector3f(arm == HumanoidArm.LEFT ? 0.03F : -0.03F, 0.58F, 0));
         p.popPose();
         return new Vec3(at).add(net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition());
+    }
+
+    /** The way the game takes to a sword in the right hand: its picture goes from one corner to the other. */
+    private void blade(PlayerModel<?> m, LivingEntity who, PoseStack p) {
+        p.pushPose();
+        stand(who, p);
+        m.translateToHand(HumanoidArm.RIGHT, p);
+        p.mulPose(Axis.XP.rotationDegrees(-90));
+        p.mulPose(Axis.YP.rotationDegrees(180));
+        p.translate(1 / 16F, 0.125F, -0.625F);
+        p.translate(0, 4 / 16F, 0.5F / 16);
+        p.mulPose(Axis.YP.rotationDegrees(-90));
+        p.mulPose(Axis.ZP.rotationDegrees(55));
+        p.scale(0.85F, 0.85F, 0.85F);
+        Vec3 cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        middleOf = new Vec3(p.last().pose().transformPosition(new org.joml.Vector3f(0.02F, 0.02F, 0))).add(cam);
+        tip = new Vec3(p.last().pose().transformPosition(new org.joml.Vector3f(0.5F, 0.5F, 0))).add(cam);
+        p.popPose();
+    }
+
+    void trail(WorldDraw w, float t, int rgb, float strong) {
+        if (w.solid()) return;
+        final float keep = 0.16F;
+        if (!cuts.isEmpty() && (cuts.getLast().t > t || t - cuts.getLast().t > 0.12F)) cuts.clear();
+        if (cuts.isEmpty() || cuts.getLast().t < t) cuts.add(new Cut(t, middleOf, tip));
+        while (cuts.size() > 1 && t - cuts.getFirst().t > keep) cuts.removeFirst();
+        Cut last = null;
+        for (Cut c : cuts) {
+            if (last != null) {
+                // Slow movements leave nothing behind.
+                float fast = Ease.span((float) (c.b.distanceTo(last.b) / Math.max(0.001F, c.t - last.t)), 5, 16);
+                float a = strong * fast * (1 - (t - last.t) / keep), b = strong * fast * (1 - (t - c.t) / keep);
+                Fx.sheet(w, rgb, last.a, 0.1F * Math.max(0, a), last.b, Math.max(0, a), c.b, Math.max(0, b), c.a, 0.1F * Math.max(0, b));
+            }
+            last = c;
+        }
     }
 
     /** From the feet to where the game measures its model from: upside down, from the neck. */

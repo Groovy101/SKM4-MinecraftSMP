@@ -1,33 +1,112 @@
 package dev.skm4.intro.client;
 
+import dev.skm4.intro.SKM4Intro;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.ByteBuffer;
+import java.util.concurrent.CompletableFuture;
+import javax.sound.sampled.AudioFormat;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.sounds.AudioStream;
+import net.minecraft.client.sounds.SoundBufferLibrary;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
-/** The music and the sounds. The music is the game's own "Creator" by Lena Raine, played from the player's files. */
+/**
+ * The music and the sounds. The music is by Scott Buckley (CC BY 4.0, sounds/film_license.txt): "The Great Sea", and for the fight a passage of "Goliath".
+ * It is one file, cut to the scenes of the film with the dragon. Without the dragon the scenes are others, and the game's own "Aria Math" by C418 plays, from the player's files.
+ */
 public final class Score {
+    /** One beat of the song in seconds: 84 beats a minute. */
+    static final float BEAT = 60 / 84F;
+    /** The sound needs a moment to begin, so that much is left out. */
+    private static final float LAG = 0.08F;
+    /** Aria Math: the film starts with the song's first phrase, which is its thirteenth beat. It is a quiet recording, this is as loud as it can be without crackling. */
+    private static final float START = 12 * BEAT, LOUDER = 1.5F;
+    /** Aria Math in the scene in the dark: the music steps back, and is there again when the land lets go of its blocks. */
+    private static final float DARK = 64.88F, DROP = 81.41F, LOW = 0.42F;
+    /** All after the scene with the fight and the farm comes so much later, see Life.more(). */
+    static float later;
+    /** Whether the film is the one that its own music was cut to. */
+    static boolean own;
     private static Music music;
 
     private static final class Music extends AbstractTickableSoundInstance {
         private int fade = -1;
+        private float loud = 1;
 
         Music() {
-            super(SoundEvents.MUSIC_DISC_CREATOR.value(), SoundSource.MUSIC, SoundInstance.createUnseededRandom());
+            super(SoundEvent.createVariableRangeEvent(SKM4Intro.id(own ? "film" : "plain")), SoundSource.MUSIC, SoundInstance.createUnseededRandom());
             attenuation = Attenuation.NONE;
             relative = true;
             volume = 1;
         }
 
         @Override public void tick() {
-            if (fade < 0) return;
-            volume = Math.max(0.001F, 1 - ++fade / 70F);
+            if (fade < 0) { volume = loud = own ? 1 : level(Intro.time()); return; }
+            volume = Math.max(0.001F, loud * (1 - ++fade / 70F));
             if (fade > 70) stop();
+        }
+
+        @Override public CompletableFuture<AudioStream> getStream(SoundBufferLibrary buffers, Sound sound, boolean looping) {
+            return buffers.getStream(sound.getPath(), looping).thenApplyAsync(s -> {
+                try {
+                    return own ? new Cue(s, LAG, 1) : new Cue(s, START + LAG, LOUDER);
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
+            }, Util.nonCriticalIoPool());
+        }
+    }
+
+    static float level(float t) {
+        t -= later;
+        return Mth.lerp(Ease.window(t, DARK - 0.3F, DARK + 1.2F, DROP - 0.25F, DROP), 1, LOW);
+    }
+
+    /** The song from a moment on, and louder. */
+    private static final class Cue implements AudioStream {
+        private final AudioStream song;
+        private final float loud;
+        /** What was read too much on the way to the beginning. */
+        private ByteBuffer rest;
+
+        Cue(AudioStream song, float from, float loud) throws IOException {
+            this.song = song;
+            this.loud = loud;
+            AudioFormat f = song.getFormat();
+            int skip = Math.round(from * f.getSampleRate()) * f.getFrameSize();
+            while (skip > 0) {
+                ByteBuffer b = song.read(65536);
+                int n = b.remaining();
+                if (n == 0) break;
+                if (n > skip) { b.position(b.position() + skip); rest = b.slice().order(b.order()); }
+                skip -= n;
+            }
+        }
+
+        @Override public AudioFormat getFormat() { return song.getFormat(); }
+
+        @Override public ByteBuffer read(int size) throws IOException {
+            ByteBuffer b = rest != null ? rest : song.read(size);
+            rest = null;
+            if (loud == 1 || getFormat().getSampleSizeInBits() != 16) return b;
+            for (int i = b.position(); i + 1 < b.limit(); i += 2) b.putShort(i, (short) Mth.clamp(Math.round(b.getShort(i) * loud), Short.MIN_VALUE, Short.MAX_VALUE));
+            return b;
+        }
+
+        @Override public void close() throws IOException {
+            rest = null;
+            song.close();
         }
     }
 

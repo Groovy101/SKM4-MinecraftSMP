@@ -36,26 +36,58 @@ final class Shape {
     private static final Map<BlockState, Shape[]> KNOWN = new HashMap<>();
     private static BakedModel sample;
 
+    private static final Map<String, Shape> PARTS = new HashMap<>();
+
+    /** A model of the Create mod that belongs to no block, see Gears. null if there is none. step: how far the pattern of a belt has moved, or -1. */
+    static synchronized Shape part(String name, int step) {
+        fresh();
+        return PARTS.computeIfAbsent(name + step, k -> {
+            var all = Minecraft.getInstance().getModelManager();
+            BakedModel m = all.getModel(Gears.name(name));
+            if (m == all.getMissingModel()) return null;
+            Shape s = new Shape(m, Blocks.STONE.defaultBlockState(), 0, false, 0);
+            if (step >= 0) for (int i = 0; i < s.sides.length; i++) s.sides[i] = moved(s.sides[i], name.endsWith("bottom") ? "belt_offset" : "belt", step / (float) Gears.steps());
+            return s;
+        });
+    }
+
+    /** The mod has a second picture for belts, twice as long, on which the pattern can move without an end. */
+    private static Side moved(Side s, String picture, float k) {
+        var atlas = Minecraft.getInstance().getTextureAtlas(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS);
+        var a = atlas.apply(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "block/" + picture));
+        var b = atlas.apply(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "block/belt_scroll"));
+        float[] v = s.v().clone();
+        for (int i = 0; i < 4; i++) {
+            v[i * 5 + 3] = b.getU0() + (v[i * 5 + 3] - a.getU0()) / (a.getU1() - a.getU0()) * (b.getU1() - b.getU0());
+            v[i * 5 + 4] = b.getV0() + ((v[i * 5 + 4] - a.getV0()) / (a.getV1() - a.getV0()) + k) / 2 * (b.getV1() - b.getV0());
+        }
+        return new Side(s.layer(), s.cull(), s.face(), s.shade(), s.tint(), v, s.nx(), s.ny(), s.nz());
+    }
+
+    /** New textures were loaded: everything baked before is worth nothing now. */
+    private static void fresh() {
+        BakedModel stone = Minecraft.getInstance().getBlockRenderer().getBlockModel(Blocks.STONE.defaultBlockState());
+        if (stone != sample) { KNOWN.clear(); PARTS.clear(); sample = stone; }
+    }
+
     static Shape of(BlockState s, BlockPos p) { return of(s, (int) (Ease.noise(p.getX() * 31 + p.getY(), p.getZ()) * VARIANTS)); }
 
     /** Also asked for by the threads that prepare the big things. */
     static synchronized Shape of(BlockState s, int variant) {
-        // New textures were loaded: everything baked before is worth nothing now.
-        BakedModel stone = Minecraft.getInstance().getBlockRenderer().getBlockModel(Blocks.STONE.defaultBlockState());
-        if (stone != sample) { KNOWN.clear(); sample = stone; }
+        fresh();
         Shape[] all = KNOWN.computeIfAbsent(s, k -> new Shape[VARIANTS]);
         if (all[variant] == null) all[variant] = new Shape(s, variant);
         return all[variant];
     }
 
-    private Shape(BlockState s, int variant) {
-        full = s.isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+    private Shape(BlockState s, int variant) { this(Minecraft.getInstance().getBlockRenderer().getBlockModel(s), s, variant, s.isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO), s.getLightEmission()); }
+
+    private Shape(BakedModel m, BlockState s, int variant, boolean full, int glow) {
+        this.full = full;
+        this.glow = glow;
         dark = full || s.useShapeForLightOcclusion();
         shadow = dark || s.getBlock() instanceof LeavesBlock;
-        glow = s.getLightEmission();
         List<Side> out = new ArrayList<>();
-        var mc = Minecraft.getInstance();
-        BakedModel m = mc.getBlockRenderer().getBlockModel(s);
         RandomSource random = RandomSource.create();
         random.setSeed(variant * 7919L + 11);
         for (RenderType t : m.getRenderTypes(s, random, ModelData.EMPTY)) {

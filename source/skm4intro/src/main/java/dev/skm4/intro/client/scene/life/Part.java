@@ -7,7 +7,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.Vec3;
 
-/** One of the five little pictures. t counts from its own beginning, b is the same in beats of the music (there are eight). */
+/** One of the five little pictures. t counts from its own beginning, b is the same in beats (there are eight, unless it says otherwise in length()). */
 public abstract class Part {
     public static final float LENGTH = 2 * Film.BAR;
     protected static final float BEAT = Moves.BEAT;
@@ -35,6 +35,12 @@ public abstract class Part {
     protected Set set;
     protected Shot shot;
 
+    /** In seconds. Always whole beats of the song (BAR / 3). */
+    public float length() { return LENGTH; }
+    /** When its word comes and goes. */
+    public float wordIn() { return 0.25F; }
+    public float wordOut() { return 2.6F; }
+
     /** Makes the picture brighter where trees keep the light away. */
     public float lift = 1;
     /** 0: there is sky behind the actors, 1: only trees or a slope. */
@@ -56,6 +62,15 @@ public abstract class Part {
     public void sounds(Cues c) {}
     /** On which side the word is, see Titles.word. */
     public int side() { return -1; }
+    /** It is on land of its own above the clouds, see Vale. */
+    public boolean aloft() { return false; }
+    /** Called for every picture while another part is on. most: how many slices of land may go to the graphics card, returns how many are left of that. */
+    public int warm(int most) { return most; }
+    /** The colours of the sky: at the horizon, above it, high up. */
+    public int[] sky(float t) { return new int[] {0x9CCDF5, 0x62A8EE, 0x2C70D2}; }
+    /** Mist that people and animals stand in as well: where it begins, where it is thick, its colour. null: that of the land. */
+    public float[] haze(float t) { return null; }
+    public void close() {}
     /** How strong the beams of sunlight are. */
     public float shafts() { return 0.05F; }
 

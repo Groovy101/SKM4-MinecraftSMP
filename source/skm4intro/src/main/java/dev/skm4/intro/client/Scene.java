@@ -44,6 +44,9 @@ public abstract class Scene {
     /** Colour and light of the picture at t. */
     protected Look.Grade grade(float t) { return Look.PLAIN; }
 
+    /** See Part.haze. */
+    protected float[] haze(float t) { return null; }
+
     /** Plays something at the given moment of this scene. Only while the film really runs, never when jumping. */
     protected final void cue(float at, Runnable what) { cues.add(new Cue(at, what)); }
 }

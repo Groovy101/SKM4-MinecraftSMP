@@ -11,7 +11,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
-/** The two principals lead a group of pupils up a ridge, out of the evening sun and to a lookout. Four shots: the empty trail, Mona, Melly, and everybody at the top. */
+/** The two principals lead a group of pupils up a ridge, out of the evening sun and to a lookout. Four shots: the empty trail, Mona, Melly, and everybody at the top: the whole school follows them with lanterns, and more of them rise into the sky. */
 public final class Owners extends Scene {
     /** Mona's staff hits the ground together with the music, a few pictures after the cut. */
     private static final float HIT = 2.61F, MONA = HIT - 0.11F, MELLY = 3 * Film.BAR, ALL = 4 * Film.BAR;
@@ -24,13 +24,13 @@ public final class Owners extends Scene {
     private static final Hiker[] GROUP = {
             new Hiker("mona", true, "staff", 0, 0.78, 2.7, 0.85, 2.6F, 0, null),
             new Hiker("melly", true, "light", 0, -0.78, 2.65, -0.85, 2.65F, 3, null),
-            new Hiker("pupil_a", false, "pole", 2.0, 0.2, 0.7, -0.51, 2.8F, 1, Bits.pack(new Box(Blocks.BROWN_WOOL, 0, 1, 0, 7, 8, 3.5F), new Box(Blocks.BROWN_TERRACOTTA, 0, 4, 3.5F, 5, 4, 1.2F), new Box(Blocks.RED_WOOL, 0, -2.3F, 2.1F, 12, 3, 3))),
-            new Hiker("pupil_b", true, "staff light", 4.7, -1.3, 1.6, -4.25, 3.2F, 2, Bits.pack(new Box(Blocks.GREEN_WOOL, 0, 1.5F, 0, 6.5F, 7, 3), new Box(Blocks.ORANGE_WOOL, 0, -2, 2.1F, 11.5F, 2.8F, 2.8F))),
-            new Hiker("pupil_c", false, "staff", 3.4, 1.35, 1.2, 1.8, 2.9F, 4, Bits.pack(new Box(Blocks.BARREL, 0, 1, 0.1F, 10.5F, 9, 6), new Box(Blocks.CYAN_WOOL, 0, -2, 2.1F, 12, 2.8F, 2.8F))),
-            new Hiker("pupil_d", true, "staff", 7.4, -1.2, 0.3, -4.05, 3.45F, 5, Bits.pack(new Box(Blocks.SPRUCE_PLANKS, 0, -0.5F, 0.2F, 11, 12, 1), new Box(Blocks.IRON_BLOCK, 0, 4.8F, 1.2F, 2.4F, 2.4F, 0.7F))),
-            new Hiker("pupil_f", true, "waves", 6.1, 1.3, 0.6, 2.65, 3.2F, 6, Bits.pack(new Box(Blocks.YELLOW_WOOL, 0, 1.5F, 0, 6.5F, 7.5F, 3.2F), new Box(Blocks.BROWN_TERRACOTTA, 0, 4.5F, 3.2F, 4.5F, 3.5F, 1))),
-            new Hiker("pupil_g", false, "staff", 8.7, -0.1, -0.2, -3.2, 3.6F, 7, Bits.pack(new Box(Blocks.BROWN_WOOL, 0, 1, 0, 7, 8, 3.2F), new Box(Blocks.LIME_WOOL, 0, -2.2F, 2.1F, 12, 3, 3))),
-            new Hiker("pupil_e", false, "jogs", 11.2, 0.9, 0.3, 3.5, 3.7F, 8, Bits.pack(new Box(Blocks.CRAFTING_TABLE, 0, 0.5F, 0.1F, 11, 10, 7), new Box(Blocks.RED_WOOL, 0, -2.6F, 2.1F, 13, 3, 3.5F)))};
+            new Hiker("pupil_a", false, "pole", 2.0, 0.2, 0.2, -0.45, 2.8F, 1, Bits.pack(new Box(Blocks.BROWN_WOOL, 0, 1, 0, 7, 8, 3.5F), new Box(Blocks.BROWN_TERRACOTTA, 0, 4, 3.5F, 5, 4, 1.2F), new Box(Blocks.RED_WOOL, 0, -2.3F, 2.1F, 12, 3, 3))),
+            new Hiker("pupil_b", true, "staff light", 4.7, -1.3, 1.5, -3.1, 3.0F, 2, Bits.pack(new Box(Blocks.GREEN_WOOL, 0, 1.5F, 0, 6.5F, 7, 3), new Box(Blocks.ORANGE_WOOL, 0, -2, 2.1F, 11.5F, 2.8F, 2.8F))),
+            new Hiker("pupil_c", false, "staff", 3.4, 1.35, 1.0, 2.35, 2.9F, 4, Bits.pack(new Box(Blocks.BARREL, 0, 1, 0.1F, 10.5F, 9, 6), new Box(Blocks.CYAN_WOOL, 0, -2, 2.1F, 12, 2.8F, 2.8F))),
+            new Hiker("pupil_d", true, "staff", 7.4, -1.2, -1.0, -2.3, 3.45F, 5, Bits.pack(new Box(Blocks.SPRUCE_PLANKS, 0, -0.5F, 0.2F, 11, 12, 1), new Box(Blocks.IRON_BLOCK, 0, 4.8F, 1.2F, 2.4F, 2.4F, 0.7F))),
+            new Hiker("pupil_f", true, "waves", 6.1, 1.3, -0.9, 3.4, 3.2F, 6, Bits.pack(new Box(Blocks.YELLOW_WOOL, 0, 1.5F, 0, 6.5F, 7.5F, 3.2F), new Box(Blocks.BROWN_TERRACOTTA, 0, 4.5F, 3.2F, 4.5F, 3.5F, 1))),
+            new Hiker("pupil_g", false, "staff", 8.7, -0.1, -0.2, -4.4, 3.6F, 7, Bits.pack(new Box(Blocks.BROWN_WOOL, 0, 1, 0, 7, 8, 3.2F), new Box(Blocks.LIME_WOOL, 0, -2.2F, 2.1F, 12, 3, 3))),
+            new Hiker("pupil_e", false, "jogs", 11.2, 0.9, -2.6, 2.0, 3.4F, 8, Bits.pack(new Box(Blocks.CRAFTING_TABLE, 0, 0.5F, 0.1F, 11, 10, 7), new Box(Blocks.RED_WOOL, 0, -2.6F, 2.1F, 13, 3, 3.5F)))};
 
     /** The way of one person through one shot, seen from the ridge. */
     private static final class Way {
@@ -49,6 +49,11 @@ public final class Owners extends Scene {
         Vec3 at(float u) { return rail.at(far(u) / rail.length); }
         float pace(float u) { return (far(u + 0.02F) - far(u - 0.02F)) / 0.04F; }
     }
+
+    /** All the others: two in a row, with a light, and a banner now and then. */
+    private static final int FOLLOW = 46;
+    private static final String[] SKINS = {"pupil_g", "pupil_b", "pupil_e", "pupil_d", "pupil_a", "pupil_f", "pupil_c"};
+    private final Actor[] school = new Actor[FOLLOW];
 
     private Ridge ridge;
     private Air.Horizon horizon;
@@ -101,6 +106,7 @@ public final class Owners extends Scene {
 
     @Override protected void enter() {
         for (int i = 0; i < GROUP.length; i++) cast[i] = set.cast.actor(GROUP[i].skin, GROUP[i].slim);
+        for (int i = 0; i < FOLLOW; i++) school[i] = set.cast.actor(SKINS[i % 7], i % 7 % 2 == 1);
         ridge.warm();
         horizon = horizon.now(set.stage);
     }
@@ -127,7 +133,7 @@ public final class Owners extends Scene {
             default -> {
                 // From the side, where the whole line can be seen winding up the trail, around and down to the feet of those who arrive.
                 float x = Ease.clamp(u / 4), k = x * x * (3 - 2 * x), on = Ease.glide(u / (length - ALL));
-                yield see(Mth.lerp(k, 6.6, 8.6) - 0.5 * on, Mth.lerp(k, 4.9, 0.8), Mth.lerp(k, 8.4, 1.6) - 0.1 * on, Mth.lerp(k, -3.8, 2.2), Mth.lerp(k, 0.1, 1.5), Mth.lerp(k, -0.2, 0), Mth.lerp(k, 49, 43));
+                yield see(Mth.lerp(k, 6.6, 8.6) - 0.5 * on, Mth.lerp(k, 3.2, 0.8), Mth.lerp(k, 7.8, 1.6) - 0.1 * on, Mth.lerp(k, -3.8, 2.2), Mth.lerp(k, 0.1, 1.5), Mth.lerp(k, -0.2, 0), Mth.lerp(k, 49, 43));
             }
         };
         // The ground answers the staff.
@@ -147,9 +153,51 @@ public final class Owners extends Scene {
             else if (n == 3) walk(i, ways[2][i], t, u);
             else if (i > 1) walk(i, ways[1][i], t, t - MONA + 0.8F);
         }
+        for (int i = 0; i < FOLLOW; i++) if (n == 0 || n == 3) follow(i, n, t, u); else school[i].away();
         if (n == 1 || n == 2) mona(t);
         if (n == 1) cast[1].away();
         if (n == 2) melly(t, u);
+    }
+
+    private static boolean banner(int i) { return i % 9 == 4; }
+
+    /** They come up behind the group, without an end. */
+    private void follow(int i, int n, float t, float u) {
+        float seed = i * 1.37F;
+        double x = (n == 0 ? -29.7 + 2.4 * u : -13.2 + 2 * u) - (i / 2) * 1.55 - 0.4 * Ease.noise(i, 51), side = (i % 2 == 0 ? 0.72 : -0.72) + 0.25 * (Ease.noise(i, 52) - 0.5);
+        if (x < -45) { school[i].away(); return; }
+        // Up there they spread out a little.
+        if (x > Ridge.CREST) side *= 1 + 0.16 * (x - Ridge.CREST);
+        float far = (float) x + seed, yaw = Mark.towards(ridge.on(x, Ridge.bend(x)), ridge.on(x + 0.6, Ridge.bend(x + 0.6)));
+        var body = Moves.walk(far, 0.85F);
+        school[i].put(ridge.on(x, Ridge.bend(x) + side), yaw).gesture(Moves.both(body, banner(i) ? Moves.pole() : Moves.light(0.8F + 0.06F * Mth.sin(far * 5)))).tilt(4, 0);
+        school[i].look(yaw + 14 * Mth.sin(seed * 2 + t * 0.4F), -6);
+    }
+
+    /** What they carry; and in the last shot the lanterns that rise from the land behind them. */
+    private void lights(WorldDraw w, float t, int n, float u, Vec3 sun) {
+        if (n == 0 || n == 3) for (int i = 0; i < FOLLOW; i++) {
+            Actor a = school[i];
+            Vec3 at = a.position();
+            if (at.x < ridge.at(-46, 0, 0).x || at.x > ridge.at(8, 0, 0).x) continue;
+            int light = Bits.light(w, at.add(0, 1, 0));
+            Bits.rim(w, at, 0xFFC070, 0.08F);
+            if (at.x > ridge.at(Ridge.CREST, 0, 0).x) Bits.shadow(w, at, sun, 1.7F, 0.42F, 0.4F);
+            if (banner(i)) { Bits.banner(w, a.hand(true), a.yBodyRot, t + i, 0.24F, light); continue; }
+            Vec3 hangs = a.hand(false).add(0, -0.36, 0);
+            Bits.block(w, Blocks.LANTERN.defaultBlockState(), hangs, 0.62F, 0.62F, -a.yBodyRot, 0, 0xF000F0);
+            Fx.glow(w, hangs.add(0, 0.16, 0), 0.9F, 0xFFB050, 0.4F + 0.05F * Mth.sin(t * 11 + i));
+        }
+        if (n != 3) return;
+        for (int i = 0; i < 150; i++) {
+            float a = Ease.noise(i, 91), b = Ease.noise(i, 92), c = Ease.noise(i, 93), up = u + 5.5F - 7.5F * Ease.noise(i, 94);
+            if (up < 0) continue;
+            double x = -9 - 62 * a, y = -10 + (1.5 + 0.9 * c) * up, z = (b - 0.5) * (26 + 60 * a) + 0.5 * Mth.sin(t * 0.7F + i) + 0.35 * up;
+            float in = Ease.smooth(up * 1.5F);
+            Vec3 at = ridge.at(x, y, z);
+            Bits.block(w, Blocks.SHROOMLIGHT.defaultBlockState(), at, 0.46F * in, 0.62F * in, i * 40 + t * 9, 4 * Mth.sin(t + i), 0xF000F0);
+            Fx.glow(w, at.add(0, 0.3, 0), 1.7F * in, 0xFFA040, 0.42F + 0.06F * Mth.sin(t * 9 + i));
+        }
     }
 
     /** How dark the evening is in each shot. */
@@ -258,6 +306,7 @@ public final class Owners extends Scene {
             gust(w, t);
         }
         for (int i = 0; i < GROUP.length; i++) if (n != 1 || i != 1) gear(w, i, t, n, u, sun);
+        lights(w, t, n, u, sun);
         if (n == 1) {
             Vec3 foot = ridge.on(-4.42, 0.55);
             float dt = t - HIT;
@@ -303,19 +352,7 @@ public final class Owners extends Scene {
             Fx.glow(w, hangs.add(0, 0.16, 0), 0.95F, 0xFFB050, 0.42F + 0.05F * Mth.sin(t * 11 + i));
         }
         if (h.gear.equals("pole")) {
-            Vec3 foot = right.add(0, -0.55, 0), top = right.add(f.scale(0.04)).add(0, 2.55, 0), across = new Vec3(-f.z, 0, f.x).scale(0.72);
-            Bits.rod(w, foot, top, 0.08F, Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState(), light);
-            Bits.rod(w, top.add(0, -0.12, 0).subtract(across), top.add(0, -0.12, 0).add(across), 0.07F, Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState(), light);
-            Bits.rod(w, top, top.add(0, 0.14, 0), 0.14F, Blocks.GOLD_BLOCK.defaultBlockState(), light);
-            if (w.solid()) {
-                Vec3 c = top.add(f.scale(0.06)).add(0, -0.12, 0).subtract(w.cam());
-                var p = w.pose();
-                p.pushPose();
-                p.translate(c.x, c.y, c.z);
-                p.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-a.yBodyRot));
-                Bits.cloth(p, w.buffers(), false, 1.3F, 1.66F, t, 0.22F + 0.12F * Mth.sin(t * 1.3F), light);
-                p.popPose();
-            }
+            Bits.banner(w, right, a.yBodyRot, t, 0.22F + 0.12F * Mth.sin(t * 1.3F), light);
         }
         if (i == 1) {
             float spy = n == 2 ? Ease.window(u, 0.4F, 0.72F, 1.1F, 1.4F) : 0, show = n == 2 ? Ease.smooth(u, 1.15F, 1.6F) : 0;

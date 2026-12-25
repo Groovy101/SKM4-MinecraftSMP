@@ -50,7 +50,7 @@ public final class Arrival {
     private Arrival() {}
 
     static void register() {
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn e) -> { stop(); pending = FlowConfig.arrival() && coreWants(); });
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn e) -> { stop(); pending = FlowConfig.arrival(); });
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> stop());
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Opening e) -> latest = e.getNewScreen());
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Closing e) -> {
@@ -89,23 +89,6 @@ public final class Arrival {
 
     /** This loading screen only makes room for the next one, the world is not there yet. */
     public static boolean replaced(Screen closing) { return closing instanceof ReceivingLevelScreen && latest instanceof ReceivingLevelScreen && latest != closing; }
-
-    /** Asked by the core's own entrance: true makes it stand back. */
-    public static boolean replacesCore() { return !asking && FlowConfig.arrival(); }
-
-    private static boolean asking;
-
-    /** The core's option "joinIntro" still counts, so a player who switched entrances off gets none from here either. */
-    private static boolean coreWants() {
-        asking = true;
-        try {
-            return (Boolean) Class.forName("dev.skm4.core.client.ClientConfig").getMethod("joinIntro").invoke(null);
-        } catch (ReflectiveOperationException | LinkageError e) {
-            return true;
-        } finally {
-            asking = false;
-        }
-    }
 
     /** Until the body forms in the wind nobody stands there, not even a shadow: the first sight of yourself is being built. */
     static boolean unseen() { return active() && (built < 0 || all - built < 14) && Bodies.fits(Minecraft.getInstance().player); }
@@ -246,8 +229,12 @@ public final class Arrival {
     private static float progress(Minecraft mc) {
         BlockPos p = mc.player.blockPosition();
         int r = roofed ? 12 : (int) Math.min(36, sky * 0.45F), done = 0, n = 0;
-        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++, n++)
-            if (mc.levelRenderer.isSectionCompiled(p.offset(x * r, 0, z * r))) done++;
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++, n++) {
+            BlockPos q = p.offset(x * r, 0, z * r);
+            // From above one sees the top of the land. What lies inside a hill at the height of the player may never be drawn at all.
+            if (!roofed) q = q.atY(mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, q.getX(), q.getZ()) - 1);
+            if (mc.levelRenderer.isSectionCompiled(q)) done++;
+        }
         return done / (float) n;
     }
 

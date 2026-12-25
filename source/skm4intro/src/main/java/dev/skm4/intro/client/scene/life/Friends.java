@@ -9,21 +9,33 @@ import net.minecraft.world.entity.animal.Cat;
 import net.minecraft.world.entity.animal.CatVariant;
 import net.minecraft.world.phys.Vec3;
 
-/** Five friends dance as if nobody were watching. When the music takes a breath they jump, fall on their backs in the grass and do nothing at all. The cat finds the best place. */
+/** Five friends dance as if nobody were watching. When the music takes a breath they jump, fall on their backs in the grass and do nothing at all. The cat finds the best place, and they become very small in a big land. */
 public final class Friends extends Part {
     private static final float JUMP = 3, FLAT = 4.25F, CAT = 5, UP = 6.1F;
     /** Where they lie, by the hour of a clock seen from above; the first one is closest to the camera, on the left. */
     private static final float[] RAY = {-36, 36, 108, 180, 252};
     private static final float FEET = 2.6F;
+    /** Its length in beats of the song. */
+    public static final float ALL = 8;
+    /** They have lain there for a moment, and then the camera leaves them alone. far: how high it can go. */
+    private static final float LEAVE = 7;
+    private float far;
     private Cat cat;
+
+    @Override public float length() { return ALL * Film.BAR / 3; }
 
     @Override public void prepare(Set set, Stage.Spot spot) {
         super.prepare(set, spot);
         shot = Shot.find(set.stage, spot, 40, 180, LENGTH, (m, t) -> {
-            float b = t / BEAT, k = Ease.glide(t / LENGTH), up = Ease.smooth(b, 3, 7.3F);
+            float b = t / BEAT, k = Ease.glide(Math.min(1, t / LENGTH)), up = Ease.smooth(b, 3, 7.3F);
             float turn = (-10 + 22 * k) * Mth.DEG_TO_RAD, far = 6.7F - 2.8F * up;
-            return new Shot.Frame(m.air(Mth.sin(turn) * far, 1.65 + 0.3 * k + 4.1 * up, Mth.cos(turn) * far), m.air(0, 1.5 - 1.3 * up, 0.1), 46 + 4 * up);
+            // While they dance they are a little to the right, so that the words are not on somebody's feet.
+            double aside = -0.95 * (1 - Ease.smooth(b, JUMP, FLAT + 0.5F));
+            return new Shot.Frame(m.air(Mth.sin(turn) * far, 1.65 + 0.3 * k + 4.1 * up, Mth.cos(turn) * far), m.air(aside, 1.5 - 1.3 * up, 0.1), 46 + 4 * up);
         }, new Vec3(-1.6, 1.5, 0.6), new Vec3(1.6, 1.5, 0.6), new Vec3(0, 1.7, -1), new Vec3(0, 0.6, 0.6));
+        // Up between the trees, as far as the sky is free.
+        Vec3 from = shot.at(LENGTH).pos();
+        for (float y = 58; y > 12 && far == 0; y -= 6) if (set.stage.sees(from, from.add(0, y, 0))) far = y;
     }
 
     @Override public void enter() {
@@ -36,7 +48,7 @@ public final class Friends extends Part {
     @Override public void pose(Pupils p, float t, float b) {
         Mark m = shot.mark;
         Actor[] five = {p.chong, p.farah, p.ezra, p.balqis, p.devi};
-        int[] style = {3, 0, 2, 1, 0};
+        int[] style = {2, 0, 3, 1, 0};
         // Everybody lies at the same height, else some would sink into a step of the ground.
         double floor = -1000;
         for (float a : RAY) for (float r : new float[] {0.6F, 1.6F, 2.3F}) floor = Math.max(floor, m.on(Mth.sin(a * Mth.DEG_TO_RAD) * r, Mth.cos(a * Mth.DEG_TO_RAD) * r).y);
@@ -99,6 +111,8 @@ public final class Friends extends Part {
     /** Up with them when they jump. */
     @Override public View camera(float t) {
         View v = super.camera(t);
+        float up = Ease.span(t / BEAT, LEAVE, ALL * Film.BAR / 3 / BEAT);
+        if (up > 0) { up = up * up * (2 - up); return View.at(v.pos().add(0, far * up, 0), shot.mark.air(0, 0.2, 0.1), Mth.lerp(up, v.fov(), 64)); }
         return new View(v.pos(), v.yaw(), v.pitch() - 6 * Ease.window(t / BEAT, 2.6F, 3.4F, 3.6F, 4.3F), v.roll(), v.fov());
     }
 

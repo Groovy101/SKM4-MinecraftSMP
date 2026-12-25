@@ -1,19 +1,31 @@
 # SKM4 Intro
 
-A film of almost two minutes for everybody who joins the server, or makes a world of their own, for the first time. It is filmed live in the land around the spawn, with actors that only exist in the viewer's own game. The server and other players see nothing of it.
+A film of two and a half minutes for everybody who joins the server, or makes a world of their own, for the first time. It is filmed live in the land around the spawn, with actors that only exist in the viewer's own game. The server and other players see nothing of it.
 
 | Time | Scene |
 |---|---|
 | 0:00 | Dawn: from the stars down to an empty land, until the sun rises |
 | 0:15 | Land: over the hills, with three flyers |
-| 0:29 | Life: build, fight, farm, ride, or do none of that |
-| 0:51 | Principals: Mona and Melly, the server owners, lead an expedition |
-| 1:05 | Compiler: somebody in the dark and all the mods. Who it is stays unsaid on purpose |
-| 1:21 | Vision: a school, an arena and a town that nobody has built yet |
-| 1:39 | Title |
-| 1:50 | You: the viewer, and up into SKM4 Flow's entrance |
+| 0:29 | Life: build, fight, farm, ride, or do none of that. See below |
+| 1:27 | Principals: Mona and Melly, the server owners, lead the whole school up a hill, with lanterns |
+| 1:40 | Compiler: somebody in the dark and all the mods. Who it is stays unsaid on purpose |
+| 1:57 | Vision: a school, an arena and a town that nobody has built yet |
+| 2:15 | Title, with the whole school |
+| 2:26 | You: the viewer, and up into SKM4 Flow's entrance |
 
-The cuts lie on the bars of the music, "Creator" by Lena Raine. It is played from the player's own copy of the game, so the pack doesn't contain any music.
+The five pictures of "Life" are on land of their own that is worked out while the film begins and lies high above the world, so they look the same everywhere:
+
+- **Build:** the last stone of a bridge over a gorge. Water wheels, cogs, a shaft up to the road and rope pulleys lift it: parts of the Create mod, drawn with that mod's own models.
+- **Fight:** three friends and Ashlord, the Infernal Dragon of Block Factory's Bosses in front of a fallen castle. Two of them spar when the dragon comes down on them, the third stops it with an arrow the size of a spear. It ends in the dragon's fire, nobody wins. Without that mod (or GeckoLib) there is a short sword fight instead and the film is twelve seconds shorter.
+- **Farm:** a whole valley. The windmills are Create windmills: their shafts drive round fields with harvesters, and a press and a belt that load a cart. Without Create the mills still turn, but the machines are gone.
+- **Ride:** twenty-five riders leap over a ravine, and one pig.
+- **None of that:** five friends lie down in the real land around the spawn.
+
+People move like in the Actions & Stuff pack: every arm and leg stays one solid block and never bends. A pose may still ask for a bent knee or elbow; `client/Joints.java` then slants the block and slides it a little into the body, so that the foot stays where it stands.
+
+The times are seconds of the film. Its clock runs up to seven percent faster or slower in each scene, so that every cut lands on a beat (84 a minute). The music is "The Great Sea" by Scott Buckley, and "Goliath" for the fight. It is one file, `assets/skm4intro/sounds/film.ogg`, cut to the scenes: 147.5 seconds, and some more to fade away. Without the dragon the scenes are others, and "Aria Math" by C418 plays, from the player's own copy of the game.
+
+Another song: make a `film.ogg` that begins with the film and has its loudest moments at 71.4 (the ride), 112.8 (the land lets go of its blocks) and 131.4 seconds (the title). How many beats each scene lasts is in `client/Film.java`. The music of the fight, from 38.6 seconds on, is cut to its scene: the dragon lands ten beats (7.14 seconds) in, breathes in at seventeen and breathes fire at eighteen.
 
 ## For players
 
@@ -27,6 +39,8 @@ The cuts lie on the bars of the music, "Creator" by Lena Raine. It is played fro
 - New players can't be hurt and mobs ignore them while they watch, for four minutes at most and only as long as they stand still. This is not the case for `/intro`: whoever gets hurt then is back in the game at once.
 - `/intro reset <player>` (operators): that player sees it again at the next login.
 - The server remembers it in the player's own data. In singleplayer it is remembered on the computer, in `config/skm4intro/`.
+- The film waits until the player stands still: on a slow connection they first fall through a land that isn't there yet. They don't see that, a black card is in front of it for five seconds at most.
+- Whatever gets in the way before the first picture (another screen, a teleport) only delays the film: it starts again a moment later, five times at most. The log says what it was.
 - A film that was broken off (lost connection, crash) comes again at the next login, three times at most.
 - Both sides should have the mod, but a player without it, or a server without it, still works. Then there is simply no film.
 
@@ -40,7 +54,9 @@ The cuts lie on the bars of the music, "Creator" by Lena Raine. It is played fro
 
 ## Not ours
 
-- Music: "Creator" by Lena Raine, from the player's own copy of Minecraft.
+- Music: "The Great Sea" and "Goliath" by Scott Buckley, both released under CC BY 4.0. www.scottbuckley.com.au. Shortened, put together anew and slightly changed in speed to fit the film; the details are in `assets/skm4intro/sounds/film_license.txt`. The credit has to stay, here and on the pack's credits screen.
+- Music without the dragon: "Aria Math" by C418, from the player's own copy of Minecraft.
+- The dragon belongs to Block Factory's Bosses, the machines to Create. Both are drawn from the player's installed copy of those mods; nothing of them is in this jar.
 - Font: [Outfit](https://github.com/Outfitio/Outfit-Fonts), SIL Open Font License 1.1. The licence is in the jar, `assets/skm4intro/font/outfit_license.txt`.
 
 ## Building

@@ -74,6 +74,8 @@ public final class Dawn extends Scene {
             for (int i = 1; i <= 6; i++) below += Mth.clamp(y - s.top(x + i * 10, z), -12, 14) / 6;
             for (int i = 0; i < 8; i++) around += Mth.clamp(y - s.top(x + 6 * Mth.cos(i * 0.785F), z + 6 * Mth.sin(i * 0.785F)), -8, 6) / 8;
             float score = below * 0.6F + around * 0.8F - (in == 1 ? 6 : in == 2 ? 5 : 0) - dx * 0.02F - Math.abs(dz) * 0.02F;
+            // From something that hangs in the air one would only look down on mist.
+            if (s.hangs(x, z)) score -= 60;
             first.add(new Seat(new Vec3(x, y, z), in, 1, null, 0, score));
         }
         first.sort(Comparator.comparingDouble(Seat::score).reversed());

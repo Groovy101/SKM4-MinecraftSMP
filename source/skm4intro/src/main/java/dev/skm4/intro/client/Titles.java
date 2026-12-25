@@ -36,7 +36,10 @@ public final class Titles {
     static int argb(float alpha, int rgb) { return (int) (Ease.clamp(alpha) * 255) << 24 | rgb & 0xFFFFFF; }
 
     /** The storyteller: one calm line in the lower part of the picture, from in to out (seconds of the scene). */
-    public static void line(GuiGraphics g, Component text, float t, float in, float out, int width, int height) {
+    public static void line(GuiGraphics g, Component text, float t, float in, float out, int width, int height) { line(g, text, t, in, out, width, height, 0.5F); }
+
+    /** dark: how much the whole lower edge of the picture darkens behind it. Over snow a dark spot behind the words alone would look like dirt. */
+    public static void line(GuiGraphics g, Component text, float t, float in, float out, int width, int height, float dark) {
         if (t <= in || t >= out) return;
         float a = Ease.smooth(t, in, in + 0.9F) * (1 - Ease.smooth(t, out - 0.7F, out)), size = height * 0.034F;
         // The letters keep drifting apart very slowly, as if the line was breathing out.
@@ -44,11 +47,17 @@ public final class Titles {
         Words[] rows = rows(text.getString(), size, most, width * 0.84F);
         float cap = fit(rows, size, most, width * 0.84F);
         float wide = wide(rows, cap, air), y = height * 0.815F - (rows.length - 1) * cap;
-        shade(g, width / 2F, height * 0.815F - cap * 0.5F, wide * 0.72F + cap * 5, cap * (4 + rows.length), 0.8F * a);
+        if (dark > 0) {
+            int from = (int) (height * 0.56F), full = (int) (height * 0.84F);
+            g.fillGradient(-width, from, 2 * width, full, argb(0, BLACK), argb(dark * a, BLACK));
+            g.fill(-width, full, 2 * width, 2 * height, argb(dark * a, BLACK));
+            g.flush();
+            shade(g, width / 2F, height * 0.815F - cap * 0.5F, wide * 1.05F + cap * 8, cap * (6 + rows.length), 0.64F * dark * a);
+        }
         float gone = 1 - Ease.smooth(t, out - 0.7F, out);
         for (int r = 0; r < rows.length; r++) {
             float late = r * 0.45F;
-            rows[r].draw(g, (width - rows[r].width(cap, air)) / 2, y + r * cap * 2.1F, cap, air, Look.CREAM, Look.CREAM, 0.8F, (i, k) -> {
+            rows[r].draw(g, (width - rows[r].width(cap, air)) / 2, y + r * cap * 2.1F, cap, air, Look.CREAM, Look.CREAM, 1.25F, (i, k) -> {
                 float s = Ease.smooth(t, in + late + k * 0.55F, in + late + k * 0.55F + 0.65F);
                 return new Letter(s * gone, 0, (1 - s) * height * 0.012F, 1);
             });
@@ -85,7 +94,7 @@ public final class Titles {
         if (t <= in || t >= out) return;
         float side = right ? 1 : -1, leave = Ease.in((t - out + 0.5F) / 0.5F), gone = 1 - Ease.smooth(t, out - 0.45F, out);
         Words big = new Words(name.getString().toUpperCase(Locale.ROOT), true), small = new Words(role.getString().toUpperCase(Locale.ROOT), false);
-        float room = width * 0.42F, cap = big.fit(height * 0.092F, 0.045F, room), little = small.fit(height * 0.0245F, 0.24F, room);
+        float room = width * 0.42F, cap = big.fit(height * 0.092F, 0.045F, room), little = small.fit(height * 0.027F, 0.24F, room);
         float wide = Math.max(big.width(cap, 0.045F), small.width(little, 0.24F)), edge = Math.min(width * 0.075F, height * 0.16F);
         // It never quite stops: a slow drift towards the middle until it leaves again.
         float drift = -side * (t - in) * height * 0.004F + side * leave * height * 0.12F;
@@ -103,7 +112,7 @@ public final class Titles {
         // A glint at the end that is being drawn.
         float tip = Ease.window(t, in + 0.25F, in + 0.45F, in + 0.8F, in + 1.15F);
         if (tip > 0) spark(g, right ? from : from + line, ly + thick / 2, height * 0.05F, LIGHT_GOLD, tip);
-        small.draw(g, smallX, ly + thick + height * 0.026F + little, little, 0.24F, Look.CREAM, Look.CREAM, 0.6F, (i, k) -> {
+        small.draw(g, smallX, ly + thick + height * 0.026F + little, little, 0.24F, Look.CREAM, Look.CREAM, 1.25F, (i, k) -> {
             float s = Ease.smooth(t, in + 0.5F + k * 0.3F, in + 0.95F + k * 0.3F);
             return new Letter(s * gone, 0, (1 - s) * height * 0.01F, 1);
         });

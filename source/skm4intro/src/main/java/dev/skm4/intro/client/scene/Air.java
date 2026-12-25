@@ -15,7 +15,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 /** Sky, light, mist and birds for the first two scenes. Everything is soft coloured faces, a few thousand at the most, and follows from t. */
-final class Air extends RenderStateShard {
+public final class Air extends RenderStateShard {
     /** Covers what is behind it. */
     private static final RenderType VEIL = type("skm4intro_veil", TRANSLUCENT_TRANSPARENCY);
     /** Adds its light to what is behind it. */
@@ -152,6 +152,13 @@ final class Air extends RenderStateShard {
                     sum += stage.ground(middle.x + Math.cos(b) * q, middle.z + Math.sin(b) * q) / 3;
                 }
                 floor[j][i] = sum + 1.4F;
+            }
+            // It lies over the land like a cloth, but not over a tower or something that floats: from there it would hang down as a wall.
+            for (int n = 0; n < ROUND / 2; n++) for (int i = 0; i < ROUND; i++) for (int j = 0; j < OUT; j++) {
+                float low = Math.min(floor[j][(i + 1) % ROUND], floor[j][(i + ROUND - 1) % ROUND]);
+                if (j > 0) low = Math.min(low, floor[j - 1][i]);
+                if (j < OUT - 1) low = Math.min(low, floor[j + 1][i]);
+                floor[j][i] = Math.min(floor[j][i], low + 8);
             }
             for (int j = 0; j < ROWS; j++) {
                 for (int i = 0; i < N; i++) {
@@ -354,6 +361,12 @@ final class Air extends RenderStateShard {
                 float edge = (float) Math.hypot(i % n * CELL - r, i / n * CELL - r) / r;
                 deep[i] = Ease.clamp((y[i] - g[i] + 1.2F) / 3) * Ease.clamp((1 - edge) * 5);
             }
+            // Next to a tower or under something that floats it would stand upright like a wall with a hard edge.
+            for (int i = 0; i < g.length; i++) {
+                float steep = 0;
+                for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) steep = Math.max(steep, Math.abs(y[i] - y[Mth.clamp(i / n + dz, 0, n - 1) * n + Mth.clamp(i % n + dx, 0, n - 1)]));
+                deep[i] *= 1 - Ease.smooth(steep, 8, 15);
+            }
         }
 
         void draw(WorldDraw w, float t, int rgb, float alpha) {
@@ -387,7 +400,7 @@ final class Air extends RenderStateShard {
     // ---- light over the land ----
 
     /** Long shafts of sunlight. They are all parallel, so in the picture they fan out from the sun. */
-    static void rays(WorldDraw w, float t, Vec3 sun, Vec3 middle, float spread, int rgb, float alpha) {
+    public static void rays(WorldDraw w, float t, Vec3 sun, Vec3 middle, float spread, int rgb, float alpha) {
         if (alpha < 0.004F || Look.packed()) return;
         Pen pen = shine(w);
         Vec3 across = sun.cross(UP).normalize(), over = across.cross(sun).normalize();
@@ -395,6 +408,8 @@ final class Air extends RenderStateShard {
             float n = Ease.noise(i, 11), m = Ease.noise(i, 12);
             Vec3 p = middle.add(across.scale((n * 2 - 1) * spread)).add(over.scale((m * 1.3 - 0.35) * spread * 0.5));
             float a = alpha * (0.35F + 0.65F * Ease.noise(i, 13)) * (0.6F + 0.4F * Mth.sin(t * (0.25F + 0.4F * m) + i * 2.1F));
+            // One that goes by close to the camera would be a pale wall with a hard edge.
+            a *= Ease.clamp((float) (p.subtract(w.cam()).cross(sun).length() / sun.length() - 7) / 12);
             Vec3 side = sun.cross(p.subtract(w.cam())).normalize().scale(1.5 + 4.5 * Ease.noise(i, 14));
             double[] far = {-60, 10, 90, 190};
             float[] k = {0, 1, 0.8F, 0};
@@ -431,7 +446,7 @@ final class Air extends RenderStateShard {
     // ---- birds ----
 
     /** A flock on its way: count birds in a loose wedge behind the first one, which is at lead and flies towards way. */
-    static void birds(WorldDraw w, float t, Vec3 lead, Vec3 way, int count, float size, int rgb, float alpha) {
+    public static void birds(WorldDraw w, float t, Vec3 lead, Vec3 way, int count, float size, int rgb, float alpha) {
         if (alpha < 0.01F) return;
         Pen pen = veil(w);
         Vec3 f = way.normalize(), r = f.cross(UP).normalize();

@@ -59,10 +59,24 @@ public final class Rig {
             float d = free(eye, look, dist);
             boolean legs = mc.level.clip(new ClipContext(knee, eye.subtract(look.scale(d)), ClipContext.Block.VISUAL,
                     ClipContext.Fluid.NONE, mc.player)).getType() == HitResult.Type.MISS;
-            float score = 2 * d / dist + (legs ? 1 : 0) - pitch / 90;
+            float hidden = plants(mc, eye.subtract(look.scale(d)), own + off);
+            float score = 2 * d / dist + (legs ? 1 : 0) - pitch / 90 - 2 * hidden;
             if (score > top + 0.01F) { top = score; best = new Orbit(own + off, pitch, d, true); }
-            if (legs && d >= dist && pitch < 10) return best;
+            if (legs && d >= dist && pitch < 10 && hidden < 0.12F) return new Orbit(own + off, pitch, d, true);
         }
         return best;
+    }
+
+    /** How much of the player is behind tall grass, ferns and the like, seen from here: 0 to 1. They are no obstacle for the camera, but they can fill the picture. */
+    private static float plants(Minecraft mc, Vec3 from, float yaw) {
+        Vec3 feet = mc.player.position(), side = Vec3.directionFromRotation(0, yaw + 90).scale(0.4);
+        int hit = 0;
+        for (double up : new double[]{0.4, 1, 1.6}) for (int i = -1; i <= 1; i++) {
+            Vec3 to = feet.add(side.scale(i)).add(0, up, 0);
+            var what = mc.level.clip(new ClipContext(from.add(side.scale(i * 0.75)), to, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player));
+            // What the player stands in is in the way from everywhere.
+            if (what.getType() != HitResult.Type.MISS && what.getLocation().distanceTo(to) > 0.7) hit++;
+        }
+        return hit / 9F;
     }
 }

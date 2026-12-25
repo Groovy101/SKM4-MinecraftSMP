@@ -6,6 +6,7 @@ import net.minecraft.sounds.SoundEvents;
 import java.util.function.Consumer;
 import dev.skm4.intro.client.Score;
 import dev.skm4.intro.client.Actor;
+import dev.skm4.intro.client.Bits;
 import dev.skm4.intro.client.Build;
 import dev.skm4.intro.client.Dais;
 import dev.skm4.intro.client.Ease;
@@ -51,6 +52,11 @@ public final class Title extends Scene {
             new Role("mona", true, -0.72, 23.6, 2.22F), new Role("melly", true, 0.72, 23.6, 2.78F),
             new Role("pupil_a", false, -4.9, 22.7, 3.33F), new Role("pupil_b", true, -3.5, 23.1, 3.61F), new Role("pupil_g", false, -2.2, 23.3, 3.89F),
             new Role("pupil_c", false, 2.2, 23.3, 3.47F), new Role("pupil_d", true, 3.5, 23.1, 3.75F), new Role("pupil_f", true, 4.9, 22.7, 4.03F)};
+    /** The rest of the school behind them. They come running from both sides. */
+    private static final int CROWD = 52;
+    private static final String[] SKINS = {"pupil_g", "pupil_b", "pupil_e", "pupil_d", "pupil_a", "pupil_f", "pupil_c"};
+    private Actor[] crowd = new Actor[0];
+
     /** Somebody stands on the M, dark against the sun. Nobody says who. */
     private static final int PERCH = 2;
     private static final float CROWN = 7.35F, AWAY = 10.15F;
@@ -96,13 +102,15 @@ public final class Title extends Scene {
             all[5] = set.clouds(shut);
             return all;
         }, Util.backgroundExecutor());
-        crane = Rail.through(at(-6.5, 2.4, 33.6), at(-4.2, 2.9, 33.3), at(-2.2, 3.1, 32.8), at(-0.4, 3.2, 32.2), at(1.3, 3.3, 31.5));
+        crane = Rail.through(at(-6.5, 2.4, 34.6), at(-4.2, 2.9, 34.0), at(-2.2, 3.1, 33.0), at(-0.4, 3.2, 31.8), at(1.3, 3.3, 30.9));
     }
 
     @Override protected void enter() {
         built = coming.join();
         cast = new Actor[ROLES.length];
         for (int i = 0; i < cast.length; i++) cast[i] = set.cast.actor(ROLES[i].skin, ROLES[i].slim);
+        crowd = new Actor[CROWD];
+        for (int i = 0; i < CROWD; i++) crowd[i] = set.cast.actor(SKINS[i * 3 % 7], i * 3 % 7 % 2 == 1);
         stranger = set.cast.actor("stranger", false);
         lit = new Lit("stranger");
     }
@@ -110,7 +118,7 @@ public final class Title extends Scene {
     @Override protected void leave() {
         if (built != null) for (Build b : built) b.close();
         built = null;
-        cast = new Actor[0];
+        cast = crowd = new Actor[0];
         stranger = null;
         if (lit != null) lit.close();
         lit = null;
@@ -197,6 +205,22 @@ public final class Title extends Scene {
             // The world up here is dark at this hour. They are drawn below in the light of the film.
             cast[i].setInvisible(true);
         }
+        for (int i = 0; i < crowd.length; i++) {
+            float n = Ease.noise(i, 61), there = arrives(i), run = there - t;
+            if (t < there - 2) { crowd[i].away(); continue; }
+            double x = seatX(i), z = seatZ(i), from = x + Math.signum(x) * 7.4 * Math.max(0, run);
+            boolean flag = banner(i);
+            float yaw = Mth.rotLerp(Ease.smooth(run, 0.3F, 0), View.at(at(x, 0, z), eye, 0).yaw(), YAW + (x > 0 ? 90 : -90)), going = Ease.smooth(run, 0.05F, 0.3F), cheer = Ease.window(t, PARTY - 0.1F + 0.03F * (float) Math.abs(x), PARTY + 0.2F + 0.03F * (float) Math.abs(x), PARTY + 1.2F + n, PARTY + 1.8F + n);
+            // Then a wave goes through all of them, from left to right.
+            float wave = 7.9F + 0.055F * ((float) x + 16), up = Ease.window(t, wave - 0.25F, wave, wave + 0.2F, wave + 0.6F);
+            Consumer<PlayerModel<?>> idle = Moves.idle(t, i * 1.3F), does = i % 4 == 0 ? Moves.both(idle, clap(t)) : i % 4 == 1 ? Moves.both(idle, Moves.wave(t + i)) : i % 4 == 2 ? Moves.dance(t - PARTY, i % 3) : idle;
+            does = Moves.mix(Moves.mix(does, Moves.both(idle, Moves.cheer(t + n)), Math.max(cheer, up)), Moves.run((float) from), going);
+            if (flag) does = Moves.both(does, Moves.pole());
+            float[] jump = jumps(t, 0.45F + 0.2F * n, 0.5F, PARTY + 0.03F * (float) Math.abs(x), wave - 0.1F);
+            crowd[i].put(at(from, flag ? 0 : jump[0], z), yaw).gesture(does).squash(flag ? 1 : jump[1]).tilt(9 * going, 0);
+            if (going < 0.5F) crowd[i].lookAt(cheer > 0.4F && n > 0.5F ? eye.add(0, 6, 0) : eye);
+            crowd[i].setInvisible(true);
+        }
         if (t < AWAY) {
             // He rides down on the letter, stands and watches, and once a hand goes to the crown.
             float hand = Ease.window(t, CROWN, CROWN + 0.45F, CROWN + 1.0F, CROWN + 1.5F), nod = Ease.window(t, CROWN + 0.4F, CROWN + 0.65F, CROWN + 0.7F, CROWN + 1.0F);
@@ -205,6 +229,12 @@ public final class Title extends Scene {
             stranger.setInvisible(true);
         } else stranger.away();
     }
+
+    /** Five rows with room for the ones in front. */
+    private static double seatX(int i) { int row = i % 4, n = i / 4, side = n % 2 == 0 ? 1 : -1; return side * (1.1 + (n / 2) * 2.25 + 0.55 * row % 1.3 + 0.7 * Ease.noise(i, 62)); }
+    private static double seatZ(int i) { return 19.4 - 2.5 * (i % 4) - 0.9 * Ease.noise(i, 63); }
+    private static float arrives(int i) { return 3.1F + 1.9F * Ease.noise(i, 64); }
+    private static boolean banner(int i) { return i == 13 || i == 22 || i == 35 || i == 44; }
 
     /** On top of the letter, wherever it is just now. */
     private Vec3 perch(float t) {
@@ -215,7 +245,7 @@ public final class Title extends Scene {
     /** Everybody but the one on the letter, in the morning light of the film. */
     private void people(WorldDraw w) {
         var pose = w.pose();
-        for (Actor a : cast) {
+        for (Actor a : java.util.stream.Stream.concat(java.util.Arrays.stream(crowd), java.util.Arrays.stream(cast)).toList()) {
             if (a.getY() < middle.y - 5) continue;
             Vec3 p = a.position().subtract(w.cam());
             a.setInvisible(false);
@@ -243,7 +273,7 @@ public final class Title extends Scene {
         float go = (t + 0.4F) / (length + 0.5F), k = 0.3F * Ease.glide(go) + 0.7F * go, shake = 0, up = 1 - Ease.smooth(t, 0.9F, 3.0F);
         for (int i = 0; i < 4; i++) { float a = t - hit(i); if (a >= 0) shake += (0.55F + 0.15F * i) * (float) Math.exp(-6.5 * a) * Mth.cos(a * 46); }
         Vec3 eye = crane.at(k).add(0, shake * 0.16, 0);
-        View v = View.at(eye, at(Mth.lerp(k, -1.4F, 0.5F), eye.y - middle.y + Mth.lerp(up, -0.6F, 5.0F), 0), Mth.lerp(up, 53, 62));
+        View v = View.at(eye, at(Mth.lerp(k, -1.4F, 0.5F), eye.y - middle.y + Mth.lerp(up, -2.5F, 5.0F), 0), Mth.lerp(up, 53, 62));
         return new View(v.pos(), v.yaw() + shake * 0.2F, v.pitch() + shake * 0.9F, v.roll() + shake * 0.5F, v.fov()).breathe(t, 0.7F);
     }
 
@@ -278,7 +308,7 @@ public final class Title extends Scene {
                 // The last ones pass the camera on all sides.
                 Vec3 from = at(-3, 22, -120), goal = to < 4 ? at(left[to] + SIZE + Letters.width(to) * SIZE * m, HIGH * 0.62 + 9 * c, 1) : at((i / 4 % 2 == 0 ? -1 : 1) * (9 + 9 * m), 3 + 14 * c, 36);
                 Vec3 p = from.lerp(goal, near).add(Math.sin(a) * 2, Math.cos(a) * r, Math.sin(a) * r);
-                Vision.petal(s, i, p.x, p.y, p.z, t, (to < 4 ? 3.0F : 2.6F - 1.9F * k) * Ease.out(k * 4) * Math.min(1, (1 - k) * 5));
+                Vision.petal(s, i, p.x, p.y, p.z, t, (to < 4 ? 3.0F : 2.6F - 1.9F * k) * Ease.out(k * 4) * Math.min(1, (1 - k) * 5) * lens(p));
             }
         }
         if (w.solid()) for (int i = 0; i < ROCKETS.length; i++) sparks(s, i, t);
@@ -304,6 +334,11 @@ public final class Title extends Scene {
             Role r = ROLES[i];
             if (t > r.in - 0.5F && t < r.in + 0.7F) Fx.whirl(w, at(r.x, 0, r.z), 1.9F, (t - r.in + 0.5F) / 1.2F, 0xFFC1D6);
             if (t > r.in) { float high = (float) (cast[i].getY() - middle.y); Fx.shadow(w, at(r.x, 0.01, r.z), 0.75F, 0.6F * Ease.span(t, r.in, r.in + 0.4F) / (1 + high)); }
+        }
+        for (int i = 0; i < crowd.length; i++) if (t > arrives(i) - 2) {
+            Vec3 p = crowd[i].position();
+            Fx.shadow(w, new Vec3(p.x, middle.y + 0.01, p.z), 0.7F, 0.5F / (1 + (float) (p.y - middle.y)));
+            if (banner(i)) { float yaw = crowd[i].yBodyRot; Bits.banner(w, p.add(Vec3.directionFromRotation(0, yaw).scale(0.45)).add(0, 1.25, 0), yaw, t + i, 0.16F, net.minecraft.client.renderer.LightTexture.pack(13, 15)); }
         }
         for (float at : new float[] {2.5F, PARTY, FLIP}) gleam(w, (t - at) / 1.2F);
         for (int i = 0; i < ROCKETS.length; i++) rocket(w, ROCKETS[i], i, t);
@@ -388,6 +423,9 @@ public final class Title extends Scene {
         w.pose().popPose();
     }
 
+    /** What flies past the lens gets smaller there: a single petal must not fill the picture. */
+    private static float lens(Vec3 at) { return Ease.smooth((float) at.distanceTo(net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()), 2.5F, 7); }
+
     /** What a heavy thing throws up when it lands on a lawn. */
     private void dust(Swarm s, int letter, float t) {
         if (t < 0 || t > 1.3F) return;
@@ -399,7 +437,8 @@ public final class Title extends Scene {
             boolean cloud = i % 3 == 0;
             float out = Ease.out(k) * (3 + 6 * m), size = cloud ? 0.55F * (1 - k) * Ease.out(k * 5) : 0.3F * (1 - k * k), y = cloud ? 0.3F + 1.6F * k : (6 + 9 * Ease.noise(i + 600, letter)) * t - 15 * t * t;
             if (y < 0) continue;
-            s.block(what[cloud ? 2 + i % 2 : i % 2], at(left[letter] + half + side * (half + out * 0.7F), y, (i % 2 == 0 ? 1.8 + out : -1.8 - out * 0.6F)), i, t * (3 + 5 * m), size, Swarm.DAY);
+            Vec3 at = at(left[letter] + half + side * (half + out * 0.7F), y, (i % 2 == 0 ? 1.8 + out : -1.8 - out * 0.6F));
+            if (size * lens(at) > 0.02F) s.block(what[cloud ? 2 + i % 2 : i % 2], at, i, t * (3 + 5 * m), size * lens(at), Swarm.DAY);
         }
     }
 
@@ -411,11 +450,11 @@ public final class Title extends Scene {
         pose.translate(width / 2F, line + height * 0.008F, 0);
         pose.scale(big, big, 1);
         pose.translate(-width / 2F, -line, 0);
-        Titles.line(g, Component.translatable("skm4intro.title.name"), t, 3.2F, 10.4F, width, height);
+        Titles.line(g, Component.translatable("skm4intro.title.name"), t, 3.2F, 10.4F, width, height, 0.4F);
         pose.popPose();
         pose.pushPose();
         pose.translate(0, height * 0.056F, 0);
-        Titles.line(g, Component.translatable("skm4intro.title.season"), t, 4.3F, 10.4F, width, height);
+        Titles.line(g, Component.translatable("skm4intro.title.season"), t, 4.3F, 10.4F, width, height, 0);
         pose.popPose();
     }
 }

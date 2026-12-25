@@ -180,12 +180,19 @@ public final class Compiler extends Scene {
             ItemStack s = new ItemStack(i);
             var shaper = Minecraft.getInstance().getItemRenderer().getItemModelShaper();
             BakedModel m = shaper.getItemModel(s);
-            if (s.isEmpty() || m == null || m == shaper.getModelManager().getMissingModel() || m.isCustomRenderer()) return null;
+            if (s.isEmpty() || m == null || m == shaper.getModelManager().getMissingModel() || m.isCustomRenderer() || broken(m) || broken(Minecraft.getInstance().getItemRenderer().getModel(s, null, null, 0))) return null;
             float[] b = box(s);
             return b == null || b[4] > 3 ? null : s;
         } catch (RuntimeException | LinkageError e) {
             return null;
         }
+    }
+
+    /** Some mods forgot a texture. Such a thing has the game's pink and black squares on it. */
+    private static boolean broken(BakedModel m) {
+        var none = net.minecraft.client.renderer.texture.MissingTextureAtlasSprite.getLocation();
+        for (int i = 0; i <= 6; i++) for (var q : m.getQuads(null, i == 6 ? null : net.minecraft.core.Direction.from3DDataValue(i), net.minecraft.util.RandomSource.create(1))) if (q.getSprite().contents().name().equals(none)) return true;
+        return false;
     }
 
     /** What the thing takes up when it lies on the ground: its middle, its longest side, and that side as the model was made. null: there is nothing to see. */

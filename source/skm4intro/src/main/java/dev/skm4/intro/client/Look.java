@@ -27,7 +27,7 @@ import org.lwjgl.opengl.GL11;
 
 /** The look of the picture: black bars, colour, glow, soft background. */
 public final class Look {
-    /** warmth -1 (moonlight) to 1 (gold), light 1 is normal, fade 0 to 1 covers the picture with fadeColor (0xRRGGBB), focus: distance in blocks that is sharp (0: everything is). */
+    /** warmth -1 (moonlight) to 1 (gold), light 1 is normal, fade 0 to 1 covers the picture with fadeColor (0xRRGGBB), focus: distance in blocks that is sharp (0: everything is), blur: how soft what lies behind is, 0 to 1. 2 is the lens for a close-up: very soft, and what is nearer than the focus is soft too. */
     public record Grade(float warmth, float light, float bloom, float vignette, float fade, int fadeColor, float focus, float blur) {
         public Grade fade(float k, int color) { return new Grade(warmth, light, bloom, vignette, Ease.clamp(k), color, focus, blur); }
         public Grade focus(float distance, float amount) { return new Grade(warmth, light, bloom, vignette, fade, fadeColor, distance, amount); }
@@ -196,17 +196,20 @@ public final class Look {
         sizes(main);
         for (String s : new String[]{"half", "bright", "down", "up", "bokeh", "rays"}) if (Shaders.get("film_" + s) == null) glow = deep = false;
         float bloom = glow ? g.bloom : 0, blur = deep && g.focus > 0 && IntroConfig.blur() ? Ease.clamp(g.blur) : 0, beams = deep ? sunny : 0;
+        float near = blur > 0 ? Ease.clamp(g.blur - 1) : 0;
         if (glow) {
             ShaderInstance s = Shaders.get("film_half");
             s.setSampler("Scene", main.getColorTextureId());
             s.setSampler("Far", far.getColorTextureId());
             s.safeGetUniform("Texel").set(1F / main.width, 1F / main.height);
             s.safeGetUniform("Focus").set(g.focus, blur);
+            s.safeGetUniform("Near").set(near);
             pass(s, half);
         }
         if (blur > 0) {
             ShaderInstance s = with("bokeh", half);
-            s.safeGetUniform("Radius").set(half.height * 0.021F);
+            s.safeGetUniform("Radius").set(half.height * (0.021F + 0.012F * near));
+            s.safeGetUniform("Near").set(near);
             pass(s, soft);
         }
         if (beams > 0) {
@@ -236,6 +239,7 @@ public final class Look {
         grade.setSampler("Rays", rays.getColorTextureId());
         grade.safeGetUniform("Texel").set(1F / width, 1F / height);
         grade.safeGetUniform("Focus").set(g.focus, blur);
+        grade.safeGetUniform("Near").set(near);
         grade.safeGetUniform("Mix").set(bloom * 0.8F, beams, GRAIN, 0F);
         grade.safeGetUniform("Warmth").set(Mth.clamp(g.warmth, -1, 1) * (pack ? 0.3F : 1));
         grade.safeGetUniform("Light").set(Math.max(0, g.light));

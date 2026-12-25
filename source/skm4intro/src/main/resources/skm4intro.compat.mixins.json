@@ -1,2 +1,2 @@
 { "required": false, "package": "dev.skm4.intro.mixin.compat", "compatibilityLevel": "JAVA_21",
-  "mixins": ["CourierMixin"], "client": ["FlowArrivalMixin", "CoreJoinIntroMixin", "AfkStationMixin", "PeekWorldMixin", "FlowBodiesMixin", "CarryOnMixin"], "injectors": { "defaultRequire": 0 } }
+  "mixins": ["CourierMixin"], "client": ["FlowArrivalMixin", "AfkStationMixin", "PeekWorldMixin", "FlowBodiesMixin", "CarryOnMixin"], "injectors": { "defaultRequire": 0 } }

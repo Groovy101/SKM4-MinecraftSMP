@@ -5,6 +5,7 @@ uniform sampler2D Scene;
 uniform sampler2D Far;
 uniform vec2 Texel;
 uniform vec2 Focus;
+uniform float Near;
 
 in vec2 uv;
 out vec4 fragColor;
@@ -13,7 +14,7 @@ float soft(vec2 at) {
     vec4 f = texture(Far, at);
     if (f.b > 0.5) return Focus.y;
     float d = exp2((f.r * 255.0 + f.g) / 255.0 * 11.0) - 1.0;
-    return Focus.y * clamp((d - Focus.x * 1.12 - 0.4) / max(d, 0.1) * 1.25, 0.0, 1.0);
+    return max(Focus.y * clamp((d - Focus.x * 1.12 - 0.4) / max(d, 0.1) * 1.25, 0.0, 1.0), Near * clamp((Focus.x * 0.85 - d) / Focus.x * 1.6, 0.0, 1.0));
 }
 
 void main() {

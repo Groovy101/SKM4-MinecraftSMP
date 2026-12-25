@@ -127,7 +127,7 @@ public final class Ridge {
                 low = Math.min(low, a < 0 || b < 0 || a >= ground.length || b > WIDE * 2 || high[a][b] == Integer.MIN_VALUE ? foot : high[a][b]);
             }
             double out = outside(x, z), side = Math.abs(z - bend(x));
-            boolean trail = side < 1.45 && x <= TIP - 2;
+            boolean trail = side < 1.45 && x <= TIP - 2 && Ease.noise(x * 13 + 3, z * 7 + 1) > (x - TIP + 7) / 5F + 0.12F * side;
             for (int k = y - 1; k >= Math.max(low - 1, foot); k--) {
                 float n = Ease.noise(x * 57 + z, k + 9);
                 boolean first = k == y - 1;

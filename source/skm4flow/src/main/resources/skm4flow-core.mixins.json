@@ -1,2 +1,2 @@
 { "required": false, "package": "dev.skm4.flow.mixin.core", "compatibilityLevel": "JAVA_21",
-  "client": ["CoreJoinIntroMixin", "CoreSchoolMenuMixin"], "injectors": { "defaultRequire": 0 } }
+  "client": ["CoreSchoolMenuMixin"], "injectors": { "defaultRequire": 0 } }

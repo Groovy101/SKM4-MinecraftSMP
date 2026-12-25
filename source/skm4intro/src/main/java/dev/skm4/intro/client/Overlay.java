@@ -24,7 +24,7 @@ final class Overlay {
     static void bars(GuiGraphics g, Look.Grade grade, float t, int width, int height) {
         if (grade.fade() > 0) g.fill(0, 0, width, height, Titles.argb(grade.fade(), grade.fadeColor()));
         // The picture opens like an eye at the start, and the bars leave with the last breath of the film.
-        float bar = Mth.lerp(Ease.smooth(t, 0.25F, 2.6F), 0.5F, BARS) * (1 - Ease.smooth(t, Film.END - 1.1F, Film.END - 0.1F));
+        float bar = Mth.lerp(Ease.smooth(t, 0.25F, 2.6F), 0.5F, BARS) * (1 - Ease.smooth(t, Film.end - 1.1F, Film.end - 0.1F));
         int high = Mth.ceil(height * bar);
         g.fill(0, 0, width, high, 0xFF000000);
         g.fill(0, height - high, width, height, 0xFF000000);

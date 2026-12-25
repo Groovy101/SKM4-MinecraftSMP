@@ -22,7 +22,7 @@ final class Isle {
     static BlockState stair(Block b, Direction full, boolean upsideDown) { return of(b).setValue(StairBlock.FACING, full).setValue(StairBlock.HALF, upsideDown ? Half.TOP : Half.BOTTOM); }
     static BlockState leaves(Block b) { return of(b).setValue(LeavesBlock.PERSISTENT, true).setValue(LeavesBlock.DISTANCE, 1); }
 
-    private static float swell(float x, float z, int seed) {
+    static float swell(float x, float z, int seed) {
         int a = Mth.floor(x), b = Mth.floor(z);
         float u = Ease.smooth(x - a), v = Ease.smooth(z - b);
         return Mth.lerp(v, Mth.lerp(u, Ease.noise(a + seed, b), Ease.noise(a + 1 + seed, b)), Mth.lerp(u, Ease.noise(a + seed, b + 1), Ease.noise(a + 1 + seed, b + 1)));

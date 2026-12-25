@@ -43,6 +43,8 @@ public final class Stage {
     /** At least six more, none of them the plaza, well apart from each other. The best ones first. */
     public final List<Spot> spots;
 
+    /** What is higher than this and has nothing under it (a platform, an island in the sky) is not the ground of the film. */
+    private final float high;
     private final Long2FloatOpenHashMap tops = new Long2FloatOpenHashMap(), grounds = new Long2FloatOpenHashMap();
     private final it.unimi.dsi.fastutil.longs.LongOpenHashSet wet = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
 
@@ -54,7 +56,8 @@ public final class Stage {
         double sx = spawn.getX() + 0.5 - player.x, sz = spawn.getZ() + 0.5 - player.z;
         boolean near = sx * sx + sz * sz < 40 * 40;
         double x = near ? spawn.getX() + 0.5 : player.x, z = near ? spawn.getZ() + 0.5 : player.z;
-        heart = new Vec3(x, ground(x, z), z);
+        high = usual(x, z) + 30;
+        heart = beside(x, z);
         land = Math.max(loaded(level, heart), 24);
         reach = Mth.clamp(land * 0.75F, 32, 128);
         List<Spot> found = search();
@@ -66,6 +69,7 @@ public final class Stage {
 
     private Stage(Stage old, float land) {
         level = old.level;
+        high = old.high;
         heart = old.heart;
         plaza = old.plaza;
         spots = old.spots;
@@ -73,6 +77,37 @@ public final class Stage {
         reach = Mth.clamp(land * 0.75F, 32, 128);
         tops.defaultReturnValue(Float.NaN);
         grounds.defaultReturnValue(Float.NaN);
+    }
+
+    /** How high the land around this place usually is. */
+    private float usual(double x, double z) {
+        List<Float> all = new ArrayList<>();
+        for (int i = 0; i < 72; i++) {
+            double a = i * 2.4, r = 8 + i * 0.7, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+            if (!blank(px, pz)) all.add(ground(px, pz));
+        }
+        all.sort(null);
+        return all.isEmpty() ? 1000 : all.get(all.size() / 2);
+    }
+
+    /** Whether what one would stand on here hangs in the air, far above the rest of the land. */
+    public boolean hangs(double x, double z) {
+        float y = ground(x, z);
+        if (y <= high) return false;
+        int air = 0;
+        for (int i = 2; i < 26; i++) if (level.getBlockState(BlockPos.containing(x, y - i, z)).isAir()) air++;
+        return air > 7;
+    }
+
+    /** The middle of the film: this place, or the nearest one that has nothing hanging above it. */
+    private Vec3 beside(double x, double z) {
+        if (hangs(x, z)) for (int r = 6; r <= 48; r += 3) for (int i = 0; i < 16; i++) {
+            double px = Math.floor(x + Math.cos(i * Math.PI / 8) * r) + 0.5, pz = Math.floor(z + Math.sin(i * Math.PI / 8) * r) + 0.5;
+            boolean free = !blank(px, pz);
+            for (int dx = -5; free && dx <= 5; dx += 5) for (int dz = -5; free && dz <= 5; dz += 5) free = !hangs(px + dx, pz + dz);
+            if (free) return new Vec3(px, ground(px, pz), pz);
+        }
+        return new Vec3(x, ground(x, z), z);
     }
 
     /** The same places, when more of the land has loaded in the meantime. It shares nothing that changes, so it may be used in the background. */
@@ -114,6 +149,7 @@ public final class Stage {
             if (dx * dx + dz * dz > far * far) continue;
             double x = Math.floor(heart.x) + dx + 0.5, z = Math.floor(heart.z) + dz + 0.5;
             float y = ground(x, z), open = open(x, z, 9);
+            if (hangs(x, z)) continue;
             // Under rock or in a gorge it is dark.
             if (level.getBrightness(LightLayer.SKY, BlockPos.containing(x, y + 1.5, z)) < 11) continue;
             float away = (float) Math.sqrt(dx * dx + dz * dz) / far;

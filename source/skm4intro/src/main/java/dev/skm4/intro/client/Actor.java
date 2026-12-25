@@ -20,8 +20,9 @@ public final class Actor extends RemotePlayer {
     private Consumer<PlayerModel<?>> gesture;
     final Warp warp = new Warp();
 
-    Actor(ClientLevel level, String name, ResourceLocation texture, boolean slim) {
-        super(level, new GameProfile(UUID.nameUUIDFromBytes(("skm4intro:" + name).getBytes(java.nio.charset.StandardCharsets.UTF_8)), name));
+    /** number: another one for each who is there at the same time, because the game leaves out everybody whose id it knows already. */
+    Actor(ClientLevel level, String name, int number, ResourceLocation texture, boolean slim) {
+        super(level, new GameProfile(UUID.nameUUIDFromBytes(("skm4intro:" + name + number).getBytes(java.nio.charset.StandardCharsets.UTF_8)), name));
         skin = new PlayerSkin(texture, null, null, null, slim ? PlayerSkin.Model.SLIM : PlayerSkin.Model.WIDE, true);
         setNoGravity(true);
         noPhysics = true;
@@ -48,7 +49,8 @@ public final class Actor extends RemotePlayer {
     }
 
     /** Not in this picture. put() brings it back. */
-    public Actor away() { Warp.away(this); return this; }
+    /** Not in the picture, and the hands are empty: whoever comes back in another part must not bring along what they held in the last one. */
+    public Actor away() { Warp.away(this); return hold(null, null); }
 
     public Actor look(float yaw, float pitch) {
         yHeadRot = yHeadRotO = yaw;
@@ -107,14 +109,28 @@ public final class Actor extends RemotePlayer {
         return this;
     }
 
+    /** Draws the bow in the main hand. pull: 0 not at all, 1 fully. */
+    public Actor bow(float pull) {
+        if (isUsingItem() != pull > 0) {
+            useItem = ItemStack.EMPTY;
+            setLivingEntityFlag(LIVING_ENTITY_FLAG_OFF_HAND, false);
+            setLivingEntityFlag(LIVING_ENTITY_FLAG_IS_USING, pull > 0);
+        }
+        if (pull > 0) useItemRemaining = getMainHandItem().getUseDuration(this) - Math.round(pull * 20);
+        return this;
+    }
+
     /** Called by the mixin at the end of the model's own posing. */
     public boolean act(PlayerModel<?> m) {
+        warp.grips[0] = warp.grips[1] = null;
         if (gesture == null) return false;
+        java.util.Arrays.fill(Stance.JOINTS, 0);
         try {
             gesture.accept(m);
         } catch (RuntimeException | LinkageError e) {
             Intro.broken("A gesture", e);
         }
+        Joints.block(m, Stance.JOINTS, warp.grips);
         m.hat.copyFrom(m.head);
         m.jacket.copyFrom(m.body);
         m.leftSleeve.copyFrom(m.leftArm);
@@ -123,6 +139,12 @@ public final class Actor extends RemotePlayer {
         m.rightPants.copyFrom(m.rightLeg);
         return true;
     }
+
+    /** What the hand holds is turned as if there was an elbow. */
+    public void hand(net.minecraft.world.entity.HumanoidArm arm, com.mojang.blaze3d.vertex.PoseStack p) { Joints.hand(arm, warp.grips, p); }
+
+    /** Where the blade in the right hand was in the last pictures, as light. Only for a sword. */
+    public void trail(WorldDraw w, float t, int rgb, float strong) { warp.trail(w, t, rgb, strong); }
 
     public static void straighten(PlayerModel<?> m) {
         for (var p : java.util.List.of(m.head, m.hat, m.body, m.jacket, m.leftArm, m.leftSleeve, m.rightArm, m.rightSleeve, m.leftLeg, m.leftPants, m.rightLeg, m.rightPants)) p.resetPose();

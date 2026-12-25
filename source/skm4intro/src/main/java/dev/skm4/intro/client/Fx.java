@@ -341,7 +341,7 @@ public final class Fx {
 
     private static float wrap(double x, float size) { return (float) (x - Math.floor(x / size + 0.5) * size); }
 
-    static int blend(int a, int b, float k) {
+    public static int blend(int a, int b, float k) {
         return Math.round(Mth.lerp(k, a >> 16 & 255, b >> 16 & 255)) << 16 | Math.round(Mth.lerp(k, a >> 8 & 255, b >> 8 & 255)) << 8 | Math.round(Mth.lerp(k, a & 255, b & 255));
     }
 

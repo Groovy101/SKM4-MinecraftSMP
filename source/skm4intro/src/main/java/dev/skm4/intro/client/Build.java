@@ -55,7 +55,8 @@ public final class Build {
         default float leaveSize(BlockPos p, int i, float k) { return 1 - k * k; }
     }
 
-    private static final int SLICE = 256;
+    /** So many blocks go to the graphics card together. */
+    private final int cut;
     /** The ones that hold memory of the graphics card at the moment. */
     private static final java.util.Set<Build> HELD = new java.util.HashSet<>();
 
@@ -74,10 +75,13 @@ public final class Build {
     private final boolean[] made;
     private final boolean glass;
     private float hazeFrom = Float.NaN, hazeTo;
+    /** Colour of the haze, or -1: the one of the game, warmed by the morning. */
+    private int hazeColor = -1;
 
     private Build(Plan plan) {
         List<Map.Entry<BlockPos, BlockState>> all = new ArrayList<>(plan.blocks.entrySet());
         sun = plan.sun;
+        cut = plan.cut;
         Room room = new Room(plan);
         // What nobody can ever see isn't built at all.
         all.removeIf(e -> room.buried(e.getKey()));
@@ -109,21 +113,27 @@ public final class Build {
                 room.paint(at[i], shape[i], s, color[i], light[i], q * 4);
             }
         }
-        slices = new VertexBuffer[(size + SLICE - 1) / SLICE][];
+        slices = new VertexBuffer[(size + cut - 1) / cut][];
         made = new boolean[slices.length];
     }
+
+    private float spin = Float.NaN;
+    /** From now on it turns like the sails of a mill: around a line towards its south through the middle of the block 0 0 0, which is then at the origin. Radians. */
+    public Build spin(float turn) { spin = turn; return this; }
 
     /** The middle of a block, as seen by the building. */
     public Vec3 place(int i) { return size == 0 ? Vec3.ZERO : Vec3.atCenterOf(at[Mth.clamp(i, 0, size - 1)]); }
 
     /** Haze of its own instead of the game's, which only reaches as far as the land. Distances in blocks. */
     public Build haze(float from, float to) { hazeFrom = from; hazeTo = to; return this; }
+    public Build haze(float from, float to, int rgb) { hazeColor = rgb; return haze(from, to); }
 
     public static final class Plan {
         private final Map<BlockPos, BlockState> blocks = new LinkedHashMap<>();
         private ToDoubleFunction<BlockPos> order;
         private Vec3 sun;
         private float lift;
+        private int cut = 256;
         private Collection<Plan> others = List.of();
 
         public Plan set(int x, int y, int z, BlockState s) {
@@ -137,6 +147,11 @@ public final class Build {
                 for (int x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) set(x, y, z, s);
             return this;
         }
+
+        /** Large things that stand still are drawn faster in larger pieces. */
+        public Plan slice(int blocks) { cut = blocks; return this; }
+
+        public void each(java.util.function.BiConsumer<BlockPos, BlockState> what) { blocks.forEach(what); }
 
         public BlockState get(int x, int y, int z) { return blocks.get(new BlockPos(x, y, z)); }
 
@@ -328,7 +343,7 @@ public final class Build {
         // Blocks set off in the order of their index and leave in the opposite one, so what stands is always the first part of the list.
         int landed = built >= 1 ? size : Mth.clamp((int) ((built - share) / gap) + 1, 0, size), off = built >= 1 ? size : Mth.clamp((int) (built / gap) + 1, 0, size);
         int stay = gone <= 0 ? size : size - Mth.clamp((int) (gone / gap) + 1, 0, size), left = gone <= 0 ? size : size - Mth.clamp((int) ((gone - share) / gap) + 1, 0, size);
-        int stands = Math.min(landed, stay), whole = stands == size ? slices.length : stands / SLICE;
+        int stands = Math.min(landed, stay), whole = stands == size ? slices.length : stands / cut;
         float fogFrom = RenderSystem.getShaderFogStart(), fogTo = RenderSystem.getShaderFogEnd();
         float[] fog = RenderSystem.getShaderFogColor().clone();
         try {
@@ -336,13 +351,13 @@ public final class Build {
                 float most = Minecraft.getInstance().gameRenderer.getDepthFar() * 0.95F, k = Math.min(1, most / hazeTo);
                 RenderSystem.setShaderFogStart(hazeFrom * k);
                 RenderSystem.setShaderFogEnd(hazeTo * k);
-                float[] warm = Heaven.warm(fog, 0.68F);
+                float[] warm = hazeColor < 0 ? Heaven.warm(fog, 0.68F) : new float[] {(hazeColor >> 16 & 255) / 255F, (hazeColor >> 8 & 255) / 255F, (hazeColor & 255) / 255F};
                 RenderSystem.setShaderFogColor(warm[0], warm[1], warm[2]);
             }
             if (whole > 0) standing(w, origin, yaw, scale, whole);
-            if (whole * SLICE >= Math.max(stands, Math.min(off, left))) return;
+            if (whole * cut >= Math.max(stands, Math.min(off, left))) return;
             Swarm s = new Swarm(w, sun).in(origin, yaw, scale);
-            for (int i = whole * SLICE; i < stands; i++)
+            for (int i = whole * cut; i < stands; i++)
                 s.part(shape[i], at[i].getX() + 0.5F, at[i].getY() + 0.5F, at[i].getZ() + 0.5F, 0, 0, 1, color[i], light[i], near[i], stands, 1);
             for (int i = stands; i < Math.min(off, left); i++) {
                 BlockPos p = at[i];
@@ -366,8 +381,10 @@ public final class Build {
         for (int i = 0; i < whole; i++) if (!made[i]) slices[i] = make(i);
         HELD.add(this);
         Matrix4f turn = new Matrix4f().rotateY(-yaw * Mth.DEG_TO_RAD).scale(scale);
+        if (!Float.isNaN(spin)) turn.rotateZ(spin);
         // The offset goes in before turning, because the haze of the block shader is measured there.
         org.joml.Vector3f o = new Matrix4f(turn).invert().transformPosition((float) (origin.x - w.cam().x), (float) (origin.y - w.cam().y), (float) (origin.z - w.cam().z), new org.joml.Vector3f());
+        if (!Float.isNaN(spin)) o.sub(0.5F, 0.5F, 0.5F);
         float from = RenderSystem.getShaderFogStart(), to = RenderSystem.getShaderFogEnd();
         for (int layer = w.solid() ? 0 : Shape.GLASS; layer <= (w.solid() ? 1 : Shape.GLASS); layer++) {
             var type = Shape.LAYERS[layer];
@@ -391,7 +408,7 @@ public final class Build {
 
     private VertexBuffer[] make(int slice) {
         VertexBuffer[] out = new VertexBuffer[3];
-        int from = slice * SLICE, end = Math.min(size, from + SLICE);
+        int from = slice * cut, end = Math.min(size, from + cut);
         for (int layer = 0; layer < 3; layer++) {
             try (ByteBufferBuilder memory = new ByteBufferBuilder(1 << 18)) {
                 BufferBuilder b = new BufferBuilder(memory, VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);

@@ -23,7 +23,9 @@ The check catches files whose committed bytes differ from what packwiz hashed (f
 
 ## Introduction for new players
 
-SKM4 Intro shows a film of almost two minutes the first time somebody joins (or makes a world of their own). Only that player sees it. Hold left click for ten seconds to skip it, `/intro` plays it again. Restart the server after the update, so it can remember who has seen it and protect new players while they watch. When the first version goes live, everybody sees it once. How to make a new film when the school stands: `source/skm4intro/README.md`.
+SKM4 Intro shows a film of two and a half minutes the first time somebody joins (or makes a world of their own). Only that player sees it. Hold left click for ten seconds to skip it, `/intro` plays it again. Restart the server after the update, so it can remember who has seen it and protect new players while they watch. Whoever has seen it does not get it again after an update; `/intro reset <player>` shows it to them once more. How to make a new film when the school stands: `source/skm4intro/README.md`.
+
+The music is "The Great Sea" and "Goliath" by Scott Buckley (www.scottbuckley.com.au), released under CC BY 4.0. The credit has to stay, here and in the credits of the game.
 
 ## Joining and leaving
 

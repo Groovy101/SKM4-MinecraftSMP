@@ -43,15 +43,17 @@ public final class Moves {
     private static ModelPart[] parts(PlayerModel<?> m) { return new ModelPart[] {m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg}; }
 
     private static float[] read(PlayerModel<?> m) {
-        float[] f = new float[36];
+        float[] f = new float[36 + Stance.JOINTS.length];
         int i = 0;
         for (ModelPart p : parts(m)) { f[i++] = p.x; f[i++] = p.y; f[i++] = p.z; f[i++] = p.xRot; f[i++] = p.yRot; f[i++] = p.zRot; }
+        System.arraycopy(Stance.JOINTS, 0, f, i, Stance.JOINTS.length);
         return f;
     }
 
     private static void write(PlayerModel<?> m, float[] f) {
         int i = 0;
         for (ModelPart p : parts(m)) { p.x = f[i++]; p.y = f[i++]; p.z = f[i++]; p.xRot = f[i++]; p.yRot = f[i++]; p.zRot = f[i++]; }
+        System.arraycopy(f, i, Stance.JOINTS, 0, Stance.JOINTS.length);
     }
 
     // ---- numbers that move ----
@@ -80,22 +82,29 @@ public final class Moves {
     // ---- the parts ----
 
     /** Radians. forward: 0 hangs down, PI/2 points ahead, PI straight up. out: away from the body. in: a raised arm turned towards the middle. */
-    private static void arm(PlayerModel<?> m, boolean right, float forward, float out, float in) {
+    static void arm(PlayerModel<?> m, boolean right, float forward, float out, float in) {
         ModelPart a = right ? m.rightArm : m.leftArm;
         a.xRot = -forward;
         a.yRot = right ? -in : in;
         a.zRot = right ? out : -out;
+        Stance.JOINTS[right ? 0 : 1] = Stance.JOINTS[right ? 4 : 5] = 0;
     }
+
+    /** After arm(): how far the lower arm is bent up. */
+    private static void elbows(float right, float left) { Stance.JOINTS[0] = right; Stance.JOINTS[1] = left; }
+    /** After legs(): how far the lower legs are bent back. */
+    private static void knees(float right, float left) { Stance.JOINTS[2] = Math.max(0, right); Stance.JOINTS[3] = Math.max(0, left); }
 
     private static void legs(PlayerModel<?> m, float right, float left, float out) {
         m.rightLeg.xRot = -right;
         m.leftLeg.xRot = -left;
         m.rightLeg.zRot = out;
         m.leftLeg.zRot = -out;
+        knees(0, 0);
     }
 
-    /** Bends the upper body over the hips and takes head and arms along. bend: forward, turn: to its left, side: to its left. */
-    private static void torso(PlayerModel<?> m, float bend, float turn, float side) {
+    /** Bends the upper body over the hips and takes head and arms along. bend: forward, turn: to its right, side: to its left. */
+    static void torso(PlayerModel<?> m, float bend, float turn, float side) {
         var q = new org.joml.Quaternionf().rotationZYX(side, turn, bend);
         var top = q.transform(new org.joml.Vector3f(0, -12, 0));
         m.body.setPos(top.x, 12 + top.y, top.z);
@@ -110,9 +119,9 @@ public final class Moves {
     }
 
     /** The whole model, in sixteenths of a block. down: into the ground. */
-    private static void shift(PlayerModel<?> m, float down, float back) { for (ModelPart p : parts(m)) { p.y += down; p.z += back; } }
+    static void shift(PlayerModel<?> m, float down, float back) { for (ModelPart p : parts(m)) { p.y += down; p.z += back; } }
 
-    private static void clear(PlayerModel<?> m) {
+    static void clear(PlayerModel<?> m) {
         arm(m, true, 0, 0, 0);
         arm(m, false, 0, 0, 0);
         m.rightLeg.setPos(-1.9F, 12, 0);
@@ -134,25 +143,29 @@ public final class Moves {
             clear(m);
             arm(m, true, 0.04F * slow, 0.09F + 0.035F * s, 0);
             arm(m, false, -0.04F * slow, 0.09F + 0.035F * s, 0);
+            elbows(0.2F + 0.03F * s, 0.2F - 0.03F * s);
             legs(m, 0.03F, -0.03F, 0.045F);
             torso(m, 0.015F + 0.02F * s, 0.05F * slow, 0.025F * slow);
         };
     }
 
     /** way: blocks walked so far (then the feet don't slide). pace: 0 stands, 1 walks briskly. */
-    public static Consumer<PlayerModel<?>> walk(float way, float pace) { return stride(way * 2 * PI / 2.3F, 0.62F * pace, 0.7F * pace, 0.04F * pace, 0.1F * pace, 0.6F * pace); }
+    public static Consumer<PlayerModel<?>> walk(float way, float pace) { return stride(way * 2 * PI / 2.3F, 0.62F * pace, 0.7F * pace, 0.04F * pace, 0.1F * pace, 0.6F * pace, 0.95F * pace, 0.15F + 0.2F * pace); }
 
     /** The same, faster: big steps, leaning forward, in the air between two steps. */
-    public static Consumer<PlayerModel<?>> run(float way) { return stride(way * 2 * PI / 3.7F, 1.15F, 1.35F, 0.3F, 0.2F, 2.6F); }
+    public static Consumer<PlayerModel<?>> run(float way) { return stride(way * 2 * PI / 3.7F, 0.98F, 0.95F, 0.36F, 0.2F, 2.4F, 1.75F, 1.45F); }
 
-    private static Consumer<PlayerModel<?>> stride(float phase, float leg, float arm, float bend, float turn, float hop) {
+    private static Consumer<PlayerModel<?>> stride(float phase, float leg, float arm, float bend, float turn, float hop, float knee, float elbow) {
         float c = Mth.cos(phase), s = Mth.sin(phase), late = Mth.cos(phase - 0.35F);
         return m -> {
             clear(m);
             // The arms come a little later than the legs, that looks looser.
             arm(m, true, -late * arm, 0.08F + hop * 0.05F, 0);
             arm(m, false, late * arm, 0.08F + hop * 0.05F, 0);
-            legs(m, c * leg, -c * leg, 0);
+            elbows(elbow, elbow);
+            // The leg that swings forward is bent, the one on the ground is straight.
+            legs(m, c * leg + 0.3F * knee * Math.max(0, -s), -c * leg + 0.3F * knee * Math.max(0, s), 0);
+            knees(knee * Math.max(0, -s) + 0.12F * knee, knee * Math.max(0, s) + 0.12F * knee);
             torso(m, bend, -c * turn, s * turn * 0.35F);
             // With the legs apart the feet would hang in the air, so the body sinks; between two steps it hops.
             shift(m, 12 * (1 - Mth.cos(c * leg)) * 0.85F - s * s * hop, 0);
@@ -182,7 +195,9 @@ public final class Moves {
             clear(m);
             arm(m, true, 0.25F * b, 2.25F + 0.45F * a, 0);
             arm(m, false, -0.25F * b, 2.25F - 0.45F * a, 0);
-            legs(m, 0.55F * b, -0.55F * b, 0.18F);
+            elbows(0.5F + 0.3F * b, 0.5F - 0.3F * b);
+            legs(m, 0.3F + 0.55F * b, 0.3F - 0.55F * b, 0.18F);
+            knees(0.7F - 0.4F * b, 0.7F + 0.4F * b);
             torso(m, 0.05F * a, 0, 0.06F * b);
         };
     }
@@ -192,9 +207,11 @@ public final class Moves {
         return mix(rest(), m -> {
             clear(m);
             legs(m, 1.95F, 1.85F, 0.05F);
+            knees(1.9F, 1.8F);
             m.rightLeg.z = m.leftLeg.z = -2;
             arm(m, true, 1.25F, 0.05F, 0.35F);
             arm(m, false, 1.25F, 0.05F, 0.35F);
+            elbows(0.6F, 0.6F);
             torso(m, 0.55F, 0, 0);
             m.head.xRot += 0.5F;
         }, k);
@@ -205,7 +222,10 @@ public final class Moves {
         float s = Mth.sin(t * 2);
         return m -> {
             clear(m);
-            legs(m, 1.5F - hang, 1.44F - hang, 0);
+            // On a seat the thighs lie on it and the lower legs hang down.
+            float fold = Ease.clamp(hang * 2);
+            legs(m, 1.5F - hang * (1 - fold), 1.44F - hang * (1 - fold), 0);
+            knees(1.35F * fold, 1.25F * fold);
             m.rightLeg.yRot = 0.2F;
             m.leftLeg.yRot = -0.16F;
             arm(m, true, -0.35F, 0.28F, 0);
@@ -219,11 +239,13 @@ public final class Moves {
     public static Consumer<PlayerModel<?>> ride(float bounce) {
         return m -> {
             clear(m);
-            legs(m, 1.2F, 1.2F, 0.1F);
-            m.rightLeg.yRot = 0.5F;
-            m.leftLeg.yRot = -0.5F;
-            arm(m, true, 0.95F + 0.12F * bounce, 0, 0.22F);
-            arm(m, false, 0.95F + 0.12F * bounce, 0, 0.22F);
+            // One on each side of the animal. In the middle, where they usually hang, they would be inside it.
+            legs(m, 0.5F, 0.5F, 0.26F);
+            m.rightLeg.x = -6.3F;
+            m.leftLeg.x = 6.3F;
+            arm(m, true, 0.7F + 0.12F * bounce, 0, 0.22F);
+            arm(m, false, 0.7F + 0.12F * bounce, 0, 0.22F);
+            elbows(0.55F, 0.55F);
             torso(m, 0.16F - 0.07F * bounce, 0, 0);
             shift(m, 10 - 0.6F * bounce, 0);
         };
@@ -325,7 +347,7 @@ public final class Moves {
 
     /** With both hands from above, like with a hammer or a hoe. raised: see blow(). */
     public static Consumer<PlayerModel<?>> hammer(float raised) {
-        return m -> { arm(m, true, 0.95F + 1.85F * raised, 0, 0.22F); arm(m, false, 0.85F + 1.7F * raised, 0, 0.48F); };
+        return m -> { arm(m, true, 0.95F + 1.85F * raised, 0, 0.22F); arm(m, false, 0.85F + 1.7F * raised, 0, 0.48F); elbows(0.15F + 0.6F * Math.max(0, raised), 0.15F + 0.6F * Math.max(0, raised)); };
     }
 
     /** With a sword in the right hand, from above and across. raised: see blow(). */
@@ -335,6 +357,15 @@ public final class Moves {
 
     /** A straight thrust with the right hand. raised: see blow(). */
     public static Consumer<PlayerModel<?>> thrust(float raised) { return m -> arm(m, true, 1.2F - 1.0F * raised, 0.1F, 0.12F - 0.2F * raised); }
+
+    /** Aims with a bow in the right hand at what the head looks at. pull 0 to 1: how far the string is drawn. */
+    public static Consumer<PlayerModel<?>> bow(float pull) {
+        return m -> {
+            arm(m, true, 1.45F - m.head.xRot, 0, 0.1F - m.head.yRot);
+            arm(m, false, 1.45F - m.head.xRot, 0, 0.75F - 0.25F * pull + m.head.yRot);
+            m.leftArm.z += 2.2F * pull;
+        };
+    }
 
     /** Holds up the shield in the left hand. k 0: at the side, 1: in front of the body. */
     public static Consumer<PlayerModel<?>> guard(float k) { return m -> arm(m, false, 0.4F + 0.6F * k, 0.15F * (1 - k), 0.55F * k); }

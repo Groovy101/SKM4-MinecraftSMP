@@ -4,34 +4,55 @@ import dev.skm4.intro.client.scene.*;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 
-/** The running order. The times are bar lines of the music ("Creator", 108 beats a minute, a bar is 2.222 seconds), so every cut lands on the beat. */
+/**
+ * The running order. The times are seconds of the film. The clock runs a little faster or slower in each scene (see pace), so that every
+ * cut lands on a beat of the music. Four beats of the film (a BAR) are three beats of the song.
+ */
 public final class Film {
     public static final float BAR = 2.2222F;
-    public static final float END = 116.0F;
+    /** When it is over. Set anew for each film, see Life.more(). */
+    static float end = 116;
 
-    final List<Scene> scenes = List.of(
-            new Dawn(0, 15.26F),
-            new Land(15.26F, 29.32F),
-            new Life(29.32F, 51.55F),
-            new Owners(51.55F, 64.88F),
-            new Compiler(64.88F, 81.41F),
-            new Vision(81.41F, 99.19F),
-            new Title(99.19F, 110.3F),
-            new You(110.3F, END));
+    final List<Scene> scenes;
+
+    /** How many beats of the song each scene lasts. */
+    private final int[] beats;
 
     private final Set set;
     private Scene on;
+    private final Life life;
     /** Cues up to here have been played. */
     private float played = -1;
 
     Film(Set set) {
         this.set = set;
+        life = Life.from(29.32F);
+        float more = life.more();
+        scenes = List.of(
+                new Dawn(0, 15.26F),
+                new Land(15.26F, 29.32F),
+                life,
+                new Owners(51.55F + more, 64.88F + more),
+                new Compiler(64.88F + more, 81.41F + more),
+                new Vision(81.41F + more, 99.19F + more),
+                new Title(99.19F + more, 110.3F + more),
+                new You(110.3F + more, 116 + more));
+        beats = new int[] {20, 20, 30 + Math.round(more / (BAR / 3)), 18, 24, 24, 15, 8};
+        end = 116 + more;
+        Score.later = more;
+        Score.own = life.dragon();
         for (Scene s : scenes) { s.set = set; s.prepare(); }
     }
 
     Scene at(float t) {
         for (Scene s : scenes) if (t < s.from + s.length) return s;
         return scenes.getLast();
+    }
+
+    /** Seconds of the film in one real second. */
+    float pace(float t) {
+        Scene s = at(t);
+        return s.length / (beats[scenes.indexOf(s)] * Score.BEAT);
     }
 
     /** Before every picture. live: the film is running and not being jumped about in, so sounds may play. */
@@ -67,9 +88,17 @@ public final class Film {
 
     float sun(float t) { Scene s = at(t); return s.sun(t - s.from); }
 
+    float[] haze(float t) { Scene s = at(t); return s.haze(t - s.from); }
+
     Look.Grade grade(float t) { Scene s = at(t); return s.grade(t - s.from); }
 
-    void draw(WorldDraw w, float t) { Scene s = at(t); if (s == on) s.draw(w, t - s.from); }
+    void draw(WorldDraw w, float t) {
+        Scene s = at(t);
+        if (s != on) return;
+        // The places of the next scene go to the graphics card bit by bit, not all at once when it begins.
+        if (s instanceof Land && w.solid()) life.warm();
+        s.draw(w, t - s.from);
+    }
 
     void overlay(GuiGraphics g, float t, int width, int height) { Scene s = at(t); s.overlay(g, t - s.from, width, height); }
 }
