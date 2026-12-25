@@ -27,6 +27,19 @@ SKM4 Intro shows a film of two and a half minutes the first time somebody joins 
 
 The music is "The Great Sea" and "Goliath" by Scott Buckley (www.scottbuckley.com.au), released under CC BY 4.0. The credit has to stay, here and in the credits of the game.
 
+## Flying machines (Create Aeronautics)
+
+Players build ships, planes and airships from blocks, glue them together and pull the lever of a Physics Assembler. SKM4 Core closes the holes that Create Aeronautics 1.3.3 and Sable 2.0.7 would open on this server (source: `skm4core`, package `dev.skm4.core.craft`):
+
+- Nothing is copied or lost when blocks become a craft or the other way round, and edited schematics or special discs can no longer make items from nothing.
+- Shops, coin chests and other owner-protected blocks of Lightman's Currency cannot be lifted.
+- Land claims count. Nobody can lift blocks out of a claim, set a craft down in it, glue in it, or open chests on a craft parked there, unless they may build there. Levers and burners stay free, so a pilot can fly over a claim.
+- Drills on a craft do not dig on claimed land. Owners who want that on their own land allow fake players in the settings of their team.
+- A craft that lands never replaces a block with contents; the blocks that find no room stay on the craft.
+- A dragon that breathes at a craft no longer freezes the server.
+
+Sable sends the positions of craft over UDP on the server port and falls back to TCP. Useful commands: `/sable info @n`, `/sable storage find_all_sub_levels`, `/sable paused true`. Test every update of these two mods before it goes live: the game refuses to start, or logs an error, when a fix no longer fits. `-Dskm4.craftfixes=off` turns all of them off.
+
 ## Joining and leaving
 
 SKM4 Flow does the way in and out: your character on the field of the title screen, the petals, the camera, and a loading picture that keeps moving. If joining ever makes trouble with another mod, switch off "Moving picture while loading" in Mods > SKM4 Flow > Config. Details: `source/skm4flow/README.md`.

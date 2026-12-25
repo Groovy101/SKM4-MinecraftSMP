@@ -660,6 +660,11 @@ hash = "f13994485d9005720181e64c20c8b20204edea6749030877fdcbe0b6fd6de443"
 metafile = true
 
 [[files]]
+file = "mods/create-aeronautics.pw.toml"
+hash = "19005d189b90d95b5b981784480f1a39bf24022535f71b9afd7175e17216a038"
+metafile = true
+
+[[files]]
 file = "mods/create-bitterballen.pw.toml"
 hash = "9f71440ec3bd67e75b3e1dfdb13514b7368493352f14ee9032991622ab40ee75"
 metafile = true
@@ -1360,6 +1365,11 @@ hash = "c0b066684294c33972d562e0cb08ea17b2d31bcf86cd1d6c63b8e968f0eac7a2"
 metafile = true
 
 [[files]]
+file = "mods/sable.pw.toml"
+hash = "00838cfa74376ea3a0cf52292d541f6a03f782ed0c2391211b3275a19984566d"
+metafile = true
+
+[[files]]
 file = "mods/samurai-dynasty.pw.toml"
 hash = "3c344fc28dbec944257278532785bdfeb2f688ec18eef909784bcb2c287b0d40"
 metafile = true
@@ -1400,7 +1410,7 @@ hash = "0f754d1c14d2efe01bc988ba3f71b682e7f9394a50acc1fc88ba69c5141bcc33"
 
 [[files]]
 file = "mods/skm4core-1.21.1-1.0.0.jar"
-hash = "93955c352bcb0de607b11d816afebf49d17c89eb3102a723a41999c17557e49a"
+hash = "3240cf2d0ddd000c04649e0c54766684d484d90738d783225914ccea07ffd356"
 
 [[files]]
 file = "mods/skm4fair-1.21.1-1.0.0.jar"
