@@ -1,0 +1,11 @@
+{
+  "skm4light.configuration.title": "SKM4 Light",
+  "skm4light.configuration.section.skm4light.client.toml": "SKM4 Light",
+  "skm4light.configuration.section.skm4light.client.toml.title": "SKM4 Light",
+  "skm4light.configuration.enabled": "Moving light",
+  "skm4light.configuration.enabled.tooltip": "Things that glow light up what is around them while they move.",
+  "skm4light.configuration.others": "Light of others",
+  "skm4light.configuration.others.tooltip": "Also show the light of other players, mobs, burning things and TNT. Off: only your own.",
+  "skm4light.configuration.drops": "Light of dropped items",
+  "skm4light.configuration.drops.tooltip": "Glowing items on the ground and in item frames give light too."
+}

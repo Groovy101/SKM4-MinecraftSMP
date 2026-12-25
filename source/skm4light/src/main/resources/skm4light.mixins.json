@@ -1,0 +1,3 @@
+{ "required": true, "package": "dev.skm4.light.mixin", "compatibilityLevel": "JAVA_21",
+  "client": ["BlockEntityDispatcherMixin", "ClientLevelMixin", "EntityDispatcherMixin", "EntityRendererMixin", "LevelRendererMixin", "ParticleMixin"],
+  "injectors": { "defaultRequire": 1 } }

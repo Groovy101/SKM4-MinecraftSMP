@@ -1,0 +1,35 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.151'
+}
+version = mod_version
+group = 'dev.skm4.light'
+base { archivesName = 'skm4light-1.21.1' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+sourceSets { probe { compileClasspath += main.output + main.compileClasspath; runtimeClasspath += main.output } }
+
+neoForge {
+    version = '21.1.268'          // same as the pack
+    addModdingDependenciesTo sourceSets.probe
+    mods {
+        skm4light { sourceSet sourceSets.main }
+        skm4light_probe { sourceSet sourceSets.probe }      // drives the test runs, never in the jar
+    }
+    runs {
+        client { client(); loadedMods = [mods.skm4light] }
+        probe {
+            client(); gameDirectory = file(providers.gradleProperty('dir').getOrElse('run-probe')); jvmArgument '-Xmx' + providers.gradleProperty('heap').getOrElse('2500m'); loadedMods = [mods.skm4light, mods.skm4light_probe]
+            programArguments.addAll '--username', 'Probe', '--width', '1280', '--height', '720'
+            systemProperty 'skm4light.probe', providers.gradleProperty('probe').getOrElse('look')
+        }
+        server { server(); programArgument '--nogui'; gameDirectory = file('run-server'); loadedMods = [mods.skm4light] }
+    }
+}
+
+// compile only: these three are taken from the pack (Sodium and Flywheel sit inside the Sodium and Create jars)
+dependencies { compileOnly files('libs/sodium.jar', 'libs/iris.jar', 'libs/flywheel.jar') }
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 21 }
+processResources { inputs.property 'version', version; filesMatching('META-INF/neoforge.mods.toml') { expand version: version } }
+jar { manifest { attributes 'Implementation-Version': version } }

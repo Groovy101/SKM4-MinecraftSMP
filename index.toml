@@ -760,11 +760,6 @@ hash = "3010f91945212a1a20f7db5bcc10ece9ab946e8bfa61daeb575138b582752bc4"
 metafile = true
 
 [[files]]
-file = "mods/dynamic-light.pw.toml"
-hash = "a1050908e8ba7be9bdfba83a37ad62ac95f7dd0f1afc3b301944ef258f09eb33"
-metafile = true
-
-[[files]]
 file = "mods/easy-npc-config-ui.pw.toml"
 hash = "f2923108cb998774ac0fc59c58773818f21f9dfd4fdc94033a96b910d08f38db"
 metafile = true
@@ -1405,7 +1400,7 @@ hash = "0f754d1c14d2efe01bc988ba3f71b682e7f9394a50acc1fc88ba69c5141bcc33"
 
 [[files]]
 file = "mods/skm4core-1.21.1-1.0.0.jar"
-hash = "948c05debc65a93a858566ffb32dfdd90c8b7946f9ab76fb9a563c29e465ccbf"
+hash = "93955c352bcb0de607b11d816afebf49d17c89eb3102a723a41999c17557e49a"
 
 [[files]]
 file = "mods/skm4fair-1.21.1-1.0.0.jar"
@@ -1418,6 +1413,10 @@ hash = "dcf4c3612e5a048031a3f3191530abb28e52f25f582312f75a32a093748c2300"
 [[files]]
 file = "mods/skm4intro-1.21.1-1.0.1.jar"
 hash = "082eeb3dc0222a171d0beed2c4a6fbb0783d4adc4e53dbc882ba47bbb76105d1"
+
+[[files]]
+file = "mods/skm4light-1.21.1-1.0.0.jar"
+hash = "fa27353ffab36e2b0d3997c6a9bf1638e73aae351035e435c1948773d2e0644f"
 
 [[files]]
 file = "mods/skm4peek-1.21.1-1.0.0.jar"
@@ -1619,7 +1618,7 @@ metafile = true
 
 [[files]]
 file = "moonlight-global-datapacks/skm4-fixes.zip"
-hash = "d19e1b7f7020b451f15234a808eb05f098e2e9d7e874db22d9baa7fad18dc305"
+hash = "06c9cc28b14871203e7cff8ed9ac9a4089ef697363f60042d3e4f25b3c3983b8"
 
 [[files]]
 file = "options.txt"

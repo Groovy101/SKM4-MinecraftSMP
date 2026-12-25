@@ -1,0 +1,19 @@
+{
+  "required": false,
+  "package": "dev.skm4.light.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "sodium.ChunkRendererMixin",
+    "sodium.GlProgramMixin",
+    "sodium.MeshBuilderMixin",
+    "sodium.ShaderLoaderMixin",
+    "iris.SodiumProgramsMixin",
+    "flywheel.GlProgramMixin",
+    "flywheel.SourceFileMixin",
+    "polytone.CustomParticleMixin",
+    "particle.OwnLightMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

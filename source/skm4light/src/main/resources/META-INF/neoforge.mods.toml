@@ -1,0 +1,34 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="skm4light"
+version="${version}"
+displayName="SKM4 Light"
+authors="SKM4 server team"
+description='''
+Torches, lanterns, fire and other bright things light up what is around them while they move.
+The light is drawn by the graphics card and stops at walls. The world is never changed, and the server has nothing to do.
+On the server it is only needed to clean up what the old Dynamic Light mod left behind.
+'''
+
+[[mixins]]
+config="skm4light.mixins.json"
+
+[[mixins]]
+config="skm4light-shaders.mixins.json"
+
+[[dependencies.skm4light]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.skm4light]]
+modId="sodium"
+type="optional"
+versionRange="[0.8,)"
+ordering="AFTER"
+side="CLIENT"
