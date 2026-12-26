@@ -22,6 +22,8 @@ public final class Show {
     private static final Fn X_MELLY = curve(L, 0, -1.4, 1.7, -1.2, 2.6, .05, 3.5, -1.65, 4.6, -.7, 5.6, .55, 7, 1.5, 8.2, .75, 9.1, 1.5, 11.25, -.42, 12.4, -.4, 14, -.85);
     private static final double[][][] JUMPS = {{{2.62, .52, .74}, {7.27, .5, .6}, {HF, .64, .76}}, {{LUNGE, .58, .48}, {STEAL, .56, .62}, {SPIN, .7, .86}, {HF, .64, .76}}};
     private static final double[] PHASE = {0, .31}, LEAN = {.15, .2}, HIP = {9.9, 9.8}, BOB = {4.1, 4.3}, TWIST = {.19, .22}, LANE = {-.62, .62};
+    /** Through the door they run one behind the other, a little to the left: the slice is in the right hand. */
+    private static final double THROUGH = -.22;
 
     /* ---------- run cycle, measured on sprint footage; p = 0 when this foot lands, z forward, y up, in pixels ---------- */
     private static final double DS = .22, LOW = .08, TRAVEL = Route.SPEED * 16 / Route.STEPS * DS, ZF = 4.7;
@@ -47,7 +49,8 @@ public final class Show {
     public double clock;
     private Place place = Place.MENU;
     private double chase, joinAt = -1, leftAt = -1, hallAt = -1, sentAt = -1, chaseShift, doorAngle, doorSpeed, doorGoal, shake, hover;
-    private int owner;
+    /** Who has the slice, and who runs in front, on the way through the door. */
+    private int owner, lead;
     private boolean slammed;
     public double pointerX, pointerY;
     private double px, py;
@@ -168,13 +171,14 @@ public final class Show {
         if (joinAt >= 0 && leftAt < 0 && quiet(tm)) {
             leftAt = clock;
             owner = tm < STEAL || tm >= CATCH ? 0 : 1;
+            lead = offset(0, clock) > offset(1, clock) ? 0 : 1;
             for (int i = 0; i < 2; i++) { late[i] = offset(i, clock) / Route.SPEED; phase[i] = PHASE[i] - Route.STEPS * late[i]; }
             route.leave(clock + Math.max(late[0], late[1]) + .15);
             layRail();
             double at = route.cycles(route.atStairs);
             for (int i = 0; i < 2; i++) phaseGoal[i] = Math.round((at + phase[i]) * 2) / 2. - at;
         }
-        if (leftAt >= 0 && hallAt < 0 && clock > route.atHall + 1.2) { hallAt = clock; chaseShift = (owner == 0 ? 16 : 7) - clock; }
+        if (leftAt >= 0 && hallAt < 0 && clock > route.atHall + 1.2) { hallAt = clock; chaseShift = (owner == 0 ? 16 : lead == 1 ? 7 : 11.8) - clock; }
         if (hallAt >= 0) chase = clock + chaseShift;
         doors(dt);
         if (sentAt >= 0) thrown(dt); else run(dt);
@@ -185,6 +189,9 @@ public final class Show {
     /** True when nobody is in the air and the pizza is in a hand, so that they can turn off the lap. */
     private static boolean quiet(double t) {
         if (t > STEAL - .45 && t < STEAL + .4 || t > TOSS - .25 && t < CATCH + .1) return false;
+        // one runs well in front and stays there, so nobody has to pass the other one at the door
+        double ahead = Math.signum(offset(0, t) - offset(1, t));
+        for (double k = 0; k < .7; k += .3) if (ahead * (offset(0, t + k) - offset(1, t + k)) < .8) return false;
         for (double[][] who : JUMPS) for (double[] j : who) if (Math.abs(t - j[0]) < j[1] / 2 + .12) return false;
         return true;
     }
@@ -194,7 +201,7 @@ public final class Show {
     private void doors(double dt) {
         double goal = .32 * hover;
         if (sentAt >= 0) goal = clock - sentAt < .95 ? 1.5 : 0;
-        else if (leftAt >= 0) goal = clock > route.atDoor - .55 ? 1.62 : 0;
+        else if (leftAt >= 0) goal = clock > route.atDoor - .55 ? 1.72 : 0;
         else if (joinAt >= 0) goal = .5;
         if (goal > 1 && doorGoal <= 1 && sentAt < 0) cues.add(Cue.DOOR);
         doorGoal = goal;
@@ -240,14 +247,17 @@ public final class Show {
     /** Swing and length of a leg whose sole is dz in front of and dy above the hip, in pixels. */
     private static double[] polar(double dz, double dy) {
         double th = Math.atan2(-dz, -dy);
-        return new double[] {th, Math.min(12.6, Math.hypot(dz, dy + 1.6 * Math.abs(Math.sin(th))))};
+        return new double[] {th, Math.min(12.6, Math.hypot(dz, dy + 2.1 * Math.abs(Math.sin(th))))};
     }
 
-    private static final double STAND = .35;
+    private static final double STAND = .33;
+    /** The swing of a foot from one stair to the one after next: angle, then length. The foot rises straight up behind the hip and only then goes forward, so a stiff leg clears two edges. */
+    private interface Swing { double at(double u, double from, double to); }
+    private static final Swing[] SWING_UP = {(u, a, b) -> path(1.91, -3.15, 0, a, .25, .46, .5, .49, .75, .53, 1, b).at(u), (u, a, b) -> path(-3.65, 45.5, 0, a, .25, 10.74, .5, 8.69, .75, 6.15, 1, b).at(u)};
 
     /** Foot on the stairs. It stands on every second step for a third of a cycle, then swings back, through and up to the one after next. */
-    private double[] climb(double c, double hipY, double z) {
-        double n = Math.floor(c), p = c - n, t = n * 2;
+    private double[] climb(double steps, double late, double hipY, double z) {
+        double c = steps + late, n = Math.floor(c), p = c - n, t = (n - late) * 2;
         double[] o;
         if (p < STAND) o = polar((z - treadZ(t)) * 16, (tread(t) - hipY) * 16);
         else {
@@ -255,7 +265,7 @@ public final class Show {
             double u = (p - STAND) / (1 - STAND), gone = (p - STAND) * 16, left = (1 - p) * 16;
             double[] a = polar((z - treadZ(t)) * 16 + gone, (tread(t) - hipY) * 16 + gone), b = polar((z - treadZ(t + 2)) * 16 - left, (tread(t + 2) - hipY) * 16 - left);
             o = new double[2];
-            for (int q = 0; q < 2; q++) o[q] = path(q == 0 ? 2.5 : 0, q == 0 ? -.6 : -4, 0, a[q], .3, q == 0 ? .6 : 11.6, .62, q == 0 ? .02 : 10.7, 1, b[q]).at(u);
+            for (int q = 0; q < 2; q++) o[q] = SWING_UP[q].at(u, a[q], b[q]);
         }
         double s = 12 - o[1];
         return new double[] {o[0], Math.sin(o[0]) * s, Math.cos(o[0]) * s};
@@ -279,7 +289,7 @@ public final class Show {
             a = Math.max(a, win(tm, j[0] - j[1] / 2 - .05, j[0] - j[1] / 2 + .1, j[0] + j[1] / 2 - .1, j[0] + j[1] / 2 + .05));
             sq += bump(tm, j[0] - j[1] / 2 - .04, .13) * .7 + bump(tm, j[0] + j[1] / 2 + .05, .15) - bump(tm, j[0] - j[1] / 4, .16) * .6;
         }
-        y *= g; a *= g; sq *= g;
+        y *= hallAt < 0 ? g : g * .85; a *= g; sq *= g;   // a little lower in the hall, the brackets of the columns are above
         double u = step(c), up = RISE.at(u), run = 1 - a * .8, pitch = .62 * dive, st = s.stairs;
         double hip = lerp(lerp(hipAt(i, c), 11.7 + .5 * Math.sin(ph * 2), st), 12, a);
         double k = Math.max(a, dive), fl = .2 * Math.sin(ph * 2), stretch = s.speed / Route.SPEED;
@@ -287,8 +297,9 @@ public final class Show {
             boolean first = q == 0 == (i == 0);
             double[] l = leg(i, c + q * .5, stretch);
             if (st > 0) {
-                double base = c - phaseAtStairs(i) + q * .5;
-                double[] m = climb(base, s.y + hip / 16, s.z);
+                // the leg keeps its beat of the run: one foot takes the even stairs, the other one the odd ones
+                double start = phaseAtStairs(i) + .5, late = Math.round(2 * mod(start + q * .5, 1)) % 2 / 2.;
+                double[] m = climb(c - start, late, s.y + hip / 16, s.z);
                 for (int e = 0; e < 3; e++) l[e] = lerp(l[e], m[e], st);
             }
             double th = lerp(first ? -.95 : 1.15, .3 + (first ? fl : -fl), dive), side = q == 0 ? -1 : 1;
@@ -302,12 +313,20 @@ public final class Show {
         p.root.turn(0, s.head - .14 * o.side + spin, 0);
         double v = whip(c - .805), vl = whip(c - .82);
         p.hips.turn(pitch, .09 * v * run, 0);
-        double lean = LEAN[i] + .13 * (1 - up) * run * (1 - st) + .16 * st + .1 * a * (1 - dive) + .14 * sq + .1 * trip, yaw = -TWIST[i] * vl * run;
+        double lean = LEAN[i] + .13 * (1 - up) * run * (1 - st) + .07 * st + .1 * a * (1 - dive) + .14 * sq + .1 * trip, yaw = -TWIST[i] * vl * run;
         double roll = -.1 * vl * run + trip * .22 * Math.sin(ph + .6) - .16 * s.bend * run;
         p.torso.turn(lean, yaw, roll);
         p.torso.pos.y = (float) (lerp(-.8, 1.35, up) * run * (1 - st * .7) - 1.2 * sq);
         stretch(p, 1 + .085 * (up - .5) * run - .11 * sq);
         o.ph = ph; o.u = u; o.up = up; o.a = a; o.sq = sq; o.yaw = yaw; o.roll = roll; o.v = v;
+    }
+
+    /** A foot that would be in the ground lifts the whole figure. The sole may be as deep as the outer layer of the skin is thick. */
+    private void stand(Rig p, double ground) {
+        p.update();
+        double low = 9;
+        for (Rig.Node n : new Rig.Node[] {p.legR, p.legL}) for (int k = 0; k < 4; k++) low = Math.min(low, n.world.transformPosition(goal.set((k & 1) * 4.46f - 2.23f, -12.25f, (k >> 1) * 4.46f - 2.23f)).y - ground);
+        if (low < -.02) p.root.pos.y -= (float) (low + .02);
     }
 
     private static void stretch(Rig p, double s) {
@@ -320,10 +339,11 @@ public final class Show {
 
     private double phaseAtStairs(int i) { return route.cycles(route.atStairs) + phaseGoal[i]; }
 
-    private static double[] pump(double v, double side) {
+    /** up: share of stairs. There the hands swing higher, because the next stairs are right in front of them. */
+    private static double[] pump(double v, double side, double up) {
         double e = Math.abs(v);
         double[] to = v > 0 ? BACK : FRONT;
-        return new double[] {lerp(HANG[0], to[0], e), side * lerp(HANG[1], to[1], e), side * lerp(HANG[2], to[2], e)};
+        return new double[] {lerp(HANG[0], to[0], e) - up * (1.7 + (v > 0 ? -.8 : 0) * e), side * lerp(HANG[1], to[1], e), side * lerp(HANG[2], to[2], e)};
     }
     private static double[] mix(double[] a, double k, double x, double y, double z) { return new double[] {lerp(a[0], x, k), lerp(a[1], y, k), lerp(a[2], z, k)}; }
     private static void arm(Rig.Node n, double[] q) { n.turn(q[0], q[1], q[2]); }
@@ -348,76 +368,92 @@ public final class Show {
     private double pizzaRoll, pizzaYaw;
 
     private void run(double dt) {
-        double t = mod(chase, L), j = leftAt < 0 ? 0 : ss(0, 1.1, clock - leftAt), w = hallAt < 0 ? 0 : ss(0, 1.8, clock - hallAt), g = 1 - j * (1 - w), alone = 1 - g;
+        double t = mod(chase, L), j = leftAt < 0 ? 0 : ss(0, 1.1, clock - leftAt), w = hallAt < 0 ? 0 : ss(0, 1.2, clock - hallAt), g = 1 - j * (1 - w), alone = 1 - g;
         for (int i = 0; i < 2; i++) {
-            double file = i == owner ? .27 : -.27, e = 1e-2;
+            double file = i == lead ? .32 : -.32, e = 1e-2;
             double d = lerp(offset(i, chase) / Route.SPEED, file, alone), d2 = lerp(offset(i, chase + e) / Route.SPEED, file, alone);
             Route.Spot s = spot[i];
             route.at(clock + d, s);
-            double lane = LANE[i] * lerp(1, lerp(.2, 1.15, Math.min(1, s.stairs)), alone), cos = Math.cos(s.head), sin = Math.sin(s.head);
+            double lane = lerp(LANE[i], lerp(THROUGH, LANE[i] * 1.15, Math.min(1, s.stairs)), alone) * (1 + (1 - alone) * ((i == 0 ? .3 : 0) * win(t, STEAL - .4, STEAL, STEAL + .3, STEAL + .8) + .25 * win(t, HF - 1.1, HF - .7, HF - .5, HF - .1))), cos = Math.cos(s.head), sin = Math.sin(s.head);
             s.x += lane * -cos; s.z += lane * sin;
             s.speed *= (1 + (d2 - d) / e) * (1 + s.bend * lane / Route.R * (leftAt < 0 ? 1 : 0));
             lastCyc[i] = cyc[i];
             if (leftAt < 0) cyc[i] = clock * Route.STEPS + PHASE[i];
             else cyc[i] = route.cycles(clock + d) + lerp(phase[i], phaseGoal[i], ss(0, Math.max(.5, Math.min(1.4, route.atStairs - .2 - leftAt)), clock - leftAt));
         }
-        double dive = g * win(t, LUNGE - .28, LUNGE - .06, LUNGE + .14, LUNGE + .42), trip = g * win(t, LUNGE + .3, LUNGE + .5, 3.3, 3.8), spin = TAU * ss(SPIN - .34, SPIN + .34, t);
+        double dive = g * win(t, LUNGE - .28, LUNGE - .06, LUNGE + .14, LUNGE + .42), trip = g * win(t, LUNGE + .3, LUNGE + .5, 3.3, 3.8), spin = leftAt >= 0 && hallAt < 0 || t > SPIN + .34 ? 0 : TAU * ss(SPIN - .34, SPIN + .34, t);   // no pirouette on the way through the door and up the stairs
         body(0, chase, g, 0, 0, 0);
         body(1, chase, g, dive, spin, trip);
+        for (int i = 0; i < 2; i++) if (spot[i].y < 1e-9 || spot[i].y > Route.UP - 1e-9) stand(rig[i], spot[i].y);
         Pose A = pose[0], B = pose[1];
-        double mh = clamp(1 - ss(STEAL - .04, STEAL + .2, t) + ss(CATCH - .25, CATCH, t)), lh = win(t, STEAL - .1, STEAL + .25, TOSS + .05, TOSS + .3);
+        double mh = clamp(1 - ss(STEAL - .04, STEAL + .2, t) + ss(CATCH - .6, CATCH - .22, t)), lh = win(t, STEAL - .1, STEAL + .25, TOSS + .05, TOSS + .3);
         mh = lerp(owner == 0 ? 1 : 0, mh, leftAt < 0 ? 1 : g); lh = lerp(owner == 1 ? 1 : 0, lh, leftAt < 0 ? 1 : g);
         double rage = g * win(t, 5.9, 6.3, 7.7, 8.15), reach = g * win(t, 4.2, 4.7, STEAL, STEAL + .25), swipe = g * win(t, 8.3, 8.55, 8.8, 9.15);
         double pair = g * win(t, HF - .75, HF - .4, HF + .5, HF + .9), raise = g * win(t, HF - .5, HF - .16, HF + .14, HF + .5), five = g * win(t, HF - .2, HF - .03, HF + .04, HF + .2);
         double wind = g * bump(t, TOSS - .16, .2), taunt = g * win(t, 6.3, 6.65, 7.6, 7.95), show = g * win(t, 8.5, 8.7, 8.85, 9.15), cheer = g * win(t, 3, 3.25, 3.7, 4);
+        double steal = g * win(t, STEAL - .1, STEAL + .06, STEAL + .3, STEAL + .55), fx = Math.sin(spot[1].head), fz = Math.cos(spot[1].head);
         double grasp = .75 * alone;                                     // on the way to class the one behind stretches out for the slice
         // Mona
-        double[] r = pump(A.v, -1), l = pump(-A.v, 1);
+        double[] r = pump(A.v, -1, spot[0].stairs), l = pump(-A.v, 1, spot[0].stairs);
         r = mix(r, rage, -2.65 + .3 * Math.sin(A.ph * 2), 0, -.35); l = mix(l, rage, -2.65 - .3 * Math.sin(A.ph * 2), 0, .35);
         r = mix(r, swipe, -1.6 + .1 * A.v, .25, -.1); l = mix(l, swipe, -1.45, -.2, .15);
-        if (owner == 1) r = mix(r, grasp, -1.7 + .16 * A.v, 0, -.05);
-        r = mix(r, mh, lerp(-1.3, -1.8 - .4 * A.up, cheer) - .14 * A.up, 0, -.3); l = mix(l, A.a * (1 - rage) * (1 - raise), -.3, 0, 1);
+        if (lead == 1) r = mix(r, grasp, -1.7 + .16 * A.v, 0, -.05);
+        r = mix(r, mh, lerp(-1.3, -1.8 - .4 * A.up, cheer) - .14 * A.up - .8 * spot[0].stairs, 0, -.3); l = mix(l, A.a * (1 - rage) * (1 - raise), -.3, 0, 1);
         r = mix(r, raise, -2.75, 0, -.35);
         arm(rig[0].armR, r); arm(rig[0].armL, l);
         // Melly
         double wm = Math.sin(B.ph);
-        r = pump(B.v, -1); l = pump(-B.v, 1);
+        r = pump(B.v, -1, spot[1].stairs); l = pump(-B.v, 1, spot[1].stairs);
         r = mix(r, trip, -1.3 + .9 * wm, 0, -1.1); l = mix(l, trip, -1.3 - .9 * wm, 0, 1.1);
         r = mix(r, reach, -1.85 + .1 * B.v, 0, -.05); l = mix(l, reach, -1.5 - .15 * B.v, 0, .1);
-        if (owner == 0) r = mix(r, grasp, -1.75 + .16 * B.v, 0, -.05);
+        if (lead == 0 && owner == 0) r = mix(r, grasp, -1.75 + .16 * B.v, 0, -.05);
         r = mix(r, dive, -2.75, 0, -.12); l = mix(l, dive, -2.75, 0, .12);
-        r = mix(r, lh, lerp(lerp(lerp(-1.3, -1.75 - .4 * B.up, taunt), -2.5, show), .75, pair) - .14 * B.up + .8 * wind, 0, lerp(-.3, -.4, pair));
+        r = mix(r, lh, lerp(lerp(lerp(-1.3, -1.75 - .4 * B.up, taunt), -2.5, show), .75, pair) - .14 * B.up + .8 * wind - .8 * spot[1].stairs, 0, lerp(-.3, -.4, pair));
         l = mix(l, B.a * (1 - dive) * (1 - reach) * (1 - raise), -.2, 0, 1.1);
+        l = mix(l, steal, .75, 0, .1);                                  // the free arm goes back, out of the way of the one who is robbed
         l = mix(l, raise, -2.75, 0, .35);
         arm(rig[1].armR, r); arm(rig[1].armL, l);
         // heads: level, a little late, glances on the beats
         double back = g * (win(t, .8, 1.05, 1.5, 1.8) + win(t, 4.1, 4.4, 5.2, 5.5)), sky = g * win(t, TOSS + .08, TOSS + .35, CATCH - .1, CATCH + .2);
         double over = alone * win(mod(clock - leftAt, 2.6), .7, .95, 1.4, 1.7);
-        head(0, A.side * (-.42 * g - 1.05 * back - .5 * pair - .5 * cheer) + (owner == 0 ? 1.1 * over : 0), -.5 * sky - .18 * rage - .1 * back);
-        head(1, B.side * (-.34 * g - 1.05 * taunt + .3 * pair + .12 * reach) + (owner == 1 ? 1.1 * over : 0), -.12 * reach - .3 * sky - .12 * pair + .1 * dive);
+        head(0, A.side * (-.42 * g - 1.05 * back - .5 * pair - .5 * cheer) + (lead == 0 ? 1.1 * over : 0), -.5 * sky - .18 * rage - .1 * back);
+        head(1, B.side * (-.34 * g - 1.05 * taunt + .3 * pair + .12 * reach) + (lead == 1 ? 1.1 * over : 0), -.12 * reach - .3 * sky - .12 * pair + .1 * dive);
         for (Rig p : rig) p.update();
         // hands that touch
         if (five > 0) {
             Vector3f a = rig[0].root.pos, b = rig[1].root.pos;
             double h = spot[0].head;
             goal.set((float) ((a.x + b.x) / 2 + .14 * Math.sin(h)), a.y + 2.1f, (float) ((a.z + b.z) / 2 + .14 * Math.cos(h)));
-            rig[0].aim(rig[0].armR, goal, five); rig[1].aim(rig[1].armL, goal, five);
+            float sx = (float) (.04 * Math.cos(h)), sz = (float) (-.04 * Math.sin(h));   // the palms meet, they do not go through each other
+            goal.add(sx, 0, sz); rig[0].aim(rig[0].armR, goal, five); goal.add(-2 * sx, 0, -2 * sz); rig[1].aim(rig[1].armL, goal, five);
             for (Rig p : rig) p.update();
         }
         rig[0].hand(rig[0].armR, handM);
         double grab = g * win(t, STEAL - .36, STEAL - .04, STEAL + .02, STEAL + .28);
-        if (grab > 0) { goal.set(handM).add(0, .2f, 0); rig[1].aim(rig[1].armR, goal, grab); rig[1].update(); }
+        if (grab > 0) { goal.set(handM).add((float) (.45 * fx), .2f, (float) (.45 * fz)); rig[1].aim(rig[1].armR, goal, grab); rig[1].update(); }
         rig[1].hand(rig[1].armR, handL);
+        beside(handM, spot[0].head); beside(handL, spot[1].head + spin * g);
         double hopM = .13 * RISE.at(mod(A.u - .14, 1)) * (1 - A.a), hopL = .13 * RISE.at(mod(B.u - .14, 1)) * (1 - B.a), fly = (t - TOSS) / (CATCH - TOSS), st = ss(STEAL - .02, STEAL + .16, t);
         double wa = wobble(A, Math.max(cheer, show), pair), wb = wobble(B, Math.max(cheer, show), pair);
         boolean settled = leftAt >= 0 && w < .02;
         if (settled ? owner == 0 : t < STEAL - .02 || t >= CATCH) { pizza.set(handM).add(0, (float) hopM, 0); pizzaRoll = wa; }
-        else if (settled || t < TOSS) { double q = settled ? 1 : st; handM.lerp(handL, (float) q, pizza).add(0, (float) lerp(hopM, hopL, q), 0); pizzaRoll = lerp(wa, wb, q); }
-        else { handL.lerp(handM, (float) fly, pizza).add(0, (float) (lerp(hopL, hopM, fly) + 5.2 * fly * (1 - fly)), 0); pizzaRoll = lerp(wb, wa, fly) - TAU * 2 * fly; }
+        else if (settled || t < TOSS) { double q = settled ? 1 : st; handM.lerp(handL, (float) q, pizza).add(0, (float) lerp(hopM, hopL, q), 0); double round = settled ? 0 : win(t, STEAL - .04, STEAL + .06, STEAL + .16, STEAL + .42); pizza.add((float) (.62 * round * fx), (float) (.2 * round), (float) (.62 * round * fz)); pizzaRoll = lerp(wa, wb, q); }   // around the chest of the thief, not through it
+        else { front(1, handL, ss(-.05, .1, fly)); front(0, handM, 1 - ss(.8, 1, fly)); handL.lerp(handM, (float) fly, pizza).add(0, (float) (lerp(hopL, hopM, fly) + (hallAt < 0 ? 5.2 : 3.8) * fly * (1 - fly)), 0); double round = Math.sin(Math.PI * Math.pow(fly, .6)); pizza.add((float) (.7 * round * fx), 0, (float) (.7 * round * fz)); pizzaRoll = lerp(wb, wa, fly) - TAU * 2 * ss(.02, .9, fly); }   // the hall is lower than the sky
         double toCamera = Math.atan2(eye.x - piece * 32 * -1 * 0 - pizza.x, eye.z - pizza.z);
         pizzaYaw = toCamera * .8 - .25 + (t > STEAL && t < TOSS ? spin * g : 0);
         for (int i = 0; i < 2; i++) feet(i);
     }
+
+    /** While the slice flies, its ends are places beside the two and not their hands, because a hand that has let go swings on through the body. */
+    private void front(int i, Vector3f hand, double k) {
+        double h = spot[i].head;
+        Vector3f p = rig[i].root.pos;
+        goal.set((float) (p.x - .65 * Math.cos(h) + .7 * Math.sin(h)), p.y + 1.3f, (float) (p.z + .65 * Math.sin(h) + .7 * Math.cos(h)));
+        hand.lerp(goal, (float) k);
+    }
+
+    /** The slice is held a little outside and in front of the hand, clear of chest and head. */
+    private static void beside(Vector3f hand, double h) { hand.add((float) (-.15 * Math.cos(h) + .1 * Math.sin(h)), 0, (float) (.15 * Math.sin(h) + .1 * Math.cos(h))); }
 
     private static double wobble(Pose b, double show, double pair) { return .42 * (RISE.at(mod(b.u - .14, 1)) - .5) * (1 - b.a) - .5 + .45 * show + .6 * pair; }
 
@@ -456,21 +492,21 @@ public final class Show {
 
     /* ---------- thrown out of the door ---------- */
 
-    private static final double[][] OUT = {{12.05, 3.0, .28}, {13.95, 2.45, .46}};
+    private static final double[][] OUT = {{12.05, 3.0, .28}, {13.95, 2.45, .56}};
 
     private void thrown(double dt) {
         double e = clock - sentAt;
         for (int i = 0; i < 2; i++) {
             Rig p = rig[i];
             double go = OUT[i][2], u = clamp((e - go) / .62), since = e - go - .62, land = since < 0 ? 0 : bump(since, .07, .14) + .35 * bump(since, .36, .16), calm = ss(.25, .9, since);
-            double x = lerp(13, OUT[i][0], u), z = lerp(-3, OUT[i][1], u), y = u <= 0 ? -9 : 4 * 1.05 * u * (1 - u) + .22 * Math.sin(Math.PI * clamp((since - 1.1) / .36));
+            double x = lerp(13, OUT[i][0], ss(.58, 1, u)), z = lerp(-3, OUT[i][1], u), y = u <= 0 ? -9 : 4 * 1.05 * u * (1 - u) + .22 * Math.sin(Math.PI * clamp((since - 1.1) / .36));
             double turn = TAU * ss(0, 1, u), breathe = Math.sin(clock * 2.1 + i * 1.7), about = ss(1.1, 1.5, since), head = Math.PI + (i == 0 ? .35 : -.3) + (i == 0 ? 2.1 : 2.35) * about;
             // the flip goes around the middle of the body
             double cy = .95;
             p.root.turn(0, head, 0);
             p.root.turn.rotateX((float) -turn);
             p.root.pos.set((float) (x + cy * Math.sin(turn) * Math.sin(head)), (float) (y + cy * (1 - Math.cos(turn))), (float) (z + cy * Math.sin(turn) * Math.cos(head)));
-            double tuck = Math.sin(Math.PI * u), squash = land;
+            double tuck = Math.sin(Math.PI * u), squash = land, outside = ss(.52, .75, u);   // arms stay close until the door is behind them
             p.hips.pos.y = (float) (12 - 3.4 * squash);
             p.hips.turn(0, 0, 0);
             p.torso.pos.y = (float) (-1.1 * squash);
@@ -482,7 +518,7 @@ public final class Show {
                 n.pos.set((float) (side * 2), (float) (3.4 * squash), 0);
                 n.turn(-1.2 * tuck, 0, side * (.05 + .12 * squash));
                 double shrug = since < 0 ? 0 : win(mod(since + i * 2.2, 5.4), 1.2, 1.5, 2.3, 2.7);
-                a.turn(-2.3 * tuck - .5 * squash - .55 * shrug + .03 * breathe, 0, side * (.08 + .9 * tuck + .5 * squash + .75 * shrug));
+                a.turn(-2.3 * tuck - .5 * squash - .55 * shrug + .03 * breathe, 0, side * (.08 + .9 * tuck * outside + .5 * squash + .75 * shrug));
             }
             double glance = since < 0 ? 0 : win(mod(since + i * 2.2, 5.4), .9, 1.2, 2.6, 3);
             p.head.size.set(1);
@@ -493,7 +529,7 @@ public final class Show {
         rig[0].hand(rig[0].armR, handM);
         pizza.set(12.9f, .06f, 4.1f);
         pizzaYaw = .5; pizzaRoll = -Math.PI / 2;
-        if (e < 1.5) { double u = clamp((e - .5) / .9); pizza.set((float) lerp(13, 12.9, u), (float) (.06 + 4 * 1.9 * u * (1 - u)), (float) lerp(-2, 4.1, u)); pizzaRoll = -Math.PI / 2 + TAU * 2 * (1 - u); }
+        if (e < 1.5) { double u = clamp((e - .02) / .9); pizza.set((float) lerp(13, 12.9, u), (float) (.06 + 4 * 1.9 * u * (1 - u)), (float) lerp(-2, 4.1, u)); pizzaRoll = -Math.PI / 2 + TAU * 2 * (1 - u); }
     }
 
     /* ---------- camera ---------- */
