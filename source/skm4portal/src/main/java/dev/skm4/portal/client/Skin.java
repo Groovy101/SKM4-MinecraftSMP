@@ -71,14 +71,13 @@ final class Skin {
             h[i][j] = v * edge * edge * (3 - 2 * edge);
         }
         TextureAtlasSprite sprite = Minecraft.getInstance().getBlockRenderer().getBlockModelShaper().getParticleIcon(s.site.block());
-        RenderType type = RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS);
+        RenderType type = Glow.SURFACE;
         VertexConsumer vc = buffers.getBuffer(type);
         Vec3 across = across(s), base = s.site.gate().add(s.out.scale(0.13)).subtract(cam);
         double a0 = s.site.gate().dot(across), y0 = s.site.gate().y;
-        PoseStack.Pose none = new PoseStack().last();
         for (int i = 0; i < cols; i++) for (int j = 0; j < rows; j++) {
             float most = Math.max(Math.max(Math.abs(h[i][j]), Math.abs(h[i + 1][j])), Math.max(Math.abs(h[i][j + 1]), Math.abs(h[i + 1][j + 1])));
-            if (most < 0.004F) continue;
+            if (most < 0.002F) continue;
             float cx = -WIDE + (i + 0.5F) / FINE, cy = (j + 0.5F) / FINE;
             double tu = Math.floor(a0 + cx), tv = Math.floor(y0 + cy + 1.0e-4);
             for (int k = 0; k < 4; k++) {
@@ -88,11 +87,9 @@ final class Skin {
                 Vector3f n = new Vector3f(across.scale(-sx * FINE / 2).add(s.out).add(0, -sy * FINE / 2, 0).toVector3f()).normalize();
                 Vec3 at = base.add(across.scale(x)).add(s.out.scale(out)).add(0, y, 0);
                 float u = Mth.clamp((float) (a0 + x - tu), 0, 1), v = Mth.clamp((float) (1 - (y0 + y - tv)), 0, 1);
-                // Stretched thin, it lets more light through on the slopes and shines on the tip.
-                int light = 200 + (int) Math.min(55, Math.max(0, out) * 90);
-                float fade = Math.min(1, Math.abs(out) * 9);
-                vc.addVertex(none, (float) at.x, (float) at.y, (float) at.z).setColor(light, light, light, (int) (245 * fade)).setUv(sprite.getU(u), sprite.getV(v))
-                        .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(none, n.x, n.y, n.z);
+                // Flat it looks like the portal itself. The slopes are darker below and lighter above, and the tip shines.
+                int light = (int) Mth.clamp(222 + 60 * n.y - 95 * (1 - n.dot(s.out.toVector3f())) + 80 * Math.max(0, out), 90, 255);
+                vc.addVertex((float) at.x, (float) at.y, (float) at.z).setUv(sprite.getU(u), sprite.getV(v)).setColor(light, light, light, 255);
             }
         }
         buffers.endBatch(type);

@@ -42,7 +42,7 @@ public final class Scenes {
     private static Show mine;
     private static Stage stage;
     private static ClientLevel level;
-    private static float waited, looked, cover, knock, skip = -1;
+    private static float waited, looked, there, cover, knock, skip = -1;
     private static Theme hold;
     private static float held;
     private static boolean jumpUp;
@@ -70,10 +70,10 @@ public final class Scenes {
             if (busy()) e.setCanceled(true);
             guard("The frame", () -> draw(e.getGuiGraphics()));
         });
-        bus.addListener((ViewportEvent.ComputeFov e) -> { if (busy() && e.usedConfiguredFov()) e.setFOV(Mth.lerp(ownView(), 60, e.getFOV())); });
+        bus.addListener((ViewportEvent.ComputeFov e) -> { if (busy() && e.usedConfiguredFov()) e.setFOV(Mth.lerp(ownView(), stage == null ? 60 : stage.lens(), e.getFOV())); });
         bus.addListener((RenderLevelStageEvent e) -> {
             // Fabulous graphics draw particles into a picture of their own, where added light would turn dark.
-            if (SHOWS.isEmpty() || e.getStage() != (Minecraft.useShaderTransparency() ? RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES : RenderLevelStageEvent.Stage.AFTER_PARTICLES)) return;
+            if (SHOWS.isEmpty() || e.getStage() != (Minecraft.useShaderTransparency() ? RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES : RenderLevelStageEvent.Stage.AFTER_WEATHER)) return;
             Vec3 cam = e.getCamera().getPosition();
             guard("The portal", () -> { for (Show s : SHOWS.values()) if (s.on()) Skin.draw(s, s.pose(), cam, Minecraft.getInstance().renderBuffers().bufferSource()); });
         });
@@ -105,7 +105,7 @@ public final class Scenes {
             if (!own) return;
             mine = s;
             stage = null;
-            waited = looked = 0;
+            waited = looked = there = 0;
             skip = -1;
             hold = null;
             cover = 1;
@@ -210,6 +210,9 @@ public final class Scenes {
         Vec3 cam = l.focus().subtract(Vec3.directionFromRotation(l.pitch(), l.yaw()).scale(l.dist()));
         boolean drawn = true;
         for (Vec3 v : new Vec3[] {land, land.add(0, -1, 0), mine.site.gate(), mine.site.gate().add(0, 2, 0), cam, cam.add(0, -1.5, 0)}) drawn &= mc.level.isOutsideBuildHeight(BlockPos.containing(v)) || mc.levelRenderer.isSectionCompiled(BlockPos.containing(v));
+        // A portal that was only just built needs a moment until it is in the picture.
+        there = mine.site.block().isAir() || mc.level.getBlockState(BlockPos.containing(mine.site.gate().add(0, 0.1, 0))).is(mine.site.block().getBlock()) ? there + dt : 0;
+        drawn &= there > (mine.theme == Theme.DEEP ? 0.5F : 0.05F);
         if (looked < (mine.brief ? 0.08F : 0.25F) || !drawn && looked < patience()) return;
         if (!drawn) { noRoom(mc); return; }
         // Once more, now that everything is there.
@@ -222,10 +225,11 @@ public final class Scenes {
 
     /** Finds the place for the camera. The figure turns towards it, so the course of the scene depends on the side. */
     private static boolean pick() {
-        int was = stage == null ? 1 : stage.side();
-        stage = Stage.find(mine.theme, mine.site);
+        Show left = new Show(mine.who, mine.theme, mine.brief, mine.site, 1), right = new Show(mine.who, mine.theme, mine.brief, mine.site, -1);
+        stage = Stage.find(left, right);
         if (stage == null) return false;
-        if (stage.side() != was) { mine = new Show(mine.who, mine.theme, mine.brief, mine.site, stage.side()); SHOWS.put(mine.who, mine); }
+        mine = stage.side() > 0 ? left : right;
+        SHOWS.put(mine.who, mine);
         return true;
     }
 

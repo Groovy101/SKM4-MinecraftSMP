@@ -10,28 +10,49 @@ import net.minecraft.world.phys.Vec3;
 
 /** Looks for a place for the camera: beside the way out, with a free view of the portal and of the figure. */
 record Stage(int side, float off, float down, float far) {
-    private static final float FAR = 4.4F, TOO_NEAR = 2.3F;
+    private static final float FAR = 4.4F, TOO_NEAR = 1.3F, FIRST = 1.04F;
 
-    /** Null: there is no room for a camera here. */
-    static Stage find(Theme theme, Site site) {
+    /** From close by it needs a wider lens. */
+    float lens() { return 60 + 28 * Math.max(0, Math.min(1, (3.4F - far) / 2)); }
+
+    /** left, right: the scene for a camera on side 1 and on side -1. Null: there is no room for a camera here. */
+    static Stage find(Show left, Show right) {
+        Theme theme = left.theme;
+        Site site = left.site;
         Vec3 out = Vec3.directionFromRotation(0, site.yaw()), land = site.land();
-        Vec3 way = theme.falls() ? Vec3.ZERO : land.subtract(site.gate()).multiply(1, 0, 1);
-        Vec3 door = theme.falls() ? land.add(0, site.tall() - 0.4, 0) : site.gate().add(out.scale(0.6)).add(0, 1.1, 0), focus = land.subtract(way.scale(0.4)).add(0, 1.15, 0);
+        Vec3 door = theme.falls() ? land.add(0, site.tall() - 0.4, 0) : site.gate().add(out.scale(0.6)).add(0, 1.1, 0);
+        Vec3[] all = {land.add(0, 0.3, 0), land.add(0, 1.6, 0), door, door.add(0, -0.7, 0)};
         float best = 0, wish = switch (theme) { case ELYTHIA, CAVARYN -> 50; case THORAXIS, OTHER -> 34; case NETHER, DEEP -> 40; default -> 30; };
         Stage found = null;
         for (float down : new float[] {8, 17, 28, 0}) for (float off : new float[] {wish, 28, 60, 15, 75, 90, 110}) for (int side : new int[] {1, -1}) {
-            Vec3 look = Vec3.directionFromRotation(down, site.yaw() - side * off + 180);
-            float d = free(focus, look, FAR);
+            Act act = (side > 0 ? left : right).act;
+            // The camera follows the figure, so the whole course has to be free, not only its beginning.
+            float d = FAR, green = 0;
+            for (int i = 0; i <= 5 && d >= TOO_NEAR; i++) {
+                Shot.Look l = Shot.at(act, act.back * i / 5, site.gate(), site.yaw(), land, site.tall(), side, 0, off, down, FAR);
+                d = Math.min(d, free(l.focus(), Vec3.directionFromRotation(l.pitch(), l.yaw()), FAR * FIRST) / FIRST);
+            }
             if (d < TOO_NEAR) continue;
-            Vec3 cam = focus.subtract(look.scale(d));
-            if (!Minecraft.getInstance().level.getFluidState(BlockPos.containing(cam)).isEmpty() && !site.wet()) continue;
             float seen = 0;
-            Vec3[] all = {land.add(0, 0.3, 0), land.add(0, 1.6, 0), door, door.add(0, -0.7, 0)};
-            for (Vec3 v : all) if (clear(cam, v)) seen++;
-            float score = 2 * d / FAR + 1.2F * seen - Math.abs(off - wish) / 45 - Math.abs(down - 8) / 22;
+            boolean drowned = false;
+            for (int i = 0; i <= 5; i += 5) {
+                Shot.Look l = Shot.at(act, act.back * i / 5, site.gate(), site.yaw(), land, site.tall(), side, 0, off, down, d);
+                Vec3 look = Vec3.directionFromRotation(l.pitch(), l.yaw()), cam = l.focus().subtract(look.scale(l.dist()));
+                drowned |= !site.wet() && !Minecraft.getInstance().level.getFluidState(BlockPos.containing(cam)).isEmpty();
+                for (Vec3 v : all) if (clear(cam, v)) seen += 0.5F;
+                // Leaves and grass right in front of the lens.
+                for (double step = 0; step < l.dist() - 0.8; step += 0.4) if (green(cam.add(look.scale(step)))) green += step < 1 ? 0.5F : 0.15F;
+            }
+            if (drowned) continue;
+            float score = 2 * d / FAR + 1.2F * seen - Math.abs(off - wish) / 45 - Math.abs(down - 8) / 22 - Math.min(2, green);
             if (score > best) { best = score; found = new Stage(side, off, down, d); }
         }
-        return best < 2.6F ? null : found;
+        return best < 2.2F ? null : found;
+    }
+
+    private static boolean green(Vec3 v) {
+        var s = Minecraft.getInstance().level.getBlockState(BlockPos.containing(v));
+        return !s.isAir() && !(s.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) && !(s.getBlock() instanceof net.minecraft.world.level.block.Portal);
     }
 
     private static boolean clear(Vec3 from, Vec3 to) {

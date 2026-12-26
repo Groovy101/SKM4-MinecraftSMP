@@ -21,6 +21,14 @@ final class Glow extends RenderStateShard {
                     .setTransparencyState(ADDITIVE_TRANSPARENCY).setCullState(NO_CULL).setWriteMaskState(COLOR_WRITE)
                     .createCompositeState(false));
 
+    /** The surface of a portal, without any light of the game on it. It hides what is behind it, also the real surface, which some mods draw later. */
+    static final RenderType SURFACE = RenderType.create("skm4portal_surface", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 1536 * 4,
+            false, false, RenderType.CompositeState.builder()
+                    .setShaderState(new ShaderStateShard(GameRenderer::getPositionTexColorShader))
+                    .setTextureState(new TextureStateShard(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS, false, false))
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY).setCullState(NO_CULL).setWriteMaskState(COLOR_DEPTH_WRITE)
+                    .createCompositeState(false));
+
     private Glow() { super("skm4portal", () -> {}, () -> {}); }
 
     private static java.lang.reflect.Method asked;
