@@ -75,6 +75,9 @@ public final class Net {
 
     private static void no(ServerPlayer p, Component c) { p.displayClientMessage(c.copy().withStyle(net.minecraft.ChatFormatting.RED), true); }
 
+    /** Dead, or only watching. Whoever has not typed the password yet is a spectator too, and must not touch what the real player holds. */
+    private static boolean away(ServerPlayer p) { return p.isSpectator() || !p.isAlive(); }
+
     private static Spec checked(ServerPlayer p, Spec s) {
         s = s.clean();
         if (s.bytes() > Spec.BYTES) { no(p, Rights.msg("too_big")); return null; }
@@ -84,6 +87,7 @@ public final class Net {
     }
 
     private static void dress(ServerPlayer p, Dress m) {
+        if (away(p)) return;
         ItemStack i = p.getItemInHand(m.off ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
         if (!(i.getItem() instanceof FlagItem f) || f.kind != m.look.kind()) return;
         Spec s = checked(p, m.look);
@@ -93,7 +97,7 @@ public final class Net {
     }
 
     private static void paint(ServerPlayer p, Paint m) {
-        if (!(p.level().getEntity(m.id) instanceof Hung h) || !Rights.reaches(p, h) || !p.isHolding(s -> s.getItem() instanceof KitItem)) return;
+        if (away(p) || !(p.level().getEntity(m.id) instanceof Hung h) || !Rights.reaches(p, h) || !p.isHolding(s -> s.getItem() instanceof KitItem)) return;
         // Never another kind, or a small flag could be turned into a flagpole.
         Spec next = h.spec().painted(m.look);
         Component no = Rights.mayEdit(p, h, next);
@@ -105,7 +109,7 @@ public final class Net {
     }
 
     private static void hit(ServerPlayer p, Hit m) {
-        if (!(p.level().getEntity(m.id) instanceof Hung h) || !Rights.reaches(p, h)) return;
+        if (away(p) || !(p.level().getEntity(m.id) instanceof Hung h) || !Rights.reaches(p, h)) return;
         Component no = Rights.mayTake(p, h);
         if (no != null) { no(p, no); return; }
         h.hit(p);

@@ -6,7 +6,7 @@ import net.minecraft.util.StringRepresentable;
 /** Every number that can be set on a piece or on a layer of its design, with its limits. Lengths are in sixteenths of a block, places and sizes on the cloth in percent. */
 public enum Dial implements StringRepresentable {
     // ---- the piece ----
-    WIDTH(4, 160, 7), HEIGHT(4, 160, 8), GAP(0, 64, 2),
+    WIDTH(2, 160, 7), HEIGHT(3, 160, 8), GAP(0, 64, 2),
     /** How deep a cord hangs, in percent of the distance between its points. */
     SLACK(0, 100, 12),
     CORD(0, 0xFFFFFF, 0xF4EAD0), CORD_SIZE(0, 4, 1),

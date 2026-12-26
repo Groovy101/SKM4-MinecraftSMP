@@ -18,9 +18,9 @@ public final class Claims {
     }
 
     /** The team that has claimed this place, or null. */
-    public static Component owner(ServerPlayer player, BlockPos at) {
+    public static Component owner(net.minecraft.world.level.Level level, BlockPos at) {
         if (!FTBChunksAPI.api().isManagerLoaded()) return null;
-        ClaimedChunk c = FTBChunksAPI.api().getManager().getChunk(new ChunkDimPos(player.level().dimension(), at.getX() >> 4, at.getZ() >> 4));
+        ClaimedChunk c = FTBChunksAPI.api().getManager().getChunk(new ChunkDimPos(level.dimension(), at.getX() >> 4, at.getZ() >> 4));
         return c == null ? null : c.getTeamData().getTeam().getColoredName();
     }
 }

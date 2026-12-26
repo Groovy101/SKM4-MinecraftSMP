@@ -23,6 +23,8 @@ public final class Atlas {
     private static final int SIDE = 2048, LEVELS = 3, PAD = 8, PAGES = 4;
     /** No more than this is painted in one frame, so that walking up to a decorated school does not stutter. */
     private static final int PER_FRAME = 6;
+    /** And nothing more once painting has taken this long in one frame, in nanoseconds. */
+    private static final long TIME = 6_000_000;
 
     /** Where a picture lies: the page and its corners, 0 to 1. */
     public static final class Slot {
@@ -71,10 +73,11 @@ public final class Atlas {
     /** Goes up when all places have become invalid. */
     public static int age;
     private static int painted;
+    private static long spent;
     private static long cleared = -100000;
     private static Slot white, grain;
 
-    public static void nextFrame() { painted = 0; }
+    public static void nextFrame() { painted = 0; spent = 0; }
     /** Resource packs have changed: paint everything again. */
     static void forget() { Painter.forget(); Glyphs.forget(); clear(); }
 
@@ -99,8 +102,8 @@ public final class Atlas {
         int[] streak = new int[16];
         for (int i = 0; i < 16; i++) streak[i] = 205 + r.nextInt(50);
         for (int i = 0; i < 256; i++) { w[i] = -1; int s = Math.min(255, Math.max(170, streak[i % 16] + r.nextInt(22) - 11)); g[i] = 0xFF000000 | s << 16 | s << 8 | s; }
-        white = put(new Painter.Picture(16, 16, w));
-        grain = put(new Painter.Picture(16, 16, g));
+        white = fill(place(16, 16), new Painter.Picture(16, 16, w));
+        grain = fill(place(16, 16), new Painter.Picture(16, 16, g));
     }
 
     /** The painted design. null: not painted yet, come back in the next frame. */
@@ -109,22 +112,35 @@ public final class Atlas {
         Key k = new Key(d, wide, high, flies, back && d.readable());
         Slot s = slots.get(k);
         if (s != null) return s;
-        if (painted >= PER_FRAME || !Painter.ready(d)) return null;
+        if (painted >= PER_FRAME || spent > TIME || !Painter.ready(d)) return null;
+        // First the place: without one nothing is painted, or a full atlas would cost six pictures in every frame.
+        int[] size = Painter.size(d, wide, high);
+        Place at = place(size[0], size[1]);
+        if (at == null) return null;
         painted++;
-        s = put(Painter.paint(d, wide, high, flies, k.back));
-        if (s == null) return null;
+        long t = System.nanoTime();
+        s = fill(at, Painter.paint(d, wide, high, flies, k.back));
+        spent += System.nanoTime() - t;
         slots.put(k, s);
         return s;
     }
 
-    private static Slot put(Painter.Picture p) {
-        int w = p.w() + 2 * PAD + 7 & ~7, h = p.h() + 2 * PAD + 7 & ~7;
+    private record Place(Page page, int x, int y) {}
+    private static int side(int n) { return n + 2 * PAD + 7 & ~7; }
+    private static Slot fill(Place at, Painter.Picture p) {
+        upload(at.page, p, at.x, at.y, side(p.w()), side(p.h()));
+        return new Slot(at.page, at.x + PAD, at.y + PAD, p.w(), p.h());
+    }
+
+    /** Keeps a place free for a picture of this size. null: everything is full just now. */
+    private static Place place(int pw, int ph) {
+        int w = side(pw), h = side(ph);
         if (draft) {
             for (int i = 0; i < 2; i++) {
                 if (drafts[turn] == null) drafts[turn] = new Page(PAGES + turn);
                 Page g = drafts[turn];
                 int[] r = g.room(w, h);
-                if (r != null) { upload(g, p, r[0], r[1], w, h); return new Slot(g, r[0] + PAD, r[1] + PAD, p.w(), p.h()); }
+                if (r != null) return new Place(g, r[0], r[1]);
                 turn ^= 1;
                 Page next = drafts[turn];
                 if (next != null) { next.empty(); slots.values().removeIf(s -> s.page == next); age++; }
@@ -145,8 +161,7 @@ public final class Atlas {
             Page g = pages.get(i);
             int[] r = g.room(w, h);
             if (r == null) continue;
-            upload(g, p, r[0], r[1], w, h);
-            return new Slot(g, r[0] + PAD, r[1] + PAD, p.w(), p.h());
+            return new Place(g, r[0], r[1]);
         }
     }
 

@@ -142,6 +142,7 @@ public final class Draw {
         }
         if (far < 2) hooks(thick);
         if (k == Kind.WIDE) wide();
+        if (k == Kind.CHAIN && far > 0) { chain(); return; }
         for (int i = 0; i < look.bits.size(); i++) {
             Look.Bit b = look.bits.get(i);
             int l = light(b.light);
@@ -149,7 +150,7 @@ public final class Draw {
                 case BUNTING, LETTERS -> flag(b, i, l);
                 case BULBS -> bulb(b, i, l);
                 case LANTERNS -> lantern(b, i, l);
-                case CHAIN -> link(b, i, l);
+                case CHAIN -> link(b, i, l, 1, b.front.color());
                 default -> {}
             }
         }
@@ -270,17 +271,33 @@ public final class Draw {
         }
     }
 
+    /** A paper chain from further away: every second ring, twice as long, and from far away only coloured strips. They still go through all colours. A long one has hundreds of rings. */
+    private void chain() {
+        int n = look.bits.size();
+        if (far == 1) { for (int i = 0; i < n; i += 2) { Look.Bit b = look.bits.get(i); link(b, i / 2, light(b.light), 2, look.bits.get(i / 2).front.color()); } return; }
+        use(Atlas.white());
+        for (int i = 0; i < n; ) {
+            Look.Bit a = look.bits.get(i), z = a;
+            int e = i;
+            while (e + 1 < n && e % 5 != 4 && look.bits.get(e + 1).stretch == a.stretch) z = look.bits.get(++e);
+            float p = sway(a.stretch) * a.sway, q = sway(z.stretch) * z.sway;
+            Vector3f s = look.stretches.get(a.stretch).side;
+            strip(a.left.x + s.x * p, a.left.y, a.left.z + s.z * p, z.right.x + s.x * q, z.right.y, z.right.z + s.z * q, spec.blocks(Dial.WIDTH) * 0.4F, shade(look.bits.get(i / 5).front.color(), 0.9F), light(a.light), light(z.light));
+            i = e + 1;
+        }
+    }
+
     /** A ring of paper. Every other one is turned, so they go through each other. */
-    private void link(Look.Bit b, int i, int l) {
+    private void link(Look.Bit b, int i, int l, float longer, int color) {
         float r = spec.blocks(Dial.WIDTH) / 2, sw = sway(b.stretch) * b.sway, strip = r * 0.42F;
         Vector3f side = look.stretches.get(b.stretch).side, c = new Vector3f(b.left).add(b.right).mul(0.5F).add(side.x * sw, 0, side.z * sw);
-        Vector3f t = new Vector3f(b.right).sub(b.left).normalize(), u = new Vector3f(i % 2 == 0 ? b.down : b.out), v = new Vector3f(i % 2 == 0 ? b.out : b.down);
+        Vector3f t = new Vector3f(b.right).sub(b.left).normalize().mul(longer), u = new Vector3f(i % 2 == 0 ? b.down : b.out), v = new Vector3f(i % 2 == 0 ? b.out : b.down);
         use(Atlas.white());
         int n = far == 0 ? 8 : 4;
         r *= 1.12F;
         for (int k = 0; k < n; k++) {
             float a1 = (k + 0.5F) * 2 * PI / n, a2 = (k + 1.5F) * 2 * PI / n, c1 = Mth.cos(a1) * r, s1 = Mth.sin(a1) * r, c2 = Mth.cos(a2) * r, s2 = Mth.sin(a2) * r;
-            int col = shade(b.front.color(), 0.86F + 0.14F * Mth.sin(a1 + 0.8F) * (i % 2 == 0 ? -1 : 1));
+            int col = shade(color, 0.86F + 0.14F * Mth.sin(a1 + 0.8F) * (i % 2 == 0 ? -1 : 1));
             put(c.x + t.x * c1 + u.x * s1 - v.x * strip, c.y + t.y * c1 + u.y * s1 - v.y * strip, c.z + t.z * c1 + u.z * s1 - v.z * strip, col, 0.2F, 0.2F, l);
             put(c.x + t.x * c1 + u.x * s1 + v.x * strip, c.y + t.y * c1 + u.y * s1 + v.y * strip, c.z + t.z * c1 + u.z * s1 + v.z * strip, col, 0.2F, 0.8F, l);
             put(c.x + t.x * c2 + u.x * s2 + v.x * strip, c.y + t.y * c2 + u.y * s2 + v.y * strip, c.z + t.z * c2 + u.z * s2 + v.z * strip, col, 0.8F, 0.8F, l);

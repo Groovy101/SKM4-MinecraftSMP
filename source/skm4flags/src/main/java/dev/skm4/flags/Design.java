@@ -74,10 +74,15 @@ public record Design(Outline outline, int color, List<Layer> layers) {
 
     Design clean() { return new Design(outline, color & 0xFFFFFF, layers.stream().limit(LAYERS).map(Layer::clean).toList()); }
 
-    /** Everything written on it, for the list of the operators. */
-    public String text() {
+    /** The text of its layers that are seen, or of those that are hidden. */
+    String text(boolean hidden) {
         StringBuilder b = new StringBuilder();
-        for (Layer l : layers) if (l.type() == Layer.Type.TEXT && !l.what().isBlank()) b.append(b.isEmpty() ? "" : " / ").append(l.what().replace('\n', ' '));
+        for (Layer l : layers) if (l.type() == Layer.Type.TEXT && l.hidden() == hidden && !l.what().isBlank()) b.append(b.isEmpty() ? "" : " / ").append(l.what().replace('\n', ' '));
         return b.toString();
+    }
+
+    /** All its text the way it is read on the cloth: from top to bottom, and from left to right. */
+    String read() {
+        return layers.stream().filter(l -> l.type() == Layer.Type.TEXT).sorted(java.util.Comparator.comparingInt((Layer l) -> l.get(Dial.Y) / 12).thenComparingInt(l -> l.get(Dial.X))).map(Layer::what).collect(java.util.stream.Collectors.joining());
     }
 }
