@@ -1,0 +1,26 @@
+{
+  "configVersion": 1,
+  "schedule": {
+    "intervalSeconds": 1200,
+    "warningSeconds": [
+      60,
+      30,
+      5
+    ]
+  },
+  "messages": {
+    "warning": "\u003cyellow\u003eItems on the ground will be cleared in \u003cgold\u003e{seconds}\u003c/gold\u003e seconds.",
+    "cleared": "\u003cgray\u003eCleared \u003cwhite\u003e{count}\u003c/white\u003e dropped items."
+  },
+  "filters": {
+    "excludedItems": [],
+    "excludedDimensions": [],
+    "minAgeTicks": 2400,
+    "minAgeTicksOverrides": {},
+    "excludeNamedItems": false,
+    "excludePlayerOwnedItems": false
+  },
+  "bin": {
+    "retentionSeconds": 120
+  }
+}

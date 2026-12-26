@@ -5,6 +5,9 @@
     "  maxAttackDamage is the tooltip number; maxDamagePerSecond = damage x attack speed (netherite sword 8 x 1.6 = 12.8).",
     "event: ceiling for the legendaries and for restricted items (admin / event rewards).",
     "restricted: item ids or #tags. They lose all recipes and loot drops; admins give them or events award them.",
+    "shop: item ids, #tags or a whole mod as \"jewelry:*\". Same as restricted, but the tooltip says that only shops sell them.",
+    "hidden: the same kinds of names; these are left out of the item list of EMI (things nobody can get or use).",
+    "rareRelics: how often the Dice of Fate of Botania may give a relic at all, for each roll. 0.02 = 2 of 100.",
     "uncapped: item ids or #tags that ignore both ceilings (leave empty unless you are sure).",
     "Changes need a server restart; ship the same file to players so their tooltips match."
   ],
@@ -61,5 +64,23 @@
     "artifacts:crystal_heart",
     "artifacts:cross_necklace"
   ],
+  "shop": [
+    "jewelry:*"
+  ],
+  "hidden": [
+    "jewelry:gem_vein",
+    "jewelry:deepslate_gem_vein",
+    "jewelry:jewelers_kit",
+    "jewelry:socket_mount",
+    "jewelry:ruby",
+    "jewelry:topaz",
+    "jewelry:citrine",
+    "jewelry:jade",
+    "jewelry:sapphire",
+    "jewelry:tanzanite"
+  ],
+  "rareRelics": {
+    "botania:odin_ring": 0.02
+  },
   "uncapped": []
 }

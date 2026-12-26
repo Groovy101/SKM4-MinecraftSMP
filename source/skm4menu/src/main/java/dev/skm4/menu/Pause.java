@@ -137,14 +137,14 @@ final class Pause {
             }
         }
         // under the name board, which has whole pixels and not the size of the grid
-        for (Pair p : pairs) if (p.item.row == 5) Menu.set(p.key, gui, FIGURE - 50, FEET + 30 * ui.px / ui.scale, 100, 14);
+        for (Pair p : pairs) if (p.item.row == 5) Menu.set(p.key, gui, FIGURE - 50, Math.min(216, FEET - 2 + 30. * ui.px / ui.scale), 100, 14);
         // the small ones: from the corner to the left, and up when a line is full
-        double x = RIGHT, y = 249;
+        double x = RIGHT, y = 251;
         for (int i = pairs.size() - 1; i >= 0; i--) {
             Pair p = pairs.get(i);
             if (p.item.row != 0) continue;
             double w = Math.min(120, Letters.width(p.key.label) + 13);
-            if (x - w < X + WIDE + 14) { x = RIGHT; y -= 20; }
+            if (x - w < X + WIDE + 14) { x = RIGHT; y -= 18; }
             Menu.set(p.key, gui, x - w, y, w, 14);
             x -= w + GAP;
         }

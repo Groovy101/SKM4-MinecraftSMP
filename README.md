@@ -29,9 +29,34 @@ SKM4 Quick Start builds the models on all processor cores (source: `source/skm4q
 
 Part of SKM4 Core, needed on the server and on every client. Hold Tab for players, ping, money, services, tickets and the introduction. 60 levels and 13 ranks for time really played and for bosses; the numbers are in `config/skm4core/levels.json` on the server. Admins read tickets in `/admin`, page Tickets.
 
+## Shop items, emotes and voice chat
+
+- **Rings and necklaces** (Jewelry) are sold in shops only. No gem ore in new land, and ore in older land turns into stone when it is loaded; no jeweller's house in villages, no recipe, no loot, no trades. The list is `shop` in `config/skm4core/gear_balance.json`; `restricted` next to it holds admin and event items. EMI shows no recipe for anything in either list. Change it on the server and in the pack, so the game of the players says the same.
+- **Ring of Odin**: the Dice of Fate gives it in 2 of 100 rolls that could give it (`rareRelics` in the same file). The other relics of Botania are as before.
+- **Emotes** (Emotecraft): N opens the wheel. Own emotes for everybody go into `emotes/` on the server.
+- **Voice chat**: hold Caps Lock to speak, V opens its menu. Nobody has to go through its setup first.
+- **Items on the ground** are cleared every 20 minutes; whatever was dropped in the last 2 minutes stays.
+- **Inventory HUD+** starts switched off for new players, because it draws the inventory in the middle of the screen. Page Up switches it on. Players who have its settings file already keep theirs.
+
+## Starter pack, streak money and Pak Suharto
+
+Part of SKM4 Core, once per player, also for players who were there before. They get a wallet, a plain backpack, RM50, wooden tools, food, torches, a bed, a crafting table and a compass. Another player from the same internet address gets the RM50 after 30 minutes of playing (`laterMinutes` in `config/skm4core/starter.json` on the server, 0 = at once). A new player looks the way `/setworldspawn` says. Every third day of a day streak pays RM10 for each day of the streak, at most RM300. Pak Suharto brings the school rules to a new player on the first day, and comes back only when an admin publishes changed rules or an announcement (`/admin`, Server tools, "Pak Suharto's letters").
+
+## Gerak
+
+`/gerak` drives to the stops of the admins (`/gerak stop add <name>`, RM30) and to the waystones a player has activated, under the name of the waystone. A ride to a waystone costs RM20 alone or RM40 with companions, plus RM1 for each started 100 blocks up to 5,000 blocks and RM0.50 beyond. There are no rides to players, coordinates or a place on the map.
+
+## Skins
+
+Escape menu, "Change skin", or the shirt on the own card of the Tab screen: a PNG from the computer or the skin of a Minecraft name. The waiting time between two changes is 10 minutes (`config/skm4core/skins.json` on the server). `/skins reset|block|unblock <player>` is for operators. Own pictures go to this server only and are shown to its players.
+
+## Notices and the daily closing
+
+A school board swings in at the top of the screen for news, events, updates and closings: `/admin`, Server tools, "Send a notice...", or `/notice`. The server closes every day at 7.30 pm and opens at 8 pm, Malaysian time. Two schedules in the hosting panel do that; `config/skm4core/closing.json` on the server only holds the times that are announced, so change both.
+
 ## Main menu and loading screen
 
-SKM4 Menu draws the school of the loading screen, main menu and joining scenes live from the blocks of the pack. Only players need it. Before the opening, write the address of the server into `config/skm4menu.txt` (`server = ...`), so that JOIN SKM4 connects at once; without it the button looks for an entry with SKM4 in its name in the player's server list. `enabled = false` in the same file brings the normal menu of the game back. Source and notes: `source/skm4menu/README.md`.
+SKM4 Menu draws the school of the loading screen, main menu and joining scenes live from the blocks of the pack. Only players need it. JOIN SKM4 connects to the address in `config/skm4menu.txt` (`server = skm4.modpack.gg`); without one the button looks for an entry with SKM4 in its name in the player's server list. `enabled = false` in the same file brings the normal menu of the game back. Source and notes: `source/skm4menu/README.md`.
 
 ## Introduction for new players
 

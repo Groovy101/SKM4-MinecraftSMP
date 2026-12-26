@@ -9,6 +9,9 @@ public interface AdminPanel {
 
     void fair$scrollbar(GuiGraphics g, int x, int y, int h, int pos, int shown, int total);
 
+    /** The dark panel that every part of the window stands on. */
+    void fair$panel(GuiGraphics g, int x, int y, int w, int h);
+
     void fair$playerList(GuiGraphics g, int x, int y, int w, int h);
 
     void fair$hit(int x, int y, int w, int h, Runnable run);

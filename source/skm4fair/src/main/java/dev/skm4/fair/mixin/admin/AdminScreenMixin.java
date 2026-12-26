@@ -4,11 +4,8 @@ import com.google.gson.JsonObject;
 import dev.skm4.fair.client.AdminPanel;
 import dev.skm4.fair.client.FairPage;
 import java.util.Arrays;
-import java.util.List;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.resources.PlayerSkin;
-import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
@@ -16,13 +13,11 @@ import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Adds the fifth page, "Fair play", to the core's /admin panel, and marks flagged players on the pages it already has. */
+/** Adds one more page, "Fair play", to the core's /admin panel, and marks flagged players on the pages it already has. */
 @Pseudo
 @Mixin(targets = "dev.skm4.core.admin.client.AdminScreen", remap = false)
 public abstract class AdminScreenMixin implements AdminPanel {
@@ -45,8 +40,9 @@ public abstract class AdminScreenMixin implements AdminPanel {
     private int page;
     @Shadow
     private int listScroll;
+    /** Right end of the list on the left; the core scrolls that itself. */
     @Shadow
-    private int vw;
+    private int listRight;
     @Shadow
     private float scale;
     @Shadow
@@ -62,17 +58,17 @@ public abstract class AdminScreenMixin implements AdminPanel {
     }
 
     @Shadow
+    private void panel(GuiGraphics g, int x, int y, int w, int h) {
+        throw new AssertionError();
+    }
+
+    @Shadow
     private void scrollbar(GuiGraphics g, int x, int y, int h, int pos, int shown, int total) {
         throw new AssertionError();
     }
 
     @Shadow
     private void drawPlayerList(GuiGraphics g, int x, int y, int w, int h) {
-        throw new AssertionError();
-    }
-
-    @Shadow
-    private List<JsonObject> visiblePlayers() {
         throw new AssertionError();
     }
 
@@ -111,7 +107,7 @@ public abstract class AdminScreenMixin implements AdminPanel {
         throw new AssertionError();
     }
 
-    // ---- the fifth page ----
+    // ---- the page ----
 
     @Inject(method = "<clinit>", at = @At("TAIL"))
     private static void skm4fair$addPage(CallbackInfo ci) {
@@ -125,18 +121,14 @@ public abstract class AdminScreenMixin implements AdminPanel {
         skm4fair$page = n;
     }
 
-    /** The "Good to know" note starts one row lower, or the fifth page would sit on top of it. */
-    @ModifyConstant(method = "drawLeft", constant = @Constant(intValue = 74))
-    private int skm4fair$noteLower(int y) {
-        return y + 13;
+    @Inject(method = "tab", at = @At("TAIL"))
+    private void skm4fair$count(GuiGraphics g, int i, int x, int y, int w, int h, CallbackInfo ci) {
+        if (i == skm4fair$page) {
+            FairPage.tabCount(g, x, y, w);
+        }
     }
 
-    @Inject(method = "drawLeft", at = @At("TAIL"))
-    private void skm4fair$count(GuiGraphics g, int x, int y, int w, int h, CallbackInfo ci) {
-        FairPage.tabCount(g, x, y + 12 + skm4fair$page * 13, w);
-    }
-
-    /** The core draws its last page for every number it doesn't know. */
+    /** The core draws the server tools for every page number it doesn't know. */
     @Inject(method = "drawTools", at = @At("HEAD"), cancellable = true)
     private void skm4fair$draw(GuiGraphics g, int x, int y, int w, int h, CallbackInfo ci) {
         if (fair$onPage()) {
@@ -179,32 +171,21 @@ public abstract class AdminScreenMixin implements AdminPanel {
 
     @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
     private void skm4fair$scroll(double x, double y, double sx, double sy, CallbackInfoReturnable<Boolean> cir) {
-        // Left of this line is the player list, which the core scrolls itself.
-        int left = (vw - Math.min(vw - 8, 760)) / 2 + 12 + 112 + 8 + 124;
-        if (fair$onPage() && x / scale > left) {
+        if (fair$onPage() && x / scale > listRight) {
             cir.setReturnValue(FairPage.scrolled(sy));
         }
     }
 
     // ---- marks on the other pages ----
 
-    /** Same rows as the core just drew. */
-    @Inject(method = "drawPlayerList", at = @At("TAIL"))
-    private void skm4fair$marks(GuiGraphics g, int x, int y, int w, int h, CallbackInfo ci) {
-        List<JsonObject> list = visiblePlayers();
-        int rows = Math.max(1, (h - 32) / 14);
-        for (int i = 0; i < rows && listScroll + i < list.size(); i++) {
-            FairPage.rowMark(g, x, y + 12 + i * 14, w, list.get(listScroll + i).get("name").getAsString());
-        }
+    @Inject(method = "playerRow", at = @At("TAIL"))
+    private void skm4fair$mark(GuiGraphics g, JsonObject player, int x, int y, int w, int h, CallbackInfo ci) {
+        FairPage.rowMark(g, x, y, w, h, player.get("name").getAsString());
     }
 
-    @Inject(method = "drawPlayers", at = @At("TAIL"))
-    private void skm4fair$nameTag(GuiGraphics g, int x, int y, int w, int h, CallbackInfo ci) {
-        if (selected != null) {
-            int nx = x + 124 + 10 + 30;
-            var font = Minecraft.getInstance().font;
-            FairPage.nameTag(this, g, nx + font.width(Component.literal(selected).withStyle(net.minecraft.ChatFormatting.BOLD)) + 8, y - 1, selected);
-        }
+    @Inject(method = "tags", at = @At("RETURN"))
+    private void skm4fair$nameTag(GuiGraphics g, String name, int x, int y, CallbackInfoReturnable<Integer> cir) {
+        FairPage.nameTag(this, g, cir.getReturnValue(), y, name);
     }
 
     // ---- AdminPanel ----
@@ -217,6 +198,11 @@ public abstract class AdminScreenMixin implements AdminPanel {
     @Override
     public void fair$scrollbar(GuiGraphics g, int x, int y, int h, int pos, int shown, int total) {
         scrollbar(g, x, y, h, pos, shown, total);
+    }
+
+    @Override
+    public void fair$panel(GuiGraphics g, int x, int y, int w, int h) {
+        panel(g, x, y, w, h);
     }
 
     @Override

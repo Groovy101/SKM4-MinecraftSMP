@@ -74,3 +74,5 @@ key_key.antarchy.portal_gun_zoom:key.keyboard.c
 key_key.antarchy.portal_gun_reset:key.keyboard.x
 key_key.inventoryhud.toggle:key.keyboard.page.up
 key_key.inventoryhud.openconfig:key.keyboard.page.down
+key_key.emotecraft.fastchoose:key.keyboard.n
+key_key.emotecraft.debug:key.keyboard.unknown

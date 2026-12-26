@@ -32,7 +32,7 @@ hash = "1fd5a88d8bec4c70be1d9530a8f5c7ee7081121e53767758f7cb0fe1c1911d81"
 
 [[files]]
 file = "config/defaultoptions/keybindings.txt"
-hash = "b1e2998e62c0484c25653c9be83d503940549e2af64ee945dc2ac811d35d367a"
+hash = "cc67e3801c100877e61cdb34b91612f8b677fd98397c9d4899945a2f7caa2ec3"
 
 [[files]]
 file = "config/drippyloadingscreen/options.txt"
@@ -41,6 +41,11 @@ hash = "04f130573130b8d590756f5515ee873c1d5d8c2b407e9dbe9432e16685151f12"
 [[files]]
 file = "config/dustydecorations-client.toml"
 hash = "afa9239cb398ea84156cff797a94179cdd0f7bffe688b371bd2ec74d67bf39b8"
+
+[[files]]
+file = "config/emotecraft.json"
+hash = "75b412025980bbf524cb2ecba3cb1bfe4bdcf2b1e14dc0d4ba7a70044f3610db"
+preserve = true
 
 [[files]]
 file = "config/fancymenu/assets/skm4/bar_fill.png"
@@ -71,8 +76,17 @@ file = "config/inventory/InventoryBackups.toml"
 hash = "7e9e9b373272c6c7d5c934e247c42701b8af10cace50e9f698a79467eef91098"
 
 [[files]]
+file = "config/inventoryhud-client.toml"
+hash = "a910c8aed0f1baabe7e5deea961d1286f4209ddcefe880d13145c79e8d922f9f"
+preserve = true
+
+[[files]]
 file = "config/itemglintrelight.properties"
 hash = "4321ceb47a493ddab0a383561daba7ed3215871a4e5c770ce86c2b119fa70484"
+
+[[files]]
+file = "config/jewelry/villages.json"
+hash = "364b37738032a28a72829f4d2192b70bd9353c9ee8dddfc5b70c2785f995d6ac"
 
 [[files]]
 file = "config/lightmanscurrency-common.txt"
@@ -83,13 +97,17 @@ file = "config/lightmanscurrency/MasterCoinList.json"
 hash = "79451d4b660d67d201c4f8a039b896b7d5cc94316ed0369fee7fb7aaea946d2d"
 
 [[files]]
+file = "config/palasitemclear.json"
+hash = "762fcce94873cf2c9cd09716c4f3e4cb9ea99a2c43cc0447bb0029ee8944e346"
+
+[[files]]
 file = "config/quark-common.toml"
 hash = "16fe796aa9a38e307f73333365a9450e573d431c455bfa9f683229ac86e91cf4"
 preserve = true
 
 [[files]]
 file = "config/skm4core/gear_balance.json"
-hash = "90b0a6f1707d8e411f06199777db96dfb9a1fa951d1defac74ee9a1b2b37ad65"
+hash = "c327999541ae4972dea79eb951e0be6fd59aedd67d6e17dac68b7148a89ea39d"
 
 [[files]]
 file = "config/skm4core/mob_overrides.json"
@@ -97,7 +115,12 @@ hash = "4634efccaa1c54328835ba5eef8ac8019cd221a45eae3b2cac842f634bd96956"
 
 [[files]]
 file = "config/skm4menu.txt"
-hash = "096276bbf3df216ded94229190d3155f8ecbaba6d5476015bfd3ae6fde7b37ef"
+hash = "86347ddae99ea45f624852f25f7bca1446c20cf7780080319ae60337d187cb08"
+
+[[files]]
+file = "config/voicechat/voicechat-client.properties"
+hash = "a80eca60af18fd91699f98fcf925ee3dc0bc1ffdbdba4fb71b1eef130646eae7"
+preserve = true
 
 [[files]]
 file = "config/xaero/minimap/server_profiles/default.cfg.pw.toml"
@@ -535,6 +558,11 @@ metafile = true
 [[files]]
 file = "mods/emi.pw.toml"
 hash = "67bb77eae0b644960be3b1074178ceb5d54facbb42f326981b9d94625238a54a"
+metafile = true
+
+[[files]]
+file = "mods/emotecraft.pw.toml"
+hash = "ee66efb9eae03c2f060086e26c9d9e4a9fbece4cd1f8fc92dfbf2771f3bad296"
 metafile = true
 
 [[files]]
@@ -1143,11 +1171,11 @@ hash = "0f754d1c14d2efe01bc988ba3f71b682e7f9394a50acc1fc88ba69c5141bcc33"
 
 [[files]]
 file = "mods/skm4core-1.21.1-1.0.0.jar"
-hash = "0bde3e99b123899eac9e4326de943c46eed0abddd4e74fddb774a1d51be3fcc8"
+hash = "dda5916a95db0d9f926bb2ba1afa5786a3d5ab3c57acf03823ad3c6a2974cb84"
 
 [[files]]
 file = "mods/skm4fair-1.21.1-1.0.0.jar"
-hash = "862aaddd946be4b2016d965119a2bbdcfc3877e4775ecb5c78b2685af68e3f40"
+hash = "e2c788206b2865d28f18df7dbc5652029584d6f4b08b47fc45722ce837e68a59"
 
 [[files]]
 file = "mods/skm4flags-1.21.1-1.0.0.jar"
@@ -1166,8 +1194,8 @@ file = "mods/skm4light-1.21.1-1.0.0.jar"
 hash = "fa27353ffab36e2b0d3997c6a9bf1638e73aae351035e435c1948773d2e0644f"
 
 [[files]]
-file = "mods/skm4menu-1.21.1-1.1.1.jar"
-hash = "4434968a867e43baa5e1d8f10c73154d2998b1fa6f3ef992d4ef32d118ebbad2"
+file = "mods/skm4menu-1.21.1-1.2.0.jar"
+hash = "54c3e08078510f018b9361e319fc11d7d04a2a1ae8fe6333fa03c38ad08ff79e"
 
 [[files]]
 file = "mods/skm4peek-1.21.1-1.0.0.jar"
@@ -1179,7 +1207,7 @@ hash = "64f8e13308596b1cb9bfdd781e69d6d050015b21fb8f5f404b39d2a553395fef"
 
 [[files]]
 file = "mods/skm4props-1.21.1-1.0.1.jar"
-hash = "91fcf5ad1871ff86f8d4894105d92d42d94f645ea55c2e2bd54a544fc2471fe8"
+hash = "ab14ab41842ca8e8ade4e96cc095a6a4dfde1699b19c53311a52b2b72985ec4b"
 
 [[files]]
 file = "mods/skm4quick-1.21.1-1.0.0.jar"
@@ -1377,7 +1405,7 @@ metafile = true
 
 [[files]]
 file = "moonlight-global-datapacks/skm4-fixes.zip"
-hash = "06c9cc28b14871203e7cff8ed9ac9a4089ef697363f60042d3e4f25b3c3983b8"
+hash = "a2b89e3f91526cca65343dbc23496367cbc8c57187d8ed0503b0720671cda3bd"
 
 [[files]]
 file = "options.txt"

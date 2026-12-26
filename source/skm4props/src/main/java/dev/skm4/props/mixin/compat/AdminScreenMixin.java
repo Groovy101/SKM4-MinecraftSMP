@@ -14,10 +14,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Pseudo
 @Mixin(targets = "dev.skm4.core.admin.client.AdminScreen", remap = false)
 public abstract class AdminScreenMixin {
+    /** Left end of the row of buttons in the header, and its height. */
     @Shadow
-    private int vw;
+    private int headerX;
     @Shadow
-    private int vh;
+    private int headerY;
 
     @Shadow
     private int button(GuiGraphics g, int x, int y, String label, int face, boolean enabled, Runnable run) {
@@ -30,13 +31,7 @@ public abstract class AdminScreenMixin {
         require = 0
     )
     private void skm4props$button(GuiGraphics g, CallbackInfo ci) {
-        // Same numbers as AdminScreen.draw: the panel, its padding, then the header row from the right.
-        var font = Minecraft.getInstance().font;
-        int w = Math.min(vw - 8, 760);
-        int h = Math.min(vh - 8, 430);
-        int right = (vw + w) / 2 - 12;
-        int search = right - (font.width("Done") + 12) - 4 - (font.width("Full backup window") + 12) - 134;
         String label = PropClient.adminLabel();
-        button(g, search - 4 - (font.width(label) + 12), (vh - h) / 2 + 11, label, 0xFFF7EFD6, true, PropClient::adminClick);
+        button(g, headerX - 4 - (Minecraft.getInstance().font.width(label) + 12), headerY, label, 0xFFF4ECD2, true, PropClient::adminClick);
     }
 }

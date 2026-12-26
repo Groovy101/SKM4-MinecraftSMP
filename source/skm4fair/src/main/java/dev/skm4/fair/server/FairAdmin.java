@@ -46,7 +46,7 @@ public final class FairAdmin {
     /** Only loaded when the core is there. */
     private static final class Core {
         static void open(ServerPlayer admin) {
-            dev.skm4.core.admin.AdminServer.open(admin);
+            dev.skm4.core.admin.AdminServer.open(admin, "");
         }
     }
 
