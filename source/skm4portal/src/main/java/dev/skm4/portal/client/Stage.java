@@ -10,6 +10,9 @@ import net.minecraft.world.phys.Vec3;
 
 /** Looks for a place for the camera: beside the way out, with a free view of the portal and of the figure. */
 record Stage(int side, float off, float down, float far) {
+    /** The best place of the last search, for the log. */
+    static String last = "";
+
     private static final float FAR = 4.4F, TOO_NEAR = 1.3F, FIRST = 1.04F;
 
     /** From close by it needs a wider lens. */
@@ -22,6 +25,8 @@ record Stage(int side, float off, float down, float far) {
         Vec3 out = Vec3.directionFromRotation(0, site.yaw()), land = site.land();
         Vec3 door = theme.falls() ? land.add(0, site.tall() - 0.4, 0) : site.gate().add(out.scale(0.6)).add(0, 1.1, 0);
         Vec3[] all = {land.add(0, 0.3, 0), land.add(0, 1.6, 0), door, door.add(0, -0.7, 0)};
+        // Water may still have been flowing back when the server looked.
+        boolean wet = site.wet() || !Minecraft.getInstance().level.getFluidState(BlockPos.containing(land.add(0, 1, 0))).isEmpty();
         float best = 0, wish = switch (theme) { case ELYTHIA, CAVARYN -> 50; case THORAXIS, OTHER -> 34; case NETHER, DEEP -> 40; default -> 30; };
         Stage found = null;
         for (float down : new float[] {8, 17, 28, 0}) for (float off : new float[] {wish, 28, 60, 15, 75, 90, 110}) for (int side : new int[] {1, -1}) {
@@ -33,21 +38,26 @@ record Stage(int side, float off, float down, float far) {
                 d = Math.min(d, free(l.focus(), Vec3.directionFromRotation(l.pitch(), l.yaw()), FAR * FIRST) / FIRST);
             }
             if (d < TOO_NEAR) continue;
-            float seen = 0;
+            float seen = 0, cut = 0;
             boolean drowned = false;
             for (int i = 0; i <= 5; i += 5) {
                 Shot.Look l = Shot.at(act, act.back * i / 5, site.gate(), site.yaw(), land, site.tall(), side, 0, off, down, d);
                 Vec3 look = Vec3.directionFromRotation(l.pitch(), l.yaw()), cam = l.focus().subtract(look.scale(l.dist()));
-                drowned |= !site.wet() && !Minecraft.getInstance().level.getFluidState(BlockPos.containing(cam)).isEmpty();
+                drowned |= !wet && !Minecraft.getInstance().level.getFluidState(BlockPos.containing(cam)).isEmpty();
                 for (Vec3 v : all) if (clear(cam, v)) seen += 0.5F;
+                // The whole figure belongs into the picture.
+                Pose p = act.at(act.back * i / 5);
+                Vec3 who = land.add(out.scale(theme.falls() ? 0 : p.get(Pose.Ch.F) - site.reach())).add(0, 0.95, 0).subtract(cam);
+                if (i > 0) cut += Math.max(0, 2.1F - (float) who.length()) * 1.3F + Math.max(0, (float) Math.toDegrees(Math.acos(Math.min(1, who.normalize().dot(look)))) - 18) / 12;
                 // Leaves and grass right in front of the lens.
                 for (double step = 0; step < l.dist() - 0.8; step += 0.4) if (green(cam.add(look.scale(step)))) green += step < 1 ? 0.5F : 0.15F;
             }
             if (drowned) continue;
-            float score = 2 * d / FAR + 1.2F * seen - Math.abs(off - wish) / 45 - Math.abs(down - 8) / 22 - Math.min(2, green);
+            float score = 2 * d / FAR + 1.2F * seen - Math.abs(off - wish) / 45 - Math.abs(down - 8) / 22 - Math.min(2, green) - Math.min(2, cut);
             if (score > best) { best = score; found = new Stage(side, off, down, d); }
         }
-        return best < 2.2F ? null : found;
+        last = String.format(java.util.Locale.ROOT, "%.1f of 2.0, %s, %s", best, found, site);
+        return best < 2.0F ? null : found;
     }
 
     private static boolean green(Vec3 v) {

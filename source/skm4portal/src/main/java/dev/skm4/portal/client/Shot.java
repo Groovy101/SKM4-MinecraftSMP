@@ -18,7 +18,8 @@ final class Shot {
      */
     static Look at(Act act, float t, Vec3 gate, float exit, Vec3 land, float high, int side, float ownPitch, float off, float down, float far) {
         Pose p = act.at(t);
-        float x = p.get(Pose.Ch.F) - (float) new Vec3(land.x - gate.x, 0, land.z - gate.z).length();
+        // Never behind the portal: a door would be in the way.
+        float x = Math.max(0.5F, p.get(Pose.Ch.F)) - (float) new Vec3(land.x - gate.x, 0, land.z - gate.z).length();
         Vec3 out = Vec3.directionFromRotation(0, exit), eye = land.add(0, 1.62, 0);
         Vec3 focus;
         float follow = act.theme.falls() ? 1 : smooth((t - 0.2F) / 1.6F);

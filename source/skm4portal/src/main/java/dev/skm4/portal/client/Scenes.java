@@ -134,10 +134,13 @@ public final class Scenes {
     /** Still on the other side, or right in front of the lens. */
     public static boolean unseen(Entity e) {
         Show s = SHOWS.isEmpty() ? null : SHOWS.get(e.getId());
-        return s != null && (!s.on() || s == mine && near);
+        if (s != null) return !s.on() || s == mine && near;
+        // Somebody who happens to stand right in front of the lens.
+        return mine != null && mine.on() && lens != null && ownView() < 0.7F && e.getBoundingBox().inflate(0.9).contains(lens);
     }
 
     private static boolean near;
+    private static Vec3 lens;
 
     private static void drop(Show s) { Fx.door(s, false); SHOWS.remove(s.who); }
 
@@ -195,7 +198,7 @@ public final class Scenes {
     private static boolean fits(Minecraft mc) { return mc.player.isAlive() && !mc.player.isSpectator() && !mc.player.isPassenger() && mc.getCameraEntity() == mc.player; }
 
     /** Whoever knows the way does not want to wait for a film. */
-    private static float patience() { return mine.brief ? 1.2F : PATIENCE; }
+    private static float patience() { return !mine.brief ? PATIENCE : mine.theme == Theme.DEEP ? 4 : 2; }
 
     private static void waiting(Minecraft mc, float dt) {
         waited += dt;
@@ -212,11 +215,13 @@ public final class Scenes {
         for (Vec3 v : new Vec3[] {land, land.add(0, -1, 0), mine.site.gate(), mine.site.gate().add(0, 2, 0), cam, cam.add(0, -1.5, 0)}) drawn &= mc.level.isOutsideBuildHeight(BlockPos.containing(v)) || mc.levelRenderer.isSectionCompiled(BlockPos.containing(v));
         // A portal that was only just built needs a moment until it is in the picture.
         there = mine.site.block().isAir() || mc.level.getBlockState(BlockPos.containing(mine.site.gate().add(0, 0.1, 0))).is(mine.site.block().getBlock()) ? there + dt : 0;
-        drawn &= there > (mine.theme == Theme.DEEP ? 0.5F : 0.05F);
+        // With the command there may be no portal at all, so this wait has an end.
+        drawn &= there > (mine.theme == Theme.DEEP ? 0.5F : 0.05F) || looked > patience() * 0.6F;
         if (looked < (mine.brief ? 0.08F : 0.25F) || !drawn && looked < patience()) return;
         if (!drawn) { noRoom(mc); return; }
         // Once more, now that everything is there.
         if (!pick()) { noRoom(mc); return; }
+        SKM4Portal.LOG.debug("[SKM4 Portal] {} starts {} s after the loading screen, camera {}", mine.theme, looked, stage);
         mine.t = 0;
         while (mc.options.keyJump.consumeClick()) { }
         mc.player.spinningEffectIntensity = mc.player.oSpinningEffectIntensity = 0;
@@ -235,7 +240,7 @@ public final class Scenes {
 
     /** No scene this time. The server does not count it, so it comes on the next journey. */
     private static void noRoom(Minecraft mc) {
-        SKM4Portal.LOG.info("[SKM4 Portal] No scene this time: {}", stage == null ? "no room for a camera" : "the world was not there in time");
+        SKM4Portal.LOG.info("[SKM4 Portal] No scene this time: {}", looked > patience() ? "the world was not there in time" : "no room for a camera (" + Stage.last + ")");
         if (mc.getConnection() != null) PortalNet.report(mc.getConnection(), PortalNet.State.NO_ROOM);
         end(false);
     }
@@ -291,6 +296,7 @@ public final class Scenes {
         }
         boolean self = pos.distanceTo(eye) > 0.95;
         near = !self && ownView() > 0;
+        lens = pos;
         return new View(pos, yaw, pitch, self);
     }
 
