@@ -1,27 +1,30 @@
 package dev.skm4.menu.mixin;
 
-import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import net.minecraft.client.Minecraft;
-import net.minecraft.world.item.ItemStack;
+import dev.skm4.menu.Menu;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractSelectionList;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * EMI draws its list of things in one go, but only things with a plain model of the game. Continuity and EveryXHotpot put a thin cover around
- * nearly every model, so the whole list was drawn thing by thing in every picture. Both draw like a plain model. If one of them fails in the
- * quick way, EMI itself takes the slow way for it.
- */
-@Pseudo
-@Mixin(targets = "dev.emi.emi.platform.neoforge.EmiAgnosNeoForge", remap = false)
+/** The board is the ground of the list. */
+@Mixin(AbstractSelectionList.class)
 public abstract class ListMixin {
-    @ModifyReturnValue(method = "canBatchAgnos", at = @At("RETURN"), require = 0, remap = false)
-    private boolean skm4menu$covered(boolean plain, ItemStack s) {
-        if (plain) return true;
-        Minecraft mc = Minecraft.getInstance();
-        var m = mc.getItemRenderer().getModel(s, mc.level, null, 0);
-        if (m == null || m.isCustomRenderer()) return false;
-        String n = m.getClass().getName();
-        return n.equals("me.pepperbell.continuity.client.model.EmissiveBakedModel") || n.equals("com.github.argon4w.hotpot.client.items.sprites.OverlayBakedModel");
+    @Inject(method = {"renderListBackground", "renderListSeparators"}, at = @At("HEAD"), cancellable = true)
+    private void skm4menu$board(GuiGraphics g, CallbackInfo ci) { if (Menu.listOnBoard()) ci.cancel(); }
+
+    /** The chosen row: gold frame on a lighter board. */
+    @Inject(method = "renderSelection", at = @At("HEAD"), cancellable = true)
+    private void skm4menu$chosen(GuiGraphics g, int top, int width, int height, int outer, int inner, CallbackInfo ci) {
+        if (!Menu.listOnBoard()) return;
+        AbstractSelectionList<?> l = (AbstractSelectionList<?>) (Object) this;
+        int x1 = l.getX() + (l.getWidth() - width) / 2, x2 = l.getX() + (l.getWidth() + width) / 2;
+        g.fill(x1, top - 2, x2, top + height + 2, 0xfff2b01e);
+        g.fill(x1 + 1, top - 1, x2 - 1, top + height + 1, 0xff2b4238);
+        ci.cancel();
     }
+
+    @Inject(method = "getScrollbarPosition", at = @At("HEAD"), cancellable = true)
+    private void skm4menu$bar(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Integer> info) { if (Menu.listOnBoard()) info.setReturnValue(((AbstractSelectionList<?>) (Object) this).getRight() - 6); }
 }
