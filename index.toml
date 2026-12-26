@@ -39,6 +39,10 @@ file = "config/drippyloadingscreen/options.txt"
 hash = "04f130573130b8d590756f5515ee873c1d5d8c2b407e9dbe9432e16685151f12"
 
 [[files]]
+file = "config/dustydecorations-client.toml"
+hash = "afa9239cb398ea84156cff797a94179cdd0f7bffe688b371bd2ec74d67bf39b8"
+
+[[files]]
 file = "config/fancymenu/assets/skm4/bar_fill.png"
 hash = "4f141a338aa5671f623ff352fbd77c70a8228465fc7b19296daa66e6e3ca53e9"
 
