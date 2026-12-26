@@ -1,5 +1,6 @@
 package dev.skm4.menu;
 
+import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.common.Mod;
@@ -24,5 +25,9 @@ public final class SKM4Menu {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderHandEvent e) -> { if (Pause.hidesHud()) e.setCanceled(true); });
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (net.neoforged.neoforge.client.event.RenderTooltipEvent.Color e) -> Wood.tooltip(e));
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> Menu.tick());
+        // "Chat messages can't be verified" comes up on every join and only worries new players.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ToastAddEvent e) -> {
+            if (e.getToast() instanceof SystemToast t && t.getToken() == SystemToast.SystemToastId.UNSECURE_SERVER_WARNING) e.setCanceled(true);
+        });
     }
 }

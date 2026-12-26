@@ -27,6 +27,10 @@ file = "config/bettercombat/server.json5"
 hash = "40468667e4d32b8de4c8ae14809c9a02e8ac5734af9cd4b39c6ed219e08a3305"
 
 [[files]]
+file = "config/com.yuushya/client_config.json"
+hash = "1fd5a88d8bec4c70be1d9530a8f5c7ee7081121e53767758f7cb0fe1c1911d81"
+
+[[files]]
 file = "config/defaultoptions/keybindings.txt"
 hash = "b1e2998e62c0484c25653c9be83d503940549e2af64ee945dc2ac811d35d367a"
 
@@ -69,6 +73,11 @@ hash = "ff9d3ec4fdbcf156e7d7d7acd70f96d13bfb705bb3adf93a06a7ad4f1aa17f85"
 [[files]]
 file = "config/lightmanscurrency/MasterCoinList.json"
 hash = "79451d4b660d67d201c4f8a039b896b7d5cc94316ed0369fee7fb7aaea946d2d"
+
+[[files]]
+file = "config/quark-common.toml"
+hash = "16fe796aa9a38e307f73333365a9450e573d431c455bfa9f683229ac86e91cf4"
+preserve = true
 
 [[files]]
 file = "config/skm4core/gear_balance.json"
@@ -1145,8 +1154,8 @@ file = "mods/skm4light-1.21.1-1.0.0.jar"
 hash = "fa27353ffab36e2b0d3997c6a9bf1638e73aae351035e435c1948773d2e0644f"
 
 [[files]]
-file = "mods/skm4menu-1.21.1-1.1.0.jar"
-hash = "46eeecdf1a740a8aaab003840c86fd98b63f7b83ef72768e9f3932b6e145c345"
+file = "mods/skm4menu-1.21.1-1.1.1.jar"
+hash = "4434968a867e43baa5e1d8f10c73154d2998b1fa6f3ef992d4ef32d118ebbad2"
 
 [[files]]
 file = "mods/skm4peek-1.21.1-1.0.0.jar"
@@ -1356,7 +1365,7 @@ hash = "06c9cc28b14871203e7cff8ed9ac9a4089ef697363f60042d3e4f25b3c3983b8"
 
 [[files]]
 file = "options.txt"
-hash = "16d9fdb949a84bcc2609e680824fb47efac1a79771dec0182990afc8428493b9"
+hash = "4684bf3725c1963ecbb7b4af80709136b8ac4597a33648ab7490fa5bac341e92"
 preserve = true
 
 [[files]]

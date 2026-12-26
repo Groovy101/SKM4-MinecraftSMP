@@ -1,0 +1,3 @@
+[general]
+	#No "Configure Quark Here!" bubble in the pause menu. Quark fills in the rest of this file by itself.
+	"Enable Onboarding" = false
