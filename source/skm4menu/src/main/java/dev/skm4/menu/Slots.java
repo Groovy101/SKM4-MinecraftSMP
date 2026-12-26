@@ -9,7 +9,8 @@ public final class Slots {
     private static double at, speed, lastBar, lastSlot;
     private static final double[] lift = new double[SLOTS], liftSpeed = new double[SLOTS];
     private static int chosen = -1;
-    private static Slot over;
+    /** Weak, so that the last chest and its world are not kept after closing. */
+    private static java.lang.ref.WeakReference<Slot> over = new java.lang.ref.WeakReference<>(null);
     private static double pop, popSpeed;
 
     private Slots() {}
@@ -39,9 +40,9 @@ public final class Slots {
     /** Size of the thing in this slot. The one under the mouse jumps up a little when the mouse comes onto it. */
     public static float size(Slot s, Slot hovered) {
         if (!Settings.inventory || s != hovered || s == null) return 1;
-        double t = now(), dt = Math.min(.05, t - lastSlot);
+        double t = now(), gone = t - lastSlot, dt = Math.min(.05, gone);
         lastSlot = t;
-        if (over != s) { over = s; pop = 0; popSpeed = 0; }
+        if (gone > .1 || over.get() != s) { over = new java.lang.ref.WeakReference<>(s); pop = 0; popSpeed = 0; }
         for (int i = 0; i < 4; i++) { double h = dt / 4; popSpeed += ((1 - pop) * 900 - popSpeed * 30) * h; pop += popSpeed * h; }
         return 1 + .12f * (float) pop;
     }

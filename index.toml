@@ -44,7 +44,7 @@ hash = "b0a0ccf5b831780a2bc036085fd7a10b6ff13a94c9791deaca1fe3c24a1313db"
 
 [[files]]
 file = "config/fancymenu/assets/skm4/loading.apng"
-hash = "4c74f621642de32618ce3dca246342ee4248602c8ddfc49c443b417be61205d4"
+hash = "7877b072d608a0ae84eda065f4c7ca0564e2fe2b79ab19388486e852bed9dec3"
 
 [[files]]
 file = "config/fancymenu/customizablemenus.txt"
@@ -80,7 +80,7 @@ hash = "4634efccaa1c54328835ba5eef8ac8019cd221a45eae3b2cac842f634bd96956"
 
 [[files]]
 file = "config/skm4menu.txt"
-hash = "59de9d384f646289b976f87b7f12829c7b5bf73e1c707a3759c4e4ed91fecc54"
+hash = "096276bbf3df216ded94229190d3155f8ecbaba6d5476015bfd3ae6fde7b37ef"
 
 [[files]]
 file = "config/xaero/minimap/server_profiles/default.cfg.pw.toml"
@@ -1126,7 +1126,7 @@ hash = "0f754d1c14d2efe01bc988ba3f71b682e7f9394a50acc1fc88ba69c5141bcc33"
 
 [[files]]
 file = "mods/skm4core-1.21.1-1.0.0.jar"
-hash = "69ea861081d7a9070a9b45ab91996f90701150d3886aad86301bbbe4875aac1d"
+hash = "fed33a6c396211a5dd68b0e80559309c3518178dba92bfe47be98ec5d18be215"
 
 [[files]]
 file = "mods/skm4fair-1.21.1-1.0.0.jar"
@@ -1145,8 +1145,8 @@ file = "mods/skm4light-1.21.1-1.0.0.jar"
 hash = "fa27353ffab36e2b0d3997c6a9bf1638e73aae351035e435c1948773d2e0644f"
 
 [[files]]
-file = "mods/skm4menu-1.21.1-1.0.0.jar"
-hash = "c47a4541978e056306d18c81abfe206cfb9749919e7b837781edb0478b6ba089"
+file = "mods/skm4menu-1.21.1-1.1.0.jar"
+hash = "46eeecdf1a740a8aaab003840c86fd98b63f7b83ef72768e9f3932b6e145c345"
 
 [[files]]
 file = "mods/skm4peek-1.21.1-1.0.0.jar"
