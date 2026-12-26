@@ -13,8 +13,16 @@ final class PortalConfig {
             .comment("Show players the scene the first time they come into a dimension through a portal. Who travels while this is off sees it the next time.")
             .define("enabled", true);
 
+    private static final ModConfigSpec.BooleanValue AGAIN = B
+            .comment("After the first time in a dimension: a short scene (about a second and a half) on every further journey through a portal.")
+            .define("shortScenes", true);
+
+    private static final ModConfigSpec.BooleanValue HOME = B
+            .comment("The short scene also when somebody comes back to the overworld through a portal.")
+            .define("shortScenesInOverworld", true);
+
     private static final ModConfigSpec.ConfigValue<List<? extends String>> LEAVE_OUT = B
-            .comment("Dimensions without a scene, for example [\"minecraft:the_end\", \"antarchy:elythia\"]. The overworld never has one.")
+            .comment("Dimensions without a scene, for example [\"minecraft:the_end\", \"antarchy:elythia\"]. The overworld only ever has the short one.")
             .defineListAllowEmpty("leaveOut", List.of(), () -> "minecraft:the_nether", o -> o instanceof String s && ResourceLocation.tryParse(s) != null);
 
     static final ModConfigSpec SPEC = B.build();
@@ -22,6 +30,12 @@ final class PortalConfig {
     private PortalConfig() {}
 
     static boolean enabled() { return ENABLED.get(); }
+
+    static boolean again() { return AGAIN.get(); }
+
+    static boolean home() { return HOME.get(); }
+
+    static void again(boolean on) { AGAIN.set(on); SPEC.save(); }
 
     static void enabled(boolean on) { ENABLED.set(on); SPEC.save(); }
 

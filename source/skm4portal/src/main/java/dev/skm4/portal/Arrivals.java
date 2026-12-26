@@ -38,14 +38,14 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class Arrivals {
     private static final String KEY = "skm4portal";
     /** In ticks. LOADING: how long a slow game may take until its scene starts. PLAYING: longer than any scene. AFTER: a moment to look around when it is over. */
-    private static final int LOADING = 500, PLAYING = 140, AFTER = 30;
+    private static final int LOADING = 500, PLAYING = 140, AFTER = 30, LOADING_BRIEF = 160, PLAYING_BRIEF = 60, AFTER_BRIEF = 8;
     private static final double NEAR = 64;
 
     /** test: started by a command, and not remembered. until: how long nothing can hurt them. */
     private static final class Scene {
-        final ServerLevel level; final Vec3 at; final boolean test;
+        final ServerLevel level; final Vec3 at; final boolean test, brief;
         int until; boolean started, over;
-        Scene(ServerLevel level, Vec3 at, boolean test, int until) { this.level = level; this.at = at; this.test = test; this.until = until; }
+        Scene(ServerLevel level, Vec3 at, boolean test, boolean brief, int until) { this.level = level; this.at = at; this.test = test; this.brief = brief; this.until = until; }
     }
 
     /** Somebody whose arrival is not finished yet. The Deep Blue moves its travellers twice. */
@@ -59,7 +59,7 @@ public final class Arrivals {
     static void register() {
         var bus = NeoForge.EVENT_BUS;
         bus.addListener((ServerTickEvent.Post e) -> tick(e.getServer().getTickCount()));
-        bus.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) moved(p, e.getTo()); });
+        bus.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) moved(p, e.getFrom(), e.getTo()); });
         bus.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) forget(p); });
         bus.addListener((LivingDeathEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) forget(p); });
         bus.addListener((LivingIncomingDamageEvent e) -> { if (e.getEntity() instanceof ServerPlayer p && shielded(p) && !e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) e.setCanceled(true); });
@@ -98,33 +98,33 @@ public final class Arrivals {
     // ---- arriving ----
 
     private static boolean wanted(ServerPlayer p, ResourceKey<Level> to) {
-        return to != Level.OVERWORLD && PortalConfig.enabled() && !PortalConfig.leftOut(to.location()) && PortalNet.reaches(p) && Site.fits(p) && !seen(p).contains(to.location().toString());
+        return PortalConfig.enabled() && !PortalConfig.leftOut(to.location()) && PortalNet.reaches(p) && Site.fits(p) && (!brief(p, to) || PortalConfig.again() && (to != Level.OVERWORLD || PortalConfig.home()));
     }
+
+    /** Not the first time there. Everybody knows the overworld. */
+    private static boolean brief(ServerPlayer p, ResourceKey<Level> to) { return to == Level.OVERWORLD || seen(p).contains(to.location().toString()); }
 
     /** Right after a portal block has sent somebody to another dimension. */
     public static void throughPortal(ServerPlayer p) {
         ResourceKey<Level> to = p.level().dimension();
         if (!wanted(p, to)) return;
         List<Vec3> taken = taken(p);
-        Theme theme = Theme.of(to, true);
+        Theme look = to == Level.END ? Theme.END : Theme.OTHER;
+        var portal = Site.near(p.serverLevel(), p.position(), look);
+        // The way home from the End leads to a bed or to the place where everybody starts, and there is nothing to come out of.
+        if (portal == null && to == Level.OVERWORLD) return;
+        Theme theme = Theme.of(to, portal == null ? null : p.serverLevel().getBlockState(portal).getBlock());
         Site site = theme.falls() ? Site.above(p.serverLevel(), p.position(), p.getYRot()) : Site.find(p.serverLevel(), p.position(), theme, taken);
-        if (site == null && theme != Theme.END && !portalNear(p, theme)) site = Site.above(p.serverLevel(), p.position(), p.getYRot());
         if (site == null) { SKM4Portal.LOG.info("[SKM4 Portal] No room for a scene for {} in {}", p.getGameProfile().getName(), to.location()); return; }
-        begin(p, site.block().isAir() && theme != Theme.END ? Theme.DROP : theme, site, false);
-    }
-
-    private static boolean portalNear(ServerPlayer p, Theme theme) {
-        for (var b : net.minecraft.core.BlockPos.betweenClosed(p.blockPosition().offset(-4, -3, -4), p.blockPosition().offset(4, 4, 4)))
-            if (p.serverLevel().getBlockState(b).getBlock() instanceof net.minecraft.world.level.block.Portal) return true;
-        return false;
+        begin(p, theme, site, false, brief(p, to));
     }
 
     /** The portal of the Deep Blue is a copper door, and functions of its data pack move the traveller. They mark them for a quarter of a second, commands do not. */
-    private static void moved(ServerPlayer p, ResourceKey<Level> to) {
+    private static void moved(ServerPlayer p, ResourceKey<Level> from, ResourceKey<Level> to) {
         SCENES.remove(p.getUUID());
         WAITING.removeIf(w -> w.who.getUUID().equals(p.getUUID()));
         int now = p.server.getTickCount();
-        if (to == Theme.DEEP_BLUE && wanted(p, to)) WAITING.add(new Waiting(p, to, now, now + 1));
+        if ((to == Theme.DEEP_BLUE || from == Theme.DEEP_BLUE && to == Level.OVERWORLD) && wanted(p, to)) WAITING.add(new Waiting(p, to, now, now + 1));
     }
 
     private static void tick(int now) {
@@ -147,7 +147,7 @@ public final class Arrivals {
             // The two seconds of blindness are the data pack's own way to hide the journey. The scene does that now.
             var blind = p.getEffect(MobEffects.BLINDNESS);
             if (blind != null && blind.getDuration() <= 40) p.removeEffect(MobEffects.BLINDNESS);
-            begin(p, Theme.DEEP, site, false);
+            begin(p, Theme.DEEP, site, false, brief(p, w.to));
         }
         WAITING.addAll(next);
     }
@@ -158,13 +158,13 @@ public final class Arrivals {
         return l;
     }
 
-    static void begin(ServerPlayer p, Theme theme, Site site, boolean test) {
+    static void begin(ServerPlayer p, Theme theme, Site site, boolean test, boolean brief) {
         Vec3 at = site.land();
         p.connection.teleport(at.x, at.y, at.z, site.yaw(), 0);
         p.setDeltaMovement(Vec3.ZERO);
         p.resetFallDistance();
-        SCENES.put(p.getUUID(), new Scene(p.serverLevel(), at, test, p.server.getTickCount() + LOADING));
-        var begin = new PortalNet.Begin(p.getId(), theme, site);
+        SCENES.put(p.getUUID(), new Scene(p.serverLevel(), at, test, brief, p.server.getTickCount() + (brief ? LOADING_BRIEF : LOADING)));
+        var begin = new PortalNet.Begin(p.getId(), theme, brief, site);
         for (ServerPlayer o : p.serverLevel().players()) if (o == p || o.distanceToSqr(at) < NEAR * NEAR && PortalNet.reaches(o)) PacketDistributor.sendToPlayer(o, begin);
         SKM4Portal.LOG.debug("[SKM4 Portal] {} for {} at {} {}", theme, p.getGameProfile().getName(), at, BuiltInRegistries.BLOCK.getKey(site.block().getBlock()));
     }
@@ -176,13 +176,13 @@ public final class Arrivals {
         if (state == PortalNet.State.STARTED) {
             if (s.started) return;
             s.started = true;
-            s.until = Math.min(s.until, now + PLAYING);
+            s.until = Math.min(s.until, now + (s.brief ? PLAYING_BRIEF : PLAYING));
             // From here on it counts, also if they skip it or lose the connection.
-            if (!s.test) remember(p, s.level.dimension().location());
+            if (!s.test && !s.brief) remember(p, s.level.dimension().location());
             tell(p, s, true);
         } else {
             s.over = true;
-            s.until = s.started ? Math.min(s.until, now + AFTER) : 0;
+            s.until = s.started ? Math.min(s.until, now + (s.brief ? AFTER_BRIEF : AFTER)) : 0;
             tell(p, s, false);
         }
     }

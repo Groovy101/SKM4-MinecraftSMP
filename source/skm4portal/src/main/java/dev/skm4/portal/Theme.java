@@ -41,16 +41,15 @@ public enum Theme {
         return BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(block)).orElse(Blocks.NETHER_PORTAL);
     }
 
-    static Theme of(ResourceKey<Level> to, boolean portal) {
+    /** portal: the block they came out of, or null if there is none at the arrival place. */
+    static Theme of(ResourceKey<Level> to, Block portal) {
         if (to == Level.END) return END;
-        if (to == DEEP_BLUE) return DEEP;
-        if (!portal) return DROP;
-        if (to == Level.NETHER) return NETHER;
-        return switch (to.location().toString()) {
-            case "antarchy:elythia" -> ELYTHIA;
-            case "antarchy:thoraxis" -> THORAXIS;
-            case "antarchy:cavaryn" -> CAVARYN;
-            default -> OTHER;
+        if (portal == null) return DROP;
+        return switch (BuiltInRegistries.BLOCK.getKey(portal).toString()) {
+            case "antarchy:elythia_portal" -> ELYTHIA;
+            case "antarchy:thoraxis_portal" -> THORAXIS;
+            case "antarchy:cavaryn_portal" -> CAVARYN;
+            default -> to == Level.NETHER ? NETHER : OTHER;
         };
     }
 }

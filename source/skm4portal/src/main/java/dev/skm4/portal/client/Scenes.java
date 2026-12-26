@@ -100,7 +100,7 @@ public final class Scenes {
             boolean own = p.who() == mc.player.getId();
             if (own) end(false);
             level = mc.level;
-            Show s = new Show(p.who(), p.theme(), p.site(), 1);
+            Show s = new Show(p.who(), p.theme(), p.brief(), p.site(), 1);
             SHOWS.put(p.who(), s);
             if (!own) return;
             mine = s;
@@ -109,7 +109,7 @@ public final class Scenes {
             skip = -1;
             hold = null;
             cover = 1;
-            jumpUp = false;
+            jumpUp = still = false;
         });
     }
 
@@ -194,32 +194,39 @@ public final class Scenes {
 
     private static boolean fits(Minecraft mc) { return mc.player.isAlive() && !mc.player.isSpectator() && !mc.player.isPassenger() && mc.getCameraEntity() == mc.player; }
 
+    /** Whoever knows the way does not want to wait for a film. */
+    private static float patience() { return mine.brief ? 1.2F : PATIENCE; }
+
     private static void waiting(Minecraft mc, float dt) {
         waited += dt;
         cover = 1;
-        if (!fits(mc) || waited > LONGEST) { noRoom(mc); return; }
+        if (!fits(mc) || waited > (mine.brief ? 7 : LONGEST)) { noRoom(mc); return; }
         if (mc.screen != null || mc.getOverlay() != null) return;
         looked += dt;
         Vec3 land = mine.site.land();
-        if (mc.player.position().distanceToSqr(land) > 4 || !mc.level.hasChunkAt(BlockPos.containing(land))) { if (looked > PATIENCE) noRoom(mc); return; }
-        if (stage == null) {
-            stage = Stage.find(mine.theme, mine.site);
-            if (stage == null) { if (looked > 1) noRoom(mc); return; }
-            if (stage.side() < 0) { Show s = new Show(mine.who, mine.theme, mine.site, -1); SHOWS.put(s.who, s); mine = s; }
-        }
+        if (mc.player.position().distanceToSqr(land) > 4 || !mc.level.hasChunkAt(BlockPos.containing(land))) { if (looked > patience()) noRoom(mc); return; }
+        if (stage == null && !pick()) { if (looked > 1) noRoom(mc); return; }
         Shot.Look l = look(0);
         Vec3 cam = l.focus().subtract(Vec3.directionFromRotation(l.pitch(), l.yaw()).scale(l.dist()));
         boolean drawn = true;
         for (Vec3 v : new Vec3[] {land, land.add(0, -1, 0), mine.site.gate(), mine.site.gate().add(0, 2, 0), cam, cam.add(0, -1.5, 0)}) drawn &= mc.level.isOutsideBuildHeight(BlockPos.containing(v)) || mc.levelRenderer.isSectionCompiled(BlockPos.containing(v));
-        if (looked < 0.25F || !drawn && looked < PATIENCE) return;
+        if (looked < (mine.brief ? 0.08F : 0.25F) || !drawn && looked < patience()) return;
         if (!drawn) { noRoom(mc); return; }
         // Once more, now that everything is there.
-        Stage again = Stage.find(mine.theme, mine.site);
-        if (again != null && again.side() == stage.side()) stage = again;
+        if (!pick()) { noRoom(mc); return; }
         mine.t = 0;
         while (mc.options.keyJump.consumeClick()) { }
         mc.player.spinningEffectIntensity = mc.player.oSpinningEffectIntensity = 0;
         if (mc.getConnection() != null) PortalNet.report(mc.getConnection(), PortalNet.State.STARTED);
+    }
+
+    /** Finds the place for the camera. The figure turns towards it, so the course of the scene depends on the side. */
+    private static boolean pick() {
+        int was = stage == null ? 1 : stage.side();
+        stage = Stage.find(mine.theme, mine.site);
+        if (stage == null) return false;
+        if (stage.side() != was) { mine = new Show(mine.who, mine.theme, mine.brief, mine.site, stage.side()); SHOWS.put(mine.who, mine); }
+        return true;
     }
 
     /** No scene this time. The server does not count it, so it comes on the next journey. */
@@ -237,9 +244,16 @@ public final class Scenes {
         boolean jump = false;
         while (mc.options.keyJump.consumeClick()) jump = true;
         for (KeyMapping k : mc.options.keyMappings) while (k.consumeClick()) { }
-        if (jump && jumpUp && mine != null && mine.on() && skip < 0) skip = 0;
+        // A step is enough to get out of a short one, but not a key that was held down since before the journey.
+        boolean step = mine != null && mine.brief && walks(mc);
+        if (!walks(mc)) still = true;
+        if ((jump && jumpUp || step && still) && mine != null && mine.on() && skip < 0) skip = 0;
         return true;
     }
+
+    private static boolean still;
+
+    private static boolean walks(Minecraft mc) { var o = mc.options; return o.keyUp.isDown() || o.keyDown.isDown() || o.keyLeft.isDown() || o.keyRight.isDown(); }
 
     // ---- the view ----
 
@@ -292,7 +306,7 @@ public final class Scenes {
             int bar = Math.round(h * 0.075F * (1 - ownView()));
             g.fill(0, 0, w, bar, 0xFF000000);
             g.fill(0, h - bar, w, h, 0xFF000000);
-            if (mine.t > 0.5F && ownView() == 0) {
+            if (!mine.brief && mine.t > 0.5F && ownView() == 0) {
                 Minecraft mc = Minecraft.getInstance();
                 Component c = Component.translatable("skm4portal.skip", mc.options.keyJump.getTranslatedKeyMessage());
                 g.drawString(mc.font, c, w - 24 - mc.font.width(c), h - bar / 2 - 4, 0x90FFF6DC, false);

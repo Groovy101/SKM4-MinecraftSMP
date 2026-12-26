@@ -24,6 +24,9 @@ final class Act {
     private int n;
     private float[] low;
 
+    /** When the figure comes through in a short scene. */
+    static final float BRIEF_OUT = 0.1F;
+
     private Act(Theme theme) { this.theme = theme; }
 
     // ---- key moments ----
@@ -136,13 +139,23 @@ final class Act {
     // ---- the scenes ----
 
     /** reach: from the portal to where the player stands. high: how high the opening above is, for those who fall. side: 1 if the camera stands to the figure's left, else -1. */
-    static Act of(Theme theme, float reach, float high, int side) {
+    static Act of(Theme theme, float reach, float high, int side, boolean brief) {
         Act a = new Act(theme);
         float[] times = switch (theme) { case NETHER -> new float[] {3.35F, 4.2F}; case END, DROP -> new float[] {3.3F, 4.15F}; case OTHER -> new float[] {2.45F, 3.25F}; default -> new float[] {3.5F, 4.35F}; };
+        if (brief) times = theme.falls() ? new float[] {1.05F, 1.6F} : new float[] {0.95F, 1.5F};
         a.back = times[0];
         a.end = times[1];
         a.n = (int) (a.end * RATE) + 2;
-        switch (theme) {
+        if (brief) {
+            switch (theme) {
+                case END, DROP -> a.briefFall(high, side);
+                case ELYTHIA -> a.briefFloat(reach, side);
+                case THORAXIS -> a.briefTurn(reach, side);
+                case CAVARYN -> a.briefRoll(reach, side);
+                case DEEP -> a.briefSwim(reach, side);
+                default -> a.briefLeap(reach, side);
+            }
+        } else switch (theme) {
             case NETHER -> a.nether(reach, side);
             case END, DROP -> a.fall(high, side);
             case ELYTHIA -> a.asleep(reach, side);
@@ -156,6 +169,115 @@ final class Act {
     }
 
     private static String f(float v) { return String.format(java.util.Locale.ROOT, "%.3f", v); }
+
+    // The short ones, for everybody who has been here before: the same way of coming out, but by now they know how it is done.
+
+    /** The landing of all short scenes: deep into it, a touch too high, and still. */
+    private void landing(float t) {
+        key(TALL, "0:1.18 " + f(t - 0.02F) + ":1.12 " + f(t) + ":0.66s " + f(t + 0.09F) + ":0.74 " + f(t + 0.2F) + ":1.05 " + f(t + 0.32F) + ":1");
+        key(BX, "0:0.1 " + f(t - 0.02F) + ":0.05 " + f(t) + ":0.5s " + f(t + 0.12F) + ":0.35 " + f(t + 0.28F) + ":0");
+    }
+
+    /** A long jump out of the portal, one arm in front. */
+    private void briefLeap(float r, int side) {
+        key(F, "0:-0.7 0.4:" + f(r - 0.15F) + " 0.62:" + f(r) + "o");
+        key(U, "0:0.1 0.2:0.5o 0.42:0i");
+        key(PITCH, "0:10 0.2:16 0.42:0");
+        landing(0.42F);
+        key(RLX, "0:-0.9 0.25:-0.85 0.42:-0.55 0.72:0");
+        key(LLX, "0:0.8 0.25:0.8 0.42:0.5 0.72:0");
+        key(RX, "0:0.9 0.25:0.9 0.42:-0.5 0.6:-0.3 0.85:0");
+        key(LX, "0:-1.5 0.25:-1.6 0.42:-0.4 0.6:-0.2 0.85:0");
+        key(RZ, "0:0.3 0.42:0.6 0.85:0");
+        key(LZ, "0:-0.3 0.42:-0.6 0.85:0");
+        key(HX, "0:-0.2 0.42:0.2 0.7:0");
+        key(BULGE, "0:0.5 0.1:0.8 0.18:0");
+        cue(0.06F, "whoosh"); cue(0.42F, "land");
+        free = 0.45F;
+    }
+
+    /** Lets go of the edge and lands on its feet. */
+    private void briefFall(float h, int side) {
+        float hang = h - 1.0F, fast = (float) Math.sqrt(2 * hang / 26), hit = 0.14F + fast;
+        key(F, "0:0");
+        key(U, "0:" + f(hang + 0.3F) + " 0.14:" + f(hang) + " " + f(hit) + ":0i");
+        key(BULGE, "0:1 " + f(hit + 0.05F) + ":1 " + f(hit + 0.2F) + ":0i");
+        landing(hit);
+        key(RX, "0:-3.0 0.14:-3.0 " + f(hit) + ":-0.9 " + f(hit + 0.35F) + ":0");
+        key(LX, "0:-3.0 0.14:-3.0 " + f(hit) + ":-0.3 " + f(hit + 0.35F) + ":0");
+        key(RZ, "0:0 " + f(hit) + ":0.5 " + f(hit + 0.35F) + ":0");
+        key(LZ, "0:0 " + f(hit) + ":-1.0 " + f(hit + 0.35F) + ":0");
+        key(RLX, "0:0 " + f(hit - 0.05F) + ":-0.2 " + f(hit) + ":-0.6 " + f(hit + 0.3F) + ":0");
+        key(LLX, "0:0 " + f(hit - 0.05F) + ":0.2 " + f(hit) + ":0.6 " + f(hit + 0.3F) + ":0");
+        key(HX, "0:0.5 " + f(hit) + ":0.3 " + f(hit + 0.3F) + ":0");
+        cue(0.02F, "slip"); cue(hit, "land");
+        free = hit - 0.02F;
+    }
+
+    /** Wide awake this time: glides out standing and sets down one foot after the other. */
+    private void briefFloat(float r, int side) {
+        key(F, "0:-0.5 0.72:" + f(r) + "o");
+        key(U, "0:0.55 0.3:0.6 0.72:0");
+        key(PITCH, "0:12 0.4:-6 0.75:0");
+        key(RLX, "0:0.25 0.4:-0.35 0.72:-0.1 0.88:0");
+        key(LLX, "0:0.4 0.4:0.3 0.72:0.15 0.88:0");
+        key(RZ, "0:0.7 0.4:0.9 0.72:0.4 0.92:0");
+        key(LZ, "0:-0.7 0.4:-0.9 0.72:-0.4 0.92:0");
+        key(HX, "0:-0.15 0.5:0.25 0.8:0");
+        key(TALL, "0:1.05 0.7:1 0.76:0.9 0.88:1");
+        key(BULGE, "0:0.3 0.2:0");
+        cue(0.04F, "whoosh"); cue(0.72F, "step");
+        free = 0.5F;
+    }
+
+    /** Comes out upside down as always, and has turned over before anybody can laugh. */
+    private void briefTurn(float r, int side) {
+        key(F, "0:-0.4 0.48:" + f(r - 0.08F) + " 0.65:" + f(r) + "o");
+        key(U, "0:0.2 0.26:0.55o 0.5:0i");
+        key(ROLL, "0:180 0.12:180 0.48:" + (180 + 180 * side));
+        landing(0.5F);
+        key(RZ, "0:0.3 0.3:0.9 0.5:1.2 0.65:0.8 0.92:0");
+        key(LZ, "0:-0.3 0.3:-0.9 0.5:-1.2 0.65:-0.8 0.92:0");
+        key(RLZ, "0:0.1 0.45:0.4 0.65:0.35 0.85:0");
+        key(LLZ, "0:-0.1 0.45:-0.4 0.65:-0.35 0.85:0");
+        key(BULGE, "0:0.4 0.12:0.6 0.2:0");
+        cue(0.05F, "whoosh"); cue(0.2F, "turn"); cue(0.5F, "land");
+        free = 0.45F;
+    }
+
+    /** Head first, and out of the roll straight onto its feet. */
+    private void briefRoll(float r, int side) {
+        key(F, "0:-0.7 0.5:" + f(r - 0.2F) + " 0.7:" + f(r) + "o");
+        key(U, "0:0.6 0.1:0.65 0.28:0i 0.46:0.05 0.56:0.16o 0.68:0i");
+        key(PITCH, "0:80 0.1:90 0.6:360 9:360");
+        key(BX, "0:0 0.14:0.6 0.45:0.6 0.62:0.1 0.68:0.35 0.85:0");
+        key(HX, "0:-0.8 0.1:-0.5 0.2:0.6 0.5:0.3 0.75:0");
+        key(RX, "0:-2.9 0.15:-2.8 0.4:-0.9 0.7:-0.3 0.9:0");
+        key(LX, "0:-2.9 0.15:-2.8 0.4:-0.9 0.7:-0.3 0.9:0");
+        key(RLX, "0:0 0.12:0 0.28:-1.4 0.48:-1.3 0.6:0");
+        key(LLX, "0:0 0.12:0 0.28:-1.4 0.48:-1.0 0.6:0");
+        key(TALL, "0:1.1 0.26:1 0.6:1.1 0.68:0.78s 0.8:1.03 0.9:1");
+        key(BULGE, "0:0.6 0.1:0.9 0.18:0");
+        cue(0.05F, "whoosh"); cue(0.3F, "soft"); cue(0.68F, "land");
+        free = 0.45F;
+    }
+
+    /** Swims out through the open door. */
+    private void briefSwim(float r, int side) {
+        key(F, "0:-0.9 0.7:" + f(r) + "o");
+        key(U, "0:0.6 0.35:0.6 0.78:0");
+        key(PITCH, "0:84 0.35:80 0.78:0");
+        key(ROLL, "0:0 0.6:" + 360 * side + " 9:" + 360 * side);
+        key(HX, "0:-0.9 0.4:-0.6 0.8:0");
+        key(RX, "0:-3 0.2:-2.9 0.55:-0.6 0.9:0");
+        key(LX, "0:-3 0.2:-2.9 0.55:-0.6 0.9:0");
+        key(RZ, "0:0.1 0.35:0.9 0.65:0.6 0.92:0");
+        key(LZ, "0:-0.1 0.35:-0.9 0.65:-0.6 0.92:0");
+        swing(RLX, 0, 0.75F, 0.4F, 3.5F, 0);
+        swing(LLX, 0, 0.75F, 0.4F, 3.5F, 3.1F);
+        cue(0.0F, "open"); cue(0.78F, "wetstep");
+        free = 0.55F;
+    }
 
     /** Pressed against the portal's skin twice, spat out, all is well, is it not? */
     private void nether(float r, int side) {

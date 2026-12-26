@@ -24,13 +24,13 @@ public final class Lab {
         float fps = a.length > 3 ? Float.parseFloat(a[3]) : 10;
         for (Theme t : Theme.values()) {
             if (t == Theme.DROP || a.length > 2 && !("," + a[2] + ",").contains("," + t.name() + ",")) continue;
-            for (int view = 0; view < 2; view++) sheet(t, view, fps, new File(a[1], t.name().toLowerCase() + (view == 0 ? "" : "-side") + ".png"));
+            for (int view = 0; view < 2; view++) { sheet(t, view, false, fps, new File(a[1], t.name().toLowerCase() + (view == 0 ? "" : "-side") + ".png")); if (view == 0) sheet(t, view, true, 16, new File(a[1], t.name().toLowerCase() + "-short.png")); }
         }
     }
 
-    static void sheet(Theme t, int view, float fps, File out) throws Exception {
+    static void sheet(Theme t, int view, boolean brief, float fps, File out) throws Exception {
         float reach = t.falls() ? 0 : 2.2F, high = 3.3F;
-        Act act = Act.of(t, reach, high, 1);
+        Act act = Act.of(t, reach, high, 1, brief);
         int w = 300, h = 210, all = (int) (act.back * fps) + 1, cols = 6, rows = (all + cols - 1) / cols;
         BufferedImage sheet = new BufferedImage(w * cols, h * rows, BufferedImage.TYPE_INT_RGB);
         var g = sheet.createGraphics();

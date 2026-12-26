@@ -20,11 +20,11 @@ public final class PortalNet {
     }
 
     /** Get ready. The same message goes to the traveller and to everybody near; for them the figure stays out of sight until Go. */
-    public record Begin(int who, Theme theme, Site site) implements CustomPacketPayload {
+    public record Begin(int who, Theme theme, boolean brief, Site site) implements CustomPacketPayload {
         static final Type<Begin> TYPE = new Type<>(SKM4Portal.id("begin"));
         static final StreamCodec<FriendlyByteBuf, Begin> CODEC = StreamCodec.of(
-                (b, m) -> { b.writeVarInt(m.who); b.writeVarInt(m.theme.ordinal()); m.site.write(b); },
-                b -> new Begin(b.readVarInt(), kind(b.readVarInt()), Site.read(b)));
+                (b, m) -> { b.writeVarInt(m.who); b.writeVarInt(m.theme.ordinal()); b.writeBoolean(m.brief); m.site.write(b); },
+                b -> new Begin(b.readVarInt(), kind(b.readVarInt()), b.readBoolean(), Site.read(b)));
 
         @Override public Type<Begin> type() { return TYPE; }
     }

@@ -68,6 +68,7 @@ final class Fx {
         Vec3 feet = s.feet(p), body = s.spot(p, 1, 0, 6, 0), gate = s.site.gate().add(0, 1.1, 0);
         boolean wet = s.site.wet();
         switch (what) {
+            case "whoosh" -> { sound(gate, SoundEvents.SLIME_SQUISH_SMALL, 0.7F, 1.3F); sound(gate, SoundEvents.PLAYER_ATTACK_SWEEP, 0.45F, 1.1F); puff(sparks(s.theme), gate, 14, 0.4, s.out.scale(s.theme == Theme.NETHER || s.theme == Theme.OTHER ? 0.5 : 0.08), 0.1); }
             case "press" -> { sound(gate, SoundEvents.SLIME_BLOCK_STEP, 1, 0.6F); puff(sparks(s.theme), gate, 10, 0.4, s.out.scale(0.2), 0.3); }
             case "press2" -> { sound(gate, SoundEvents.SLIME_BLOCK_PLACE, 1, 0.55F); sound(gate, SoundEvents.SLIME_BLOCK_STEP, 0.8F, 0.8F); puff(sparks(s.theme), gate, 16, 0.5, s.out.scale(0.2), 0.4); Scenes.knock(s, 0.02F); }
             case "snap" -> {
@@ -103,6 +104,7 @@ final class Fx {
                 sound(gate, SoundEvents.COPPER_DOOR_OPEN, 1, 0.8F); sound(gate, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 0.8F, 0.9F); sound(gate, SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, 1, 0.8F);
                 puff(wet ? ParticleTypes.BUBBLE : ParticleTypes.SPLASH, gate, 70, 0.45, s.out.scale(0.5), 0.25); Scenes.knock(s, 0.07F); door(s, true);
             }
+            case "open" -> { sound(gate, SoundEvents.COPPER_DOOR_OPEN, 1, 1); puff(wet ? ParticleTypes.BUBBLE : ParticleTypes.SPLASH, gate, 24, 0.4, s.out.scale(0.35), 0.15); door(s, true); }
             case "bubbles" -> { sound(body, SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_AMBIENT, 0.6F, 1.2F); puff(wet ? ParticleTypes.BUBBLE : ParticleTypes.SPLASH, body, 14, 0.4, new Vec3(0, 0.1, 0), 0.1); }
             case "wetstep" -> { dust(feet, 8, 0.08); sound(feet, SoundEvents.WET_GRASS_STEP, 0.8F, 0.9F); }
             case "shake" -> sound(body, SoundEvents.WOLF_SHAKE, 0.8F, 1.2F);
@@ -119,7 +121,7 @@ final class Fx {
 
     /** What goes on all the time. */
     static void stream(Show s, float dt) {
-        if (level() == null) return;
+        if (level() == null || s.brief && s.theme != Theme.DEEP) return;
         left += dt * 30;
         int n = (int) left;
         left -= n;
@@ -137,8 +139,8 @@ final class Fx {
             case CAVARYN -> { if (t > 1.0F && t < 1.95F && R.nextInt(3) == 0) puff(ParticleTypes.SMALL_FLAME, gate.add(0, -0.3, 0), n, 0.35, s.out.scale(0.02), 0.01); }
             case DEEP -> {
                 var drop = s.site.wet() ? ParticleTypes.BUBBLE : ParticleTypes.SPLASH;
-                if (t > 0.95F && t < 1.8F) puff(drop, gate, n * 3, 0.35, s.out.scale(0.35), 0.1);
-                if (t > 0.95F && t < 3.3F) puff(drop, s.spot(p, 1, 0, 6, 0), t > 2.55F ? n * 3 : n, 0.35, new Vec3(0, 0.1, 0), t > 2.55F ? 0.3 : 0.08);
+                if (!s.brief && t > 0.95F && t < 1.8F) puff(drop, gate, n * 3, 0.35, s.out.scale(0.35), 0.1);
+                if (t > (s.brief ? 0.1F : 0.95F) && t < 3.3F) puff(drop, s.spot(p, 1, 0, 6, 0), t > 2.55F ? n * 3 : n, 0.35, new Vec3(0, 0.1, 0), t > 2.55F ? 0.3 : 0.08);
             }
             default -> {}
         }

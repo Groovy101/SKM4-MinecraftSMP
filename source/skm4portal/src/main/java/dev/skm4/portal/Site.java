@@ -57,13 +57,7 @@ public record Site(Vec3 gate, float yaw, Vec3 land, float tall, BlockState block
 
     /** The portal next to this place. taken: where others are landing right now. Null: no portal, or no safe place in front of it. */
     static Site find(ServerLevel l, Vec3 at, Theme theme, List<Vec3> taken) {
-        BlockPos near = null;
-        double best = 1.0e9;
-        for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(at.add(-4, -3, -4)), BlockPos.containing(at.add(4, 4, 4)))) {
-            if (!l.hasChunkAt(p) || !gate(l.getBlockState(p), theme)) continue;
-            double d = p.getBottomCenter().distanceToSqr(at);
-            if (d < best) { best = d; near = p.immutable(); }
-        }
+        BlockPos near = near(l, at, theme);
         if (near == null) return null;
         BlockState s = l.getBlockState(near);
         Direction side = theme == Theme.DEEP ? s.getValue(DoorBlock.FACING).getClockWise() : s.getValue(BlockStateProperties.HORIZONTAL_AXIS) == Direction.Axis.X ? Direction.EAST : Direction.SOUTH;
@@ -98,6 +92,18 @@ public record Site(Vec3 gate, float yaw, Vec3 land, float tall, BlockState block
             }
         }
         return found;
+    }
+
+    /** The nearest block of a portal that stands upright. */
+    static BlockPos near(ServerLevel l, Vec3 at, Theme theme) {
+        BlockPos near = null;
+        double best = 1.0e9;
+        for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(at.add(-4, -3, -4)), BlockPos.containing(at.add(4, 4, 4)))) {
+            if (!l.hasChunkAt(p) || !gate(l.getBlockState(p), theme)) continue;
+            double d = p.getBottomCenter().distanceToSqr(at);
+            if (d < best) { best = d; near = p.immutable(); }
+        }
+        return near;
     }
 
     private static boolean gate(BlockState s, Theme theme) {

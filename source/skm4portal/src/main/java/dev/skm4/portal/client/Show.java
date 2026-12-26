@@ -10,6 +10,7 @@ public final class Show {
     final int who;
     final Theme theme;
     final Site site;
+    final boolean brief;
     final Act act;
     final Vec3 out;
     /** t below 0: not started yet, and the figure is still on the other side. */
@@ -18,11 +19,12 @@ public final class Show {
     /** How the door really is, while its picture is open. */
     net.minecraft.world.level.block.state.BlockState[] was;
 
-    Show(int who, Theme theme, Site site, int side) {
+    Show(int who, Theme theme, boolean brief, Site site, int side) {
+        this.brief = brief;
         this.who = who;
         this.theme = theme;
         this.site = site;
-        act = Act.of(theme, theme.falls() ? 0 : (float) site.reach(), site.tall(), side);
+        act = Act.of(theme, theme.falls() ? 0 : (float) site.reach(), site.tall(), side, brief);
         out = Vec3.directionFromRotation(0, site.yaw());
     }
 

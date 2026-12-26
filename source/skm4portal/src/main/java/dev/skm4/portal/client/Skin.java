@@ -45,13 +45,13 @@ final class Skin {
 
     private static void rubber(Show s, Pose p, Vec3 cam, MultiBufferSource.BufferSource buffers) {
         float bulge = p.get(Pose.Ch.BULGE), t = s.t, since = t - s.act.free;
-        boolean pressed = s.theme == Theme.NETHER && t < 0.98F;
+        boolean pressed = s.theme == Theme.NETHER && !s.brief && t < 0.98F;
         // The last moment when something went through it, for the trembling after that.
-        float hit = switch (s.theme) { case NETHER -> 1.0F; case OTHER -> 1.36F; case CAVARYN -> 2.05F; case THORAXIS -> 0.45F; default -> 0.5F; };
+        float hit = s.brief ? Act.BRIEF_OUT : switch (s.theme) { case NETHER -> 1.0F; case OTHER -> 1.36F; case CAVARYN -> 2.05F; case THORAXIS -> 0.45F; default -> 0.5F; };
         float ring = t > hit ? (float) Math.exp(-(t - hit) * 4.5F) * 0.14F : 0;
         if (bulge < 0.01F && ring < 0.004F && !pressed || since > 1.5F) return;
         float[][] knobs = knobs(s, p);
-        float mx = 0, my = pressed ? knobs[0][1] : s.theme == Theme.CAVARYN ? (float) (s.spot(p, 1, 0, 11, 0).y - s.site.gate().y) : 0.95F;
+        float mx = 0, my = pressed ? knobs[0][1] : s.theme == Theme.CAVARYN && !s.brief ? (float) (s.spot(p, 1, 0, 11, 0).y - s.site.gate().y) : 0.95F;
         int cols = (int) (WIDE * 2 * FINE), rows = Math.round(Math.min(s.site.tall(), 2.75F) * FINE);
         float[][] h = new float[cols + 1][rows + 1];
         for (int i = 0; i <= cols; i++) for (int j = 0; j <= rows; j++) {
@@ -134,7 +134,7 @@ final class Skin {
 
     /** A flash where the figure breaks through. */
     private static void shine(Show s, Pose p, Vec3 cam, MultiBufferSource.BufferSource buffers) {
-        float at = switch (s.theme) { case NETHER -> 1.0F; case CAVARYN -> 2.05F; case DEEP -> 0.97F; case OTHER -> 1.36F; default -> -9; };
+        float at = s.brief && !s.theme.falls() ? Act.BRIEF_OUT : switch (s.theme) { case NETHER -> 1.0F; case CAVARYN -> 2.05F; case DEEP -> 0.97F; case OTHER -> 1.36F; default -> -9; };
         float k = s.t - at;
         if (k < 0 || k > 0.45F) return;
         int rgb = switch (s.theme) { case DEEP -> 0x9FE8FF; case CAVARYN -> 0xFFC070; default -> 0xC070FF; };
