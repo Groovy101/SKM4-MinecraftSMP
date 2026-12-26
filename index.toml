@@ -71,6 +71,10 @@ file = "config/inventory/InventoryBackups.toml"
 hash = "7e9e9b373272c6c7d5c934e247c42701b8af10cace50e9f698a79467eef91098"
 
 [[files]]
+file = "config/itemglintrelight.properties"
+hash = "4321ceb47a493ddab0a383561daba7ed3215871a4e5c770ce86c2b119fa70484"
+
+[[files]]
 file = "config/lightmanscurrency-common.txt"
 hash = "ff9d3ec4fdbcf156e7d7d7acd70f96d13bfb705bb3adf93a06a7ad4f1aa17f85"
 
