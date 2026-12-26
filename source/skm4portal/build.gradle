@@ -1,0 +1,22 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.151'
+}
+version = mod_version
+group = 'dev.skm4.portal'
+base { archivesName = 'skm4portal-1.21.1' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = '21.1.268'          // same as the pack
+    runs {
+        client { client() }
+        client2 { client(); gameDirectory = file('run-client2'); programArguments.addAll '--username', 'Second' }
+        server { server(); programArgument '--nogui'; gameDirectory = file('run-server') }
+    }
+    mods { skm4portal { sourceSet sourceSets.main } }
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 21 }
+processResources { inputs.property 'version', version; filesMatching('META-INF/neoforge.mods.toml') { expand version: version } }
+jar { manifest { attributes 'Implementation-Version': version } }
