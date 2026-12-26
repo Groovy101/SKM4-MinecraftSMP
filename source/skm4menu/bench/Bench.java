@@ -17,13 +17,13 @@ public class Bench {
     static int W = 1280, H = 720, fbo, tex, atlas;
     static Show show = new Show();
     static Stage stage = new Stage();
-    static Map<String, Kind> kinds = new HashMap<>();
-    static Path data = Path.of("bench/data"), res = Path.of("skm4menu/src/main/resources/assets/skm4menu"), out = Path.of("bench/out");
+    public static Map<String, Kind> kinds = new HashMap<>();
+    static Path data = Path.of(System.getProperty("bench.data", "bench/data")), res = Path.of("src/main/resources/assets/skm4menu"), out = Path.of("bench/out");
 
     static ByteBuffer file(Path p) throws IOException { byte[] b = Files.readAllBytes(p); return MemoryUtil.memAlloc(b.length).put(b).flip(); }
     static ByteBuffer image(Path p, int[] w, int[] h, int n) throws IOException { ByteBuffer b = STBImage.stbi_load_from_memory(file(p), w, h, new int[1], n); if (b == null) throw new IOException(p + ": " + STBImage.stbi_failure_reason()); return b; }
 
-    static void kinds() throws IOException {
+    public static void kinds() throws IOException {
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(Files.newInputStream(data.resolve("kinds.bin"))))) {
             int n = in.readInt();
             for (int i = 0; i < n; i++) {

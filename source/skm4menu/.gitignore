@@ -1,4 +1,7 @@
-build/
 .gradle/
-run*/
+bench/classes/
+bench/data/
+bench/out/
+build/
 libs/
+run*/

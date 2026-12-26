@@ -1,8 +1,8 @@
-// node set-export.js: turns set/out/*.vox into (1) the block lists the mod ships (names and places of blocks only, no pictures or models of mods)
+// node set-export.js: turns build/set/*.vox into (1) the block lists the mod ships (names and places of blocks only, no pictures or models of mods)
 // and (2) test data for the bench: the same blocks with their faces and a texture sheet, read from the game's and the mods' own jars. (2) never leaves this PC.
-const fs = require('fs'), path = require('path'), z = require('zlib'), K = '../../playground/kit/';
+const fs = require('fs'), path = require('path'), z = require('zlib'), up = (d, f) => fs.existsSync(path.join(d, f)) ? path.join(d, f) : path.dirname(d) === d ? null : up(path.dirname(d), f), K = (up(__dirname, 'playground/kit') ?? up(__dirname, 'build/playground/kit')) + '/';
 const { Vox, parse } = require(K + 'lib.js'), { Scene, info, encodePng, decodePng, Assets: A } = require(K + 'render.js');
-const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'skm4menu/src/main/resources/assets/skm4menu/set'), BENCH = path.join(ROOT, 'bench/data'); for (const d of [OUT, BENCH]) fs.mkdirSync(d, { recursive: true });
+const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'src/main/resources/assets/skm4menu/set'), BENCH = path.join(ROOT, 'bench/data'); for (const d of [OUT, BENCH]) fs.mkdirSync(d, { recursive: true });
 class Buf { constructor() { this.a = []; } i(v) { const b = Buffer.alloc(4); b.writeInt32BE(v); this.a.push(b); } f(v) { const b = Buffer.alloc(4); b.writeFloatBE(v); this.a.push(b); } b(v) { this.a.push(Buffer.from([v & 255])); } s(t) { const b = Buffer.from(t); const l = Buffer.alloc(2); l.writeUInt16BE(b.length); this.a.push(l, b); } raw(b) { this.a.push(b); } out() { return Buffer.concat(this.a); } }
 /* ---------- texture sheet: 16 px cells ---------- */
 const cells = new Map(), list = []; const SHEET = 1024, N = SHEET / 16; let next = 1;
@@ -38,8 +38,8 @@ function kind(state) {
 /* ---------- write ---------- */
 const kinds = [], kindOf = new Map(), kid = s => { let i = kindOf.get(s); if (i === undefined) { i = kinds.length; kinds.push(kind(s)); kindOf.set(s, i); } return i; }; kid('minecraft:air');
 for (const s of ['create:large_cogwheel[axis=z,waterlogged=false]', 'create:cogwheel[axis=z,waterlogged=false]', 'minecraft:white_concrete', ...['lower', 'upper'].flatMap(a => ['left', 'right'].map(b => `chipped:windowed_oak_door[facing=north,half=${a},hinge=${b},open=false,powered=false]`))]) kid(s);
-for (const f of fs.readdirSync(path.join(ROOT, 'set/out')).filter(f => f.endsWith('.vox'))) {
-  const v = Vox.load(path.join(ROOT, 'set/out', f)), b = v.bounds(), sc = new Scene([v], [...b.min, ...b.max], false), pal = [], map = new Map(), rle = []; let last = -1, run = 0; const push = () => { if (run) rle.push([last, run]); };
+for (const f of fs.readdirSync(path.join(ROOT, 'build/set')).filter(f => f.endsWith('.vox'))) {
+  const v = Vox.load(path.join(ROOT, 'build/set', f)), b = v.bounds(), sc = new Scene([v], [...b.min, ...b.max], false), pal = [], map = new Map(), rle = []; let last = -1, run = 0; const push = () => { if (run) rle.push([last, run]); };
   const cells = new Uint16Array(sc.g.length); for (let i = 0; i < sc.g.length; i++) { const s = sc.pal[sc.g[i]]; let p = map.get(s); if (p === undefined) { p = pal.length; pal.push(s); map.set(s, p); } cells[i] = p; if (p === last) run++; else { push(); last = p; run = 1; } } push();
   const o = new Buf(); for (const n of [...sc.o, ...sc.d, pal.length]) o.i(n); for (const s of pal) o.s(s); o.i(rle.length); for (const [p, n] of rle) { o.i(p); o.i(n); } const gz = z.gzipSync(o.out(), { level: 9 }); fs.writeFileSync(path.join(OUT, f.replace('.vox', '.set')), gz); pal.forEach(kid); console.log(f, sc.d.join('x'), pal.length + ' kinds of block', (gz.length / 1024).toFixed(1) + ' KB'); }
 const o = new Buf(); o.i(kinds.length); for (const k of kinds) { o.s(k.state); o.b(k.solid ? 1 : 0); o.f(k.occ); o.i(k.emit); k.avg.forEach(v => o.f(v)); o.b(k.leaf); o.i(k.quads.length); for (const q of k.quads) { q.P.flat().forEach(v => o.f(v)); q.U.flat().forEach(v => o.f(v)); q.n.forEach(v => o.f(v)); o.b(q.cull); o.i(q.tint); o.b(q.glow | q.cut << 1 | q.clear << 2); } } fs.writeFileSync(path.join(BENCH, 'kinds.bin'), o.out());

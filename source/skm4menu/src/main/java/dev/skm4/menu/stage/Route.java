@@ -7,10 +7,10 @@ import static dev.skm4.menu.stage.Calc.*;
  * to the tower door, up the stairs, left around the landing and into the hall, which never ends.
  */
 final class Route {
-    static final double X1 = 4.5, X2 = 13.5, Z = 4.6, R = 2.9, LAP = 2 * (X2 - X1) + TAU * R, LAPS = 2, LOOP = 16;
+    static final double X1 = 4.5, X2 = 13.5, Z = 5.4, R = 2.9, LAP = 2 * (X2 - X1) + TAU * R, LAPS = 2, LOOP = 16;
     /** Metres per second on the lap: two laps in one loop of the chase. */
     static final double SPEED = LAP * LAPS / LOOP, FRONT = 2, STEPS = 27 / LOOP;
-    static final double DOOR = 13, HALL_Z = -12.5, UP = 5;
+    static final double DOOR = 13, HALL_Z = -11, UP = 5;
     private static final double H = 1 / 240.;
 
     static final class Spot {
@@ -63,50 +63,65 @@ final class Route {
     boolean leaving() { return table != null; }
     void reset() { table = null; }
 
-    /** Finds the shortest smooth way from the lap to the door. now: the time of the runner in front. */
+    /** Room for the middle of the pair in the yard: the planters and the door posts on one side, the palm and the flag pole on the other. */
+    private static boolean free(double x, double z) { return x > 1.2 && x < 17.2 && z < 9.5 && (z > 2.35 || Math.abs(x - DOOR) < .12); }
+
+    /** True if the way {time, turn, angle, straight, angle} from this spot stays away from the walls. */
+    private static boolean clear(Spot s, double[] d) {
+        double x = s.x, z = s.z, a = s.head, step = .05;
+        double[] len = {Math.abs(d[1]) * TURN, d[2], Math.abs(d[3]) * TURN}, rate = {Math.signum(d[1]) / TURN, 0, Math.signum(d[3]) / TURN};
+        for (int i = 0; i < 3; i++) for (double g = 0; g < len[i]; g += step) {
+            if (!free(x, z)) return false;
+            double q = Math.min(step, len[i] - g);
+            a += rate[i] * q; x += Math.sin(a) * q; z += Math.cos(a) * q;
+        }
+        return true;
+    }
+
+    /** Finds the shortest smooth way from the lap to the door that touches nothing. now: the time of the runner in front. */
     void leave(double now) {
         double best = 1e9;
         double[] plan = null;
         Spot s = new Spot();
-        for (int i = 0; i < 40; i++) {
+        for (int i = 0; i < 80; i++) {
             double t = now + .1 + i * .1;
             lap(t, s);
-            double[] d = dubins(s.x, -s.z, s.head - Math.PI / 2, DOOR, -1.6, Math.PI / 2);
-            if (d == null) continue;
-            double len = (t - now) * SPEED + d[0] + (Math.abs(d[2]) + Math.abs(d[4])) * .5;
-            if (len < best) { best = len; plan = new double[] {t, d[1], d[2], d[3], d[4], d[5]}; }
+            for (double[] d : dubins(s.x, -s.z, s.head - Math.PI / 2, DOOR, -2.4, Math.PI / 2)) {
+                double len = (t - now) * SPEED + d[0] + (Math.abs(d[1]) + Math.abs(d[3])) * .5;
+                if (len < best && clear(s, d)) { best = len; plan = new double[] {t, d[1], d[2], d[3]}; }
+            }
         }
         t0 = plan[0];
         lap(t0, s);
         java.util.List<double[]> out = new java.util.ArrayList<>();
         double x = s.x, z = s.z, a = s.head, v = SPEED, cyc = t0 * STEPS, bend = s.bend;
-        double[] seg = {Math.abs(plan[2]) * TURN, plan[3], Math.abs(plan[4]) * TURN};
-        double[] rate = {Math.signum(plan[2]) / TURN, 0, Math.signum(plan[4]) / TURN};
+        double[] seg = {Math.abs(plan[1]) * TURN, plan[2], Math.abs(plan[3]) * TURN};
+        double[] rate = {Math.signum(plan[1]) / TURN, 0, Math.signum(plan[3]) / TURN};
         double round = 0;   // whole turns already made, so that the direction never jumps
         double gone = 0, l1 = seg[0], l2 = l1 + seg[1], l3 = l2 + seg[2];
         atDoor = atStairs = atTop = atHall = 0;
         for (int i = 0; i < 240 * 30; i++) {
-            double t = t0 + i * H, y = rise(-z), st = win(-z, 4.3, 5, 9.6, 10.3);
+            double t = t0 + i * H, y = rise(-z), st = win(-z, 3.9, 4.6, 9.8, 10.4);
             if (x < 11.5) st = 0;
             out.add(new double[] {x, y, z, a, bend, v, st, cyc});
             if (atDoor == 0 && gone >= l3 && z < .2) atDoor = t;
-            if (atStairs == 0 && gone >= l3 && z <= -4.95) atStairs = t;
+            if (atStairs == 0 && gone >= l3 && z <= STAIRS_Z) atStairs = t;
             if (atTop == 0 && gone >= l3 && z <= -9.9) atTop = t;
             if (atTop > 0 && x < 7) { atHall = t; break; }
-            double goal = atDoor == 0 ? 5.5 : z > -4.4 ? 4.6 : atTop == 0 ? .5 * 2 * STAIR : SPEED;
+            double goal = atDoor == 0 ? 5.5 : z > STAIRS_Z + .55 ? 4.6 : atTop == 0 ? .5 * 2 * STAIR : SPEED;
             double was = v;
-            v = follow(v, goal, atTop == 0 && z < -4.2 ? 30 : 5, H);
-            if (z < -4.95 && atTop == 0) v = STAIR;                    // from here on every step must meet a stair
+            v = follow(v, goal, atTop == 0 && z < STAIRS_Z + .75 ? 30 : 5, H);
+            if (z < STAIRS_Z && atTop == 0) v = STAIR;                    // from here on every step must meet a stair
             double step = (was + v) / 2 * H, turn;
             if (gone < l1) turn = rate[0]; else if (gone < l2) turn = 0; else if (gone < l3) turn = rate[2];
-            else if (z > -10.5) { turn = 0; x = follow(x, DOOR, 4, H); }
-            else turn = a < round + Math.PI * 1.5 ? 1 / 2. : 0;
+            else if (z > LANDING) { turn = 0; x = follow(x, DOOR, 4, H); }
+            else turn = a < round + Math.PI * 1.5 ? 1 / BEND : 0;
             a += turn * step;
             if (gone < l3 && gone + step >= l3) { round = Math.round((a - Math.PI) / TAU) * TAU; a = round + Math.PI; }
-            if (z <= -10.5 && a > round + Math.PI * 1.5) a = round + Math.PI * 1.5;
+            if (z <= LANDING && a > round + Math.PI * 1.5) a = round + Math.PI * 1.5;
             x += Math.sin(a) * step;
             z += Math.cos(a) * step;
-            if (a >= round + Math.PI * 1.5 - 1e-6 && z < -10.5) z = follow(z, HALL_Z, 5, H);
+            if (a >= round + Math.PI * 1.5 - 1e-6 && z < LANDING) z = follow(z, HALL_Z, 5, H);
             bend = follow(bend, turn * 2, 9, H);
             gone += step;
             cyc += H * lerp(STEPS, STAIR, atStairs > 0 && atTop == 0 ? 1 : 0);
@@ -116,15 +131,17 @@ final class Route {
 
     /** On the stairs: metres per second. One step of the run is one half block, so two steps a cycle make one metre. */
     static final double STAIR = 2.7;
-    private static final double TURN = 1.7;
+    /** From here on the steps of the run are tied to the stairs: one step before the first stair, and the foot lands this far in front of the hip. */
+    static final double REACH = .15, STAIRS_Z = -4.75 + REACH;
+    private static final double TURN = 1.7, /** radius of the turn from the landing into the hall */ BEND = 1.4, /** where it starts */ LANDING = -10.1;
 
     /** Height of the ground line: flat, then through the middle of every step, then flat. */
     static double rise(double back) { return soft(back - 4.75) - soft(back - 9.75); }
     private static double soft(double x) { double w = .22; return x < -w ? 0 : x > w ? x : (x + w) * (x + w) / (4 * w); }
 
-    /** Shortest curve with limited bend between two directed points (y up, angles from +x, left turns positive): {length, turn, angle, straight, angle, 0}. */
-    private static double[] dubins(double x0, double y0, double a0, double x1, double y1, double a1) {
-        double[] best = null;
+    /** Curves with limited bend between two directed points (y up, angles from +x, left turns positive): {length, angle, straight, angle}. */
+    private static java.util.List<double[]> dubins(double x0, double y0, double a0, double x1, double y1, double a1) {
+        java.util.List<double[]> all = new java.util.ArrayList<>();
         for (int l1 = -1; l1 <= 1; l1 += 2) for (int l2 = -1; l2 <= 1; l2 += 2) {
             double c0x = x0 - l1 * TURN * Math.sin(a0), c0y = y0 + l1 * TURN * Math.cos(a0), c1x = x1 - l2 * TURN * Math.sin(a1), c1y = y1 + l2 * TURN * Math.cos(a1);
             double dx = c1x - c0x, dy = c1y - c0y, d = Math.hypot(dx, dy), th = Math.atan2(dy, dx), head, line;
@@ -134,8 +151,8 @@ final class Route {
             if (u > TAU - 1e-6) u = 0;
             if (w > TAU - 1e-6) w = 0;
             double len = (u + w) * TURN + line;
-            if (best == null || len < best[0]) best = new double[] {len, 0, l1 * u, line, l2 * w, 0};
+            all.add(new double[] {len, l1 * u, line, l2 * w});
         }
-        return best;
+        return all;
     }
 }

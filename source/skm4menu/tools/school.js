@@ -1,6 +1,6 @@
-// The school of the SKM4 menu, block by block. node school.js -> out/yard.vox, out/hall.vox
+// The school of the SKM4 menu, block by block. node tools/school.js -> build/set/yard.vox, hall.vox; then node tools/set-export.js
 // x east, y up, z towards the viewer. Feet stand at y=0. 1 block = 1 m. Seen from the south (menu camera about 9, 1.75, 19).
-const { Vox } = require('../../playground/kit/lib.js'), path = require('path');
+const path = require('path'), fs = require('fs'), up = (d, f) => fs.existsSync(path.join(d, f)) ? path.join(d, f) : path.dirname(d) === d ? null : up(path.dirname(d), f), { Vox } = require(up(__dirname, 'playground/kit/lib.js') ?? up(__dirname, 'build/playground/kit/lib.js'));
 const rnd = (x, y, z) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 2147483647) ^ 0x5bd1e995; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const smooth = (x, z, s) => { const a = Math.floor(x / s), b = Math.floor(z / s), u = x / s - a, w = z / s - b, f = t => t * t * (3 - 2 * t), L = (p, q, k) => p + (q - p) * k; return L(L(rnd(a, 7, b), rnd(a + 1, 7, b), f(u)), L(rnd(a, 7, b + 1), rnd(a + 1, 7, b + 1), f(u)), f(w)); };
 const WALL = 'smooth_sandstone', TEAL = (x, y, z) => y % 5 === 0 ? 'chipped:cyan_concrete_tiles' : 'cyan_concrete', TRIM = 'cut_sandstone', PILLAR = 'chipped:sandstone_pillar';
@@ -24,7 +24,7 @@ for (let z = Z1; z <= Z2; z++) for (let x = X1; x <= X2; x++) {
 /* the yard: grass, a running track, a paved court along the building */
 v.fill(-33, -1, -21, 39, -1, Z2, 'grass_block[snowy=false]');
 v.fill(-33, -1, -2, 39, -1, 0, PAVE); v.fill(-33, -1, 1, 39, -1, 1, 'chipped:cut_blank_sandstone');
-const TR = { x1: 4.5, x2: 13.5, z: 4.6, r: 2.9 };                                     // the runners' lap: two straights and two half circles
+const TR = { x1: 4.5, x2: 13.5, z: 5.4, r: 2.9 };                                     // the runners' lap: two straights and two half circles
 for (let z = -1; z <= 11; z++) for (let x = -2; x <= 21; x++) { const px = x + .5, pz = z + .5, cx = Math.min(TR.x2, Math.max(TR.x1, px)), d = Math.abs(Math.hypot(px - cx, pz - TR.z) - TR.r); if (d < 1.25 && z > 0) v.set(x, -1, z, 'chipped:red_terracotta_tiles'); }
 for (let z = 9; z <= Z2; z++) for (const x of [12, 13]) v.set(x, -1, z, PAVE(x, 0, z)); // path to the door
 for (let z = 2; z <= 9; z++) for (const x of [12, 13]) if (!/terracotta/.test(v.get(x, -1, z))) v.set(x, -1, z, PAVE(x, 0, z));
@@ -145,4 +145,4 @@ h.fill(X + 3, UP + 1, -15, X + 6, UP + 2, -15, 'chipped:oak_planks_panel|barrel[
 const Y = A + 25; h.fill(Y, UP, -15, Y + 6, UP + 2, -15, (x, y) => (x + y) % 3 ? 'bookshelf' : 'chipped:mixed_oak_bookshelf'); h.set(Y, UP, -14, 'potted_azalea_bush'); h.set(Y + 3, UP, -14, 'lectern[facing=south]'); h.set(Y + 6, UP, -14, 'supplementaries:globe[facing=south]');
 h.set(A + 2, UP, -14, 'flowering_azalea'); h.set(A + 6, UP, -14, 'azalea'); h.set(A + 18, UP, -14, 'refurbished_furniture:oak_storage_cabinet[facing=south,hinge=left,open=false]'); h.set(A + 22, UP, -14, 'yuushya:recycle_bin_0[facing=south]'); h.set(A + 20, UP, -14, 'yuushya:vending_machine_blue_v[facing=south,pos=middle]');
 for (let x = A + 4; x <= B; x += 8) { h.set(x, 9, -12, 'lantern[hanging=true]'); h.set(x, 9, -8, 'lantern[hanging=true]'); }
-v.save(path.join(__dirname, 'out/yard.vox')); h.save(path.join(__dirname, 'out/hall.vox')); console.log(v.bounds(), h.bounds());
+const OUT = path.join(__dirname, '../build/set'); fs.mkdirSync(OUT, { recursive: true }); v.save(path.join(OUT, 'yard.vox')); h.save(path.join(OUT, 'hall.vox')); console.log(v.bounds(), h.bounds());
