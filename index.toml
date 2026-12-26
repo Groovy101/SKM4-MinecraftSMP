@@ -1162,6 +1162,10 @@ file = "mods/skm4peek-1.21.1-1.0.0.jar"
 hash = "992b4d51db4f819ea09b5a60dce03ae2689cc6ebad1d7bd9873b78ad792fbf34"
 
 [[files]]
+file = "mods/skm4portal-1.21.1-1.0.0.jar"
+hash = "64f8e13308596b1cb9bfdd781e69d6d050015b21fb8f5f404b39d2a553395fef"
+
+[[files]]
 file = "mods/skm4props-1.21.1-1.0.1.jar"
 hash = "91fcf5ad1871ff86f8d4894105d92d42d94f645ea55c2e2bd54a544fc2471fe8"
 

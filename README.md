@@ -73,3 +73,7 @@ The server turns off cave view on the full-screen map (M), so players can't look
 - Operators can change them live in Xaero's settings (server profile "Default"). Later pack updates keep those changes, unless the `.pw.toml` file changes.
 - Don't keep backup `.cfg` files in the server's `config/xaero/*/server_profiles/` folders. A second `default.*.cfg` stops the server from starting.
 - Don't add `preserve = true` to these entries in `index.toml`, or the server will never get them.
+
+## Portal arrival scenes
+
+SKM4 Portal (source: `source/skm4portal`), needed on the server and on every client. After a journey through a portal players see their own character come out of it: a long scene the first time in a dimension, a short one after that. Space skips. The server's switches are in `config/skm4portal-common.toml` and under `/portalscene`.

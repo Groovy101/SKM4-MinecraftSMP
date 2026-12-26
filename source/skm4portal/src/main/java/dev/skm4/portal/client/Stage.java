@@ -24,6 +24,8 @@ record Stage(int side, float off, float down, float far) {
         Site site = left.site;
         Vec3 out = Vec3.directionFromRotation(0, site.yaw()), land = site.land();
         Vec3 door = theme.falls() ? land.add(0, site.tall() - 0.4, 0) : site.gate().add(out.scale(0.6)).add(0, 1.1, 0);
+        // A door leaf stands in the front half of its block.
+        Vec3 skin = site.gate().add(out.scale(theme == Theme.DEEP ? 0.55 : 0.2)).add(0, 1.2, 0);
         Vec3[] all = {land.add(0, 0.3, 0), land.add(0, 1.6, 0), door, door.add(0, -0.7, 0)};
         // Water may still have been flowing back when the server looked.
         boolean wet = site.wet() || !Minecraft.getInstance().level.getFluidState(BlockPos.containing(land.add(0, 1, 0))).isEmpty();
@@ -45,6 +47,8 @@ record Stage(int side, float off, float down, float far) {
                 Vec3 look = Vec3.directionFromRotation(l.pitch(), l.yaw()), cam = l.focus().subtract(look.scale(l.dist()));
                 drowned |= !wet && !Minecraft.getInstance().level.getFluidState(BlockPos.containing(cam)).isEmpty();
                 for (Vec3 v : all) if (clear(cam, v)) seen += 0.5F;
+                // The way out itself, above all in the beginning.
+                if (!theme.falls() && !clear(cam, skin)) cut += i == 0 ? 1.4F : 0.4F;
                 // The whole figure belongs into the picture.
                 Pose p = act.at(act.back * i / 5);
                 Vec3 who = land.add(out.scale(theme.falls() ? 0 : p.get(Pose.Ch.F) - site.reach())).add(0, 0.95, 0).subtract(cam);

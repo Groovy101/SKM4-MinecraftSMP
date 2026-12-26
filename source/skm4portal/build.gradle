@@ -10,8 +10,8 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 neoForge {
     version = '21.1.268'          // same as the pack
     runs {
-        client { client() }
-        client2 { client(); gameDirectory = file('run-client2'); programArguments.addAll '--username', 'Second' }
+        client { client(); if (project.hasProperty('join')) programArguments.addAll '--quickPlayMultiplayer', project.join }
+        client2 { client(); gameDirectory = file('run-client2'); programArguments.addAll '--username', 'Second'; if (project.hasProperty('join')) programArguments.addAll '--quickPlayMultiplayer', project.join }
         server { server(); programArgument '--nogui'; gameDirectory = file('run-server') }
     }
     mods { skm4portal { sourceSet sourceSets.main } }
