@@ -1,0 +1,19 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="skm4flags"
+version="${version}"
+displayName="SKM4 Flags"
+authors="SKM4 server team"
+description='''
+Bunting, flags and banners at any angle, with your own colours, stripes, marks and text.
+'''
+
+[[dependencies.skm4flags]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"

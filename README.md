@@ -77,3 +77,7 @@ The server turns off cave view on the full-screen map (M), so players can't look
 ## Portal arrival scenes
 
 SKM4 Portal (source: `source/skm4portal`), needed on the server and on every client. After a journey through a portal players see their own character come out of it: a long scene the first time in a dimension, a short one after that. Space skips. The server's switches are in `config/skm4portal-common.toml` and under `/portalscene`.
+
+## Flags and banners
+
+SKM4 Flags (source: `source/skm4flags`), needed on the server and on every client. Players hang bunting, letters, lights, flags and banners wherever they like and design them. Limits, blocked words and "text only for admins" are in `config/skm4flags-common.toml` on the server. Admins find and remove pieces with `/flags`. Restart the server right after the update. Details: `source/skm4flags/README.md`.

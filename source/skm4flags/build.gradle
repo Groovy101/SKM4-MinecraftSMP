@@ -1,0 +1,31 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.151'
+}
+version = mod_version
+group = 'dev.skm4.flags'
+base { archivesName = 'skm4flags-1.21.1' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+// The probe drives the game for pictures and measurements. It never goes into the jar.
+sourceSets { probe { compileClasspath += main.output; runtimeClasspath += main.output } }
+
+neoForge {
+    version = '21.1.268'          // same as the pack
+    accessTransformers.from 'src/main/resources/META-INF/accesstransformer.cfg'
+    runs {
+        client { client(); programArguments.addAll '--username', 'Tester', '--width', '1280', '--height', '720'; jvmArgument '-Xmx2500M'; if (project.hasProperty('join')) programArguments.addAll '--quickPlayMultiplayer', project.join }
+        client2 { client(); gameDirectory = file('run-client2'); programArguments.addAll '--username', 'Second', '--width', '854', '--height', '480'; jvmArgument '-Xmx2000M'; if (project.hasProperty('join')) programArguments.addAll '--quickPlayMultiplayer', project.join }
+        server { server(); programArgument '--nogui'; gameDirectory = file('run-server'); jvmArgument '-Xmx2G' }
+    }
+    mods { skm4flags { sourceSet sourceSets.main }; if (project.hasProperty('probe')) skm4flagsprobe { sourceSet sourceSets.probe } }
+}
+
+neoForge.addModdingDependenciesTo sourceSets.probe
+
+// Only needed to compile the hooks into these mods; flags also run without them. Same versions as the pack (copied from its mods).
+dependencies { compileOnly fileTree('libs'); probeCompileOnly fileTree('libs') }
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 21 }
+processResources { inputs.property 'version', version; filesMatching('META-INF/neoforge.mods.toml') { expand version: version } }
+jar { manifest { attributes 'Implementation-Version': version } }

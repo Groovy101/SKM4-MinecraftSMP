@@ -1,0 +1,6 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "test only"
+[[mods]]
+modId = "skm4flagsprobe"
+version = "1"
