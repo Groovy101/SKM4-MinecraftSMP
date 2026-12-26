@@ -27,7 +27,7 @@ import static dev.skm4.menu.stage.Calc.*;
  * The buttons stay the ones of the game and of other mods. Each gets a key of the school in front of it that presses it.
  */
 final class Pause {
-    /** How a button of the game is shown. row 1 to 4: the column on the left, 0: the small ones in the corner. wide: its share of the row. */
+    /** How a button of the game is shown. row 1 to 4: the column on the left, 5: under the figure, 0: the small ones in the corner. wide: its share of the row. */
     private record Item(String label, String icon, Ui.Paint paint, int row, int wide, String hint) {}
     private record Pair(KeyButton key, Button real, Item item) {}
 
@@ -41,6 +41,7 @@ final class Pause {
         ITEMS.put("fml.menu.mods", new Item("MODS", "mods", Ui.CREAM, 3, 66, "WHAT IS IN THIS PACK"));
         ITEMS.put("menu.disconnect", new Item("LEAVE SERVER", "quit", Ui.RED, 4, 1, "BACK TO THE MAIN MENU"));
         ITEMS.put("menu.returnToMenu", new Item("SAVE AND LEAVE", "quit", Ui.RED, 4, 1, "SAVES THE WORLD, THEN THE MAIN MENU"));
+        ITEMS.put("screen.skm4core.skin.open", new Item("CHANGE SKIN", "skin", Ui.CREAM, 5, 1, "YOUR OWN PICTURE, OR A MINECRAFT NAME"));
         ITEMS.put("menu.shareToLan", new Item("OPEN TO LAN", null, Ui.CREAM, 0, 1, "LET OTHERS IN THIS HOUSE JOIN"));
         ITEMS.put("menu.playerReporting", new Item("PLAYERS", null, Ui.CREAM, 0, 1, "WHO IS HERE, MUTE OR REPORT SOMEBODY"));
         ITEMS.put("menu.server_links", new Item("LINKS", null, Ui.CREAM, 0, 1, "PAGES OF THIS SERVER"));
@@ -135,6 +136,8 @@ final class Pause {
                 x += w + GAP;
             }
         }
+        // under the name board, which has whole pixels and not the size of the grid
+        for (Pair p : pairs) if (p.item.row == 5) Menu.set(p.key, gui, FIGURE - 50, FEET + 30 * ui.px / ui.scale, 100, 14);
         // the small ones: from the corner to the left, and up when a line is full
         double x = RIGHT, y = 249;
         for (int i = pairs.size() - 1; i >= 0; i--) {
