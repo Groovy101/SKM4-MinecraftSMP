@@ -52,6 +52,6 @@ enum Boards {
     }
 
     int[] box(AbstractWidget w) {
-        return w instanceof AbstractSelectionList<?> ? list : w instanceof EditBox ? search : w instanceof AbstractSliderButton ? buttons.get("slider") : buttons.get(Menu.key(w));
+        return w instanceof AbstractSelectionList<?> ? list : w instanceof EditBox ? search : w instanceof AbstractSliderButton ? buttons.get("slider") : this == OPTIONS && w instanceof LockIconButton ? new int[] {410, 63, 18, 18} : this == OPTIONS && Menu.key(w).equals("options.generic_value") ? new int[] {243, 63, 163, 18} : buttons.get(Menu.key(w));
     }
 }

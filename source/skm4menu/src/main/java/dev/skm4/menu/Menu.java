@@ -38,8 +38,8 @@ public final class Menu {
     private static CompletableFuture<Picture[]> pictures;
     private static Stage stage;
     private static Show show;
-    private static Ui ui;
-    private static Front front;
+    static Ui ui;
+    static Front front;
     /** Something went wrong: the normal menu of the game is used until the next start. */
     private static boolean broken;
 
@@ -130,6 +130,7 @@ public final class Menu {
             if (s == null) return;
             if (s instanceof TitleScreen) s.init(mc, s.width, s.height);
             else if (mc.level == null && (s.getClass() == DisconnectedScreen.class || Boards.of(s) != null)) mc.setScreen(new TitleScreen());
+            else if (mc.level != null && (Pause.is(s) || Pause.page(s))) s.init(mc, s.width, s.height);
             else if (joining(s)) for (GuiEventListener l : s.children()) if (l instanceof AbstractWidget w) w.visible = true;
         });
     }
@@ -149,12 +150,12 @@ public final class Menu {
         return Joining.active() && (s.getClass() == ConnectScreen.class || s instanceof LevelLoadingScreen || s.getClass() == ReceivingLevelScreen.class || s instanceof ProgressScreen && Joining.toServer());
     }
 
-    private static Boards board(Screen s) { return away() ? Boards.of(s) : null; }
+    private static Boards board(Screen s) { return away() || Pause.page(s) ? Boards.of(s) : null; }
 
     /** Buttons on this screen get the look of the school. */
-    private static boolean styled(Screen s) { return s != null && !broken && stage != null && (whole(s) || board(s) != null || plain(s)); }
+    private static boolean styled(Screen s) { return s != null && !broken && stage != null && (whole(s) || board(s) != null || plain(s) || Pause.is(s)); }
     /** Small screens between the boards: the game places everything, only the buttons look like ours. */
-    private static boolean plain(Screen s) { return away() && !whole(s) && s.getClass().getName().startsWith("net.minecraft.client.gui.screens."); }
+    private static boolean plain(Screen s) { return away() ? !whole(s) && s.getClass().getName().startsWith("net.minecraft.client.gui.screens.") : Pause.page(s); }
     public static boolean styled() { return styled(Minecraft.getInstance().screen); }
     public static boolean listOnBoard() { Screen s = Minecraft.getInstance().screen; return s != null && !broken && stage != null && board(s) != null; }
 
@@ -187,6 +188,9 @@ public final class Menu {
         } else if (board(s) == Boards.MODS) {
             // the board has room for the list: no sort buttons and no page about one mod
             for (GuiEventListener w : new ArrayList<>(e.getListenersList())) if (!(w instanceof AbstractWidget a) || Boards.MODS.box(a) == null) { if (s.getFocused() == w) s.clearFocus(); e.removeListener(w); }
+        } else if (Pause.is(s) && ready()) {
+            measure();
+            Pause.init(e);
         }
         place(s);
     }
@@ -265,7 +269,10 @@ public final class Menu {
         }
     }
 
-    private static void set(AbstractWidget w, double gui, double x, double y, double wide, double high) {
+    private static void measure() { Window w = Minecraft.getInstance().getWindow(); ui.measure(w.getWidth(), w.getHeight()); }
+    static Ui.Key keyOf(AbstractWidget w) { return KEYS.computeIfAbsent(w, q -> new Ui.Key()); }
+
+    static void set(AbstractWidget w, double gui, double x, double y, double wide, double high) {
         int x1 = (int) Math.round(ui.x(x) / gui), y1 = (int) Math.round(ui.y(y) / gui);
         w.setRectangle((int) Math.round(ui.x(x + wide) / gui) - x1, (int) Math.round(ui.y(y + high) / gui) - y1, x1, y1);
     }
@@ -462,16 +469,18 @@ public final class Menu {
         double gui = Minecraft.getInstance().getWindow().getGuiScale();
         boolean typing = typing();
         int i = 0;
-        for (GuiEventListener l : s.children()) {
+        for (GuiEventListener l : new ArrayList<>(s.children())) {
             if (l instanceof AbstractSliderButton q) { if (there) slider(q, gui, x, y, dt, typing); i++; continue; }
             if (!(l instanceof AbstractButton b) || !ours(s, b)) continue;
-            Ui.Key k = KEYS.computeIfAbsent(b, q -> { Ui.Key n = new Ui.Key(); n.age = -1; return n; });
+            double wait = there ? -.015 * Math.min(i, 9) : -1;
+            Ui.Key k = KEYS.computeIfAbsent(b, q -> { Ui.Key n = new Ui.Key(); n.age = wait; return n; });
             if (!there) { k.age = -.05 * i++; b.visible = false; continue; }
             b.visible = true;
             i++;
             touch(b, k, x, y, typing);
             k.update(dt);
-            double[] box = {b.getX() * gui, b.getY() * gui, b.getWidth() * gui, b.getHeight() * gui};
+            // the game puts its rows close together, and our buttons have a side below the face
+            double[] box = {b.getX() * gui, b.getY() * gui, b.getWidth() * gui, (b.getHeight() - (plain(s) && board(s) == null ? 2 : 0)) * gui};
             Look o = b instanceof KeyButton q ? new Look(q.label, q.icon, q.paint, q.letter) : look(b);
             ui.button(k, o.label, o.icon, o.paint, box[0], box[1], box[2], box[3], front.letter(o.label, o.icon, o.letter, box));
         }
@@ -482,6 +491,9 @@ public final class Menu {
     private static boolean ours(Screen s, AbstractWidget b) {
         // between the boards only plain buttons that stand on the screen itself; what is in a list scrolls and stays with the game
         if (plain(s) && board(s) == null && (b.getClass() != Button.class && b.getClass() != CycleButton.class || !s.children().contains(b))) return false;
+        if (Pause.is(s)) return Pause.ours(b);
+        // the lock beside the difficulty is a picture although it has a name
+        if (b instanceof LockIconButton) return false;
         if (!b.getMessage().getString().isBlank()) return true;
         if (TEST && KEYS.putIfAbsent(b, new Ui.Key()) == null) SKM4Menu.LOG.info("[SKM4 Menu] A button without writing: {}", b.getClass().getName());
         return false;
@@ -513,7 +525,8 @@ public final class Menu {
 
     /** The ground of a screen that the game draws itself. True: done, the game does not have to. */
     public static boolean background(Screen s, GuiGraphics g) {
-        if (broken || !away() || whole(s) || !ready()) return false;
+        if (!away()) return inWorld(s, g);
+        if (broken || whole(s) || !ready()) return false;
         if (Minecraft.getInstance().getOverlay() != null) return true;   // the loading picture lies over it anyway
         try {
             loaded = true;
@@ -531,10 +544,20 @@ public final class Menu {
                 if (key.equals("selectWorld.data_read") || key.equals("selectWorld.resource_load")) front.waiting("OPENING YOUR WORLD", "BIG MODPACK. THIS CAN TAKE A MINUTE.", 1);
                 else front.waiting(s.getTitle().getString().toUpperCase(Locale.ROOT).replace("…", "").replaceAll("[. ]+$", ""), "", 1);
             }
-            if (b != null) {
-                boolean there = there();
+            if (b != null) furnish(s, b, there(), show.arrived() >= 1, dt);
+            ui.end();
+            BufferUploader.invalidate();
+            return true;
+        } catch (Throwable e) {
+            fail(e);
+            return false;
+        }
+    }
+
+    /** Heading, list ground and search field of a board. */
+    private static void furnish(Screen s, Boards b, boolean there, boolean still, double dt) {
                 double a = there ? Math.min(1, lift += dt / .22) : (lift = 0);
-                if (screen != s) { screen = s; if (show.arrived() >= 1) lift = 1; }
+                if (screen != s) { screen = s; if (still) a = lift = 1; }
                 if (b.list != null) front.pane(b.list[0], b.list[1], b.list[2], b.list[3], a);
                 for (GuiEventListener l : s.children()) if (l instanceof EditBox q && b.search != null) {
                     front.field(b.search[0], b.search[1], b.search[2], b.search[3], q.isFocused(), a);
@@ -542,9 +565,27 @@ public final class Menu {
                 }
                 front.heading(b.title, 28, 44, a);
                 for (GuiEventListener l : s.children()) if (l instanceof AbstractWidget w && b.box(w) != null) w.visible = there;
+    }
+
+    /** The pause menu and the pages behind it: the ground is the world itself. */
+    private static boolean inWorld(Screen s, GuiGraphics g) {
+        boolean pause = Pause.is(s);
+        if (broken || !pause && !Pause.page(s) || !ready()) return false;
+        try {
+            now = Pause.step();
+            Boards b = board(s);
+            if (!pause) ((Blur) s).skm4menu$blur(Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
+            g.flush();
+            Window w = Minecraft.getInstance().getWindow();
+            ui.begin(w.getWidth(), w.getHeight(), net.minecraft.Util.getMillis() / 1000.);
+            if (pause) Pause.background(s, g, now);
+            else {
+                place(s);
+                Pause.pageGround(b == null ? 1 : 0);
+                if (b == Boards.OPTIONS) ui.sign(ui.x(18), ui.y(37), ui.x(462), ui.y(221), 1);   // in the school the buttons hang on a blackboard
+                if (b != null) furnish(s, b, true, false, now);
             }
-            ui.end();
-            BufferUploader.invalidate();
+            finish();
             return true;
         } catch (Throwable e) {
             fail(e);
@@ -556,13 +597,14 @@ public final class Menu {
 
     /** After the game has drawn a board screen: the buttons. */
     public static void after(Screen s, GuiGraphics g) {
-        if (broken || stage == null || !away() || board(s) == null && !plain(s)) return;
+        if (broken || stage == null || board(s) == null && !plain(s) && !Pause.is(s)) return;
         try {
             g.flush();
             Window w = Minecraft.getInstance().getWindow();
-            ui.begin(w.getWidth(), w.getHeight(), show.clock);
+            ui.begin(w.getWidth(), w.getHeight(), away() ? show.clock : net.minecraft.Util.getMillis() / 1000.);
             double x = Minecraft.getInstance().mouseHandler.xpos() * w.getWidth() / w.getScreenWidth(), y = Minecraft.getInstance().mouseHandler.ypos() * w.getHeight() / w.getScreenHeight();
-            keys(s, x, y, now, plain(s) || there());
+            keys(s, x, y, now, !away() || plain(s) || there());
+            if (Pause.is(s)) Pause.hint(now);
             finish();
         } catch (Throwable e) {
             fail(e);
@@ -571,7 +613,7 @@ public final class Menu {
 
     /* ---------- the school itself ---------- */
 
-    private static double now;
+    static double now;
 
     /** Seconds since the last picture. After a hitch the pair runs on from where it was, without a jump. */
     private static double step() {
@@ -684,6 +726,8 @@ public final class Menu {
     /** Pictures per second while nobody looks at the menu. */
     public static int limit(int wanted) {
         Minecraft mc = Minecraft.getInstance();
+        // FPS Reducer holds the pause menu at 10 pictures per second, which makes every key stutter
+        if (wanted < 60 && !broken && (mc.isWindowActive() || TEST) && (Pause.is(mc.screen) || Pause.page(mc.screen))) return Math.max(wanted, Math.min(60, mc.options.framerateLimit().get()));
         return broken || stage == null || mc.level != null || mc.getOverlay() != null || Joining.active() || mc.isWindowActive() || TEST ? wanted : Math.min(wanted, 15);
     }
 

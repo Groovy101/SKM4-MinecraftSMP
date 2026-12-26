@@ -11,7 +11,7 @@ import java.util.List;
 final class Settings {
     /** Address behind the Join button. Empty: the SKM4 entry of the server list, and without one the list itself. */
     static String server = "";
-    static boolean on = true, sounds = true;
+    static boolean on = true, sounds = true, pause = true;
 
     private Settings() {}
 
@@ -20,7 +20,7 @@ final class Settings {
         try {
             if (!Files.exists(p)) {
                 Files.write(p, List.of("# SKM4 menu", "# Address behind the JOIN SKM4 button, for example play.example.com:25565.", "# Empty: the entry with SKM4 in its name from the server list; without one the button opens the list.",
-                        "server =", "# false brings the normal menu of the game back.", "enabled = true", "# Sounds of the buttons and of the school.", "sounds = true"));
+                        "server =", "# false brings the normal menu of the game back.", "enabled = true", "# false: the pause menu (Escape) and its pages keep the look of the game.", "pause = true", "# Sounds of the buttons and of the school.", "sounds = true"));
                 return;
             }
             for (String line : Files.readAllLines(p)) {
@@ -30,6 +30,7 @@ final class Settings {
                 switch (line.substring(0, i).trim()) {
                     case "server" -> server = v;
                     case "enabled" -> on = !v.equals("false");
+                    case "pause" -> pause = !v.equals("false");
                     case "sounds" -> sounds = !v.equals("false");
                     default -> {}
                 }

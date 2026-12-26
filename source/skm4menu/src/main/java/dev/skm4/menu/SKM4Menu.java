@@ -20,6 +20,8 @@ public final class SKM4Menu {
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Closing e) -> Joining.closing(e.getScreen()));
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (ScreenEvent.Init.Post e) -> Menu.afterInit(e));
         NeoForge.EVENT_BUS.addListener((ScreenEvent.KeyPressed.Pre e) -> Menu.key(e));
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (net.neoforged.neoforge.client.event.RenderGuiEvent.Pre e) -> { if (Pause.hidesHud()) e.setCanceled(true); });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderHandEvent e) -> { if (Pause.hidesHud()) e.setCanceled(true); });
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> Menu.tick());
     }
 }

@@ -1,0 +1,270 @@
+package dev.skm4.menu;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import dev.skm4.menu.stage.*;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.*;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.*;
+import net.minecraft.client.gui.screens.achievement.StatsScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.player.LocalPlayer;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.client.gui.ModListScreen;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import java.util.*;
+
+import static dev.skm4.menu.stage.Calc.*;
+
+/**
+ * The menu behind Escape, in the look of the main menu: keys on the left, on the right the player's own figure in front of the world.
+ * The buttons stay the ones of the game and of other mods. Each gets a key of the school in front of it that presses it.
+ */
+final class Pause {
+    /** How a button of the game is shown. row 1 to 4: the column on the left, 0: the small ones in the corner. wide: its share of the row. */
+    private record Item(String label, String icon, Ui.Paint paint, int row, int wide, String hint) {}
+    private record Pair(KeyButton key, Button real, Item item) {}
+
+    private static final Map<String, Item> ITEMS = new LinkedHashMap<>();
+    static {
+        ITEMS.put("menu.returnToGame", new Item("BACK TO GAME", "play", Ui.GOLD, 1, 1, "ESC DOES THE SAME"));
+        ITEMS.put("gui.advancements", new Item("ADVANCEMENTS", "credits", Ui.BLUE, 2, 1, "WHAT YOU HAVE DONE, AND WHAT IS NEXT"));
+        ITEMS.put("gui.stats", new Item("STATISTICS", "stats", Ui.GREEN, 2, 1, "BLOCKS, MILES, MOBS: YOUR NUMBERS"));
+        ITEMS.put("menu.options", new Item("OPTIONS", "options", Ui.CREAM, 3, 76, "SOUND, VIDEO, CONTROLS"));
+        ITEMS.put("screen.skm4core.keys.open", new Item("KEYS", "keys", Ui.CREAM, 3, 66, "WHICH KEY DOES WHAT"));
+        ITEMS.put("fml.menu.mods", new Item("MODS", "mods", Ui.CREAM, 3, 66, "WHAT IS IN THIS PACK"));
+        ITEMS.put("menu.disconnect", new Item("LEAVE SERVER", "quit", Ui.RED, 4, 1, "BACK TO THE MAIN MENU"));
+        ITEMS.put("menu.returnToMenu", new Item("SAVE AND LEAVE", "quit", Ui.RED, 4, 1, "SAVES THE WORLD, THEN THE MAIN MENU"));
+        ITEMS.put("menu.shareToLan", new Item("OPEN TO LAN", null, Ui.CREAM, 0, 1, "LET OTHERS IN THIS HOUSE JOIN"));
+        ITEMS.put("menu.playerReporting", new Item("PLAYERS", null, Ui.CREAM, 0, 1, "WHO IS HERE, MUTE OR REPORT SOMEBODY"));
+        ITEMS.put("menu.server_links", new Item("LINKS", null, Ui.CREAM, 0, 1, "PAGES OF THIS SERVER"));
+        ITEMS.put("menu.feedback", new Item("FEEDBACK", null, Ui.CREAM, 0, 1, "GOES TO MOJANG, NOT TO SKM4"));
+        ITEMS.put("menu.sendFeedback", new Item("FEEDBACK", null, Ui.CREAM, 0, 1, "GOES TO MOJANG, NOT TO SKM4"));
+        ITEMS.put("menu.reportBugs", new Item("REPORT BUGS", null, Ui.CREAM, 0, 1, "GOES TO MOJANG, NOT TO SKM4"));
+        ITEMS.put("screen.skm4core.minimap.school", new Item("MAP: SCHOOL", null, Ui.CREAM, 0, 1, "THE FRAME AROUND THE SMALL MAP"));
+        ITEMS.put("screen.skm4core.minimap.plain", new Item("MAP: PLAIN", null, Ui.CREAM, 0, 1, "THE FRAME AROUND THE SMALL MAP"));
+    }
+
+    private static final int X = 24, WIDE = 222, GAP = 6, RIGHT = 472, FIGURE = 372, FEET = 182;
+    /** Top and height of the four rows on the grid. */
+    private static final int[][] ROWS = {{110, 34}, {152, 20}, {180, 20}, {208, 20}};
+
+    private static final List<Pair> pairs = new ArrayList<>();
+    private static Screen on;
+    private static double shown, hop, hopSpeed, turn, nod;
+    private static boolean ready;
+    private static long last;
+
+    private Pause() {}
+
+    /* ---------- which screens ---------- */
+
+    static boolean is(Screen s) { return s != null && Settings.pause && s.getClass() == PauseScreen.class && ((PauseScreen) s).showsPauseMenu() && Minecraft.getInstance().level != null; }
+
+    /** Pages one gets to from the pause menu. In a world everything else keeps its own look: chests, books, chat, screens of mods. */
+    static boolean page(Screen s) {
+        if (!Settings.pause || s == null || Minecraft.getInstance().level == null) return false;
+        String n = s.getClass().getName();
+        return n.startsWith("net.minecraft.client.gui.screens.options.") || n.startsWith("net.minecraft.client.gui.screens.packs.") || n.startsWith("net.minecraft.client.gui.screens.PauseScreen$")
+                || s.getClass() == ModListScreen.class || s.getClass() == StatsScreen.class || s.getClass() == ShareToLanScreen.class || s.getClass() == ConfirmLinkScreen.class || s.getClass() == net.minecraft.client.gui.screens.multiplayer.ServerLinksScreen.class;
+    }
+
+    /** Hearts, hotbar, map and the own hand are not needed behind the menu and only make it hard to read. */
+    static boolean hidesHud() { Screen s = Minecraft.getInstance().screen; return Menu.styled() && (is(s) || page(s)); }
+
+    /* ---------- buttons ---------- */
+
+    static void init(ScreenEvent.Init.Post e) {
+        Screen s = e.getScreen();
+        pairs.clear();
+        for (GuiEventListener l : new ArrayList<>(e.getListenersList())) {
+            if (l instanceof StringWidget t) t.visible = false;
+            if (!(l instanceof Button b) || b.getClass() != Button.class || b.getMessage().getString().isBlank()) continue;
+            Item i = item(b);
+            KeyButton k = new KeyButton(i.row == 1 ? "resume" : "pause", i.label, i.icon, i.paint, i.row == 1 ? 2 : 1, () -> press(b));
+            if (i.hint == null) k.setTooltip(b.getTooltip());
+            pairs.add(new Pair(k, b, i));
+            e.removeListener(b);
+        }
+        // in the order in which one reads them, for the Tab key
+        pairs.sort(Comparator.comparingInt(p -> p.item.row == 0 ? 9 : p.item.row));
+        for (Pair p : pairs) e.addListener(p.key);
+        s.clearFocus();
+        if (on != s) { on = s; shown = 0; hop = -.35; hopSpeed = 0; }
+        boolean back = shown > 0;
+        for (Pair p : pairs) Menu.keyOf(p.key).age = back ? 9 : -.02 - .035 * (p.item.row == 0 ? 4 : p.item.row - 1);
+    }
+
+    private static void press(Button b) {
+        // the player may have been sent out of the world, or have died, while the key went down
+        if (is(Minecraft.getInstance().screen) && b.active) b.onPress();
+    }
+
+    private static Item item(Button b) {
+        String key = Menu.key(b);
+        // the game has one word for it in many places, here it can only be this one
+        if (key.equals("menu.disconnect") || key.equals("disconnect.disconnect") || b.getMessage().equals(net.minecraft.network.chat.CommonComponents.GUI_DISCONNECT)) key = "menu.disconnect";
+        Item i = ITEMS.get(key);
+        return i != null ? i : new Item(b.getMessage().getString().toUpperCase(Locale.ROOT).replace("…", ""), null, Ui.CREAM, 0, 1, null);
+    }
+
+    /** True for the buttons that are drawn as keys. Pictures of other mods draw themselves. */
+    static boolean ours(AbstractWidget b) { return b instanceof KeyButton; }
+
+    static void place(Screen s) {
+        Ui ui = Menu.ui;
+        double gui = Minecraft.getInstance().getWindow().getGuiScale();
+        for (Pair p : pairs) {
+            Item now = item(p.real);   // a switch changes its writing
+            p.key.name(now.label);
+            p.key.active = p.real.active;
+        }
+        for (int row = 1; row <= ROWS.length; row++) {
+            double all = 0, n = 0, x = X;
+            for (Pair p : pairs) if (p.item.row == row) { all += p.item.wide; n++; }
+            for (Pair p : pairs) if (p.item.row == row) {
+                double w = (WIDE - GAP * (n - 1)) * p.item.wide / all;
+                Menu.set(p.key, gui, x, ROWS[row - 1][0], w, ROWS[row - 1][1]);
+                x += w + GAP;
+            }
+        }
+        // the small ones: from the corner to the left, and up when a line is full
+        double x = RIGHT, y = 249;
+        for (int i = pairs.size() - 1; i >= 0; i--) {
+            Pair p = pairs.get(i);
+            if (p.item.row != 0) continue;
+            double w = Math.min(120, Letters.width(p.key.label) + 13);
+            if (x - w < X + WIDE + 14) { x = RIGHT; y -= 20; }
+            Menu.set(p.key, gui, x - w, y, w, 14);
+            x -= w + GAP;
+        }
+        // little pictures of other mods, in their own size, in the other corner. The one of Quark goes last: it has a speech bubble to its right.
+        double px = ui.x(X - 1) / gui, py = ui.y(268) / gui;
+        List<AbstractWidget> small = new ArrayList<>();
+        for (GuiEventListener l : s.children()) if (l instanceof AbstractWidget w && !(l instanceof KeyButton) && !(l instanceof StringWidget) && w.visible) small.add(w);
+        small.sort(Comparator.comparing(w -> w.getClass().getName().contains("quark")));
+        for (AbstractWidget w : small) {
+            w.setPosition((int) Math.round(px), (int) Math.round(py - w.getHeight()));
+            px += w.getWidth() + 3;
+        }
+    }
+
+    /* ---------- pictures ---------- */
+
+    static double step() {
+        long t = System.nanoTime();
+        double dt = last == 0 ? 0 : Math.min(.05, (t - last) / 1e9);
+        last = t;
+        return dt;
+    }
+
+    /** Behind the buttons: a shade on the left, the logo, the figure. */
+    static void background(Screen s, GuiGraphics g, double dt) {
+        Ui ui = Menu.ui;
+        shown = Math.min(1, shown + dt / .28);
+        place(s);
+        double a = ss(0, 1, shown), slide = Math.pow(1 - shown, 3);
+        ui.rect(0, 0, ui.width, ui.height, Ui.see(0x1a0c06, .16 * a));
+        double edge = ui.x(330);
+        ui.across(0, 0, edge * .45, ui.height, Ui.see(0x1a0c06, .74 * a), Ui.see(0x1a0c06, .62 * a));
+        ui.across(edge * .45, 0, edge, ui.height, Ui.see(0x1a0c06, .62 * a), Ui.see(0x1a0c06, 0));
+        ui.shade(0, ui.height * .72, ui.width, ui.height, Ui.see(0x1a0c06, 0), Ui.see(0x1a0c06, .5 * a));
+        ui.logo(27 - 14 * slide, 20, 216, a);
+        ui.end();
+        BufferUploader.invalidate();
+        figure(g, dt, a);
+        ui.begin(ui.width, ui.height, Util.getMillis() / 1000.);
+        plate(a);
+    }
+
+    /** The player as they are now, with what they wear and hold. The head follows the mouse. */
+    private static void figure(GuiGraphics g, double dt, double a) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer p = mc.player;
+        if (p == null || a <= 0) return;
+        Ui ui = Menu.ui;
+        boolean glad = false;
+        for (Pair q : pairs) if (q.item.row == 1) { Ui.Key k = Menu.keyOf(q.key); glad = k.over || k.focus; }
+        // one hop when the way back into the game is in sight
+        if (glad && !ready && Math.abs(hop) < .02) hopSpeed = 1.7;
+        ready = glad;
+        for (int i = 0; i < 4; i++) {
+            double h = dt / 4;
+            hopSpeed += (hop > 0 ? -9.5 : -hop * 260 - hopSpeed * 22) * h;
+            hop += hopSpeed * h;
+            if (hop < 0 && hopSpeed < -.6 && shown >= 1) { hopSpeed *= -.12; hop = 0; }
+        }
+        double gui = mc.getWindow().getGuiScale(), x = ui.x(FIGURE), feet = ui.y(FEET), size = 74 * ui.scale;
+        double mx = mc.mouseHandler.xpos() * ui.width / Math.max(1, mc.getWindow().getScreenWidth()), my = mc.mouseHandler.ypos() * ui.height / Math.max(1, mc.getWindow().getScreenHeight());
+        turn = follow(turn, clamp((x - mx) / ui.width * 1.6, -1, 1), 12, dt);
+        nod = follow(nod, clamp((feet - 1.6 * size - my) / ui.height * 1.5, -1, 1), 12, dt);
+        // shadow on the ground under the feet, smaller in the air
+        ui.begin(ui.width, ui.height, 0);
+        double air = 1 - .4 * clamp(hop * 2);
+        for (int i = 0; i < 4; i++) { double r = (30 - i * 6) * air * ui.scale, v = (7 - i * 1.5) * ui.scale; ui.rect(x - r, feet - v, x + r, feet + v * .6, Ui.see(0x0a0503, .17 * a)); }
+        ui.end();
+        BufferUploader.invalidate();
+
+        float body = p.yBodyRot, bodyO = p.yBodyRotO, yaw = p.getYRot(), pitch = p.getXRot(), head = p.yHeadRot, headO = p.yHeadRotO;
+        float base = 180 + 14;   // turned a little towards the buttons
+        p.yBodyRot = p.yBodyRotO = base + (float) turn * 12;
+        p.setYRot(base + (float) turn * 42);
+        p.setXRot((float) -nod * 26);
+        p.yHeadRot = p.yHeadRotO = p.getYRot();
+        Quaternionf pose = new Quaternionf().rotateZ((float) Math.PI), tilt = new Quaternionf().rotateX((float) Math.toRadians(-4));
+        pose.mul(tilt);
+        float s = (float) (size / gui / p.getScale());
+        try {
+            InventoryScreen.renderEntityInInventory(g, (float) (x / gui), (float) ((feet - hop * size) / gui), s, new Vector3f(), pose, tilt, p);
+        } finally {
+            p.yBodyRot = body; p.yBodyRotO = bodyO; p.setYRot(yaw); p.setXRot(pitch); p.yHeadRot = head; p.yHeadRotO = headO;
+        }
+        g.flush();
+        // the figure has depth, and nothing may disappear behind it
+        RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+        com.mojang.blaze3d.platform.Lighting.setupFor3DItems();
+    }
+
+    /** Name and what is going on, on a small board under the feet. */
+    private static void plate(double a) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        Ui ui = Menu.ui;
+        String name = mc.player.getGameProfile().getName().toUpperCase(Locale.ROOT), more;
+        var server = mc.getSingleplayerServer();
+        int here = mc.getConnection() == null ? 1 : mc.getConnection().getOnlinePlayers().size();
+        String people = here == 1 ? "ONLY YOU ONLINE" : here + " PLAYERS ONLINE";
+        if (server != null) more = server.isPublished() ? people : "THE WORLD WAITS FOR YOU";
+        else {
+            PlayerInfo i = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(mc.player.getUUID());
+            more = people + (i == null || i.getLatency() <= 0 ? "" : "  " + i.getLatency() + " MS");
+        }
+        int k = ui.px;
+        double w = Math.max(Letters.width(name), Letters.width(more)) * k + 22 * k, x = ui.x(FIGURE), top = ui.y(FEET - 3), high = 30 * k;
+        ui.sign(Math.round(x - w / 2), Math.round(top), Math.round(x + w / 2), Math.round(top + high), a);
+        ui.alpha(a);
+        ui.shadowed(name, Math.round(x - Letters.width(name) * k / 2.), Math.round(top + 7 * k), k, 0xffffd84a, 0xff0a1512);
+        ui.shadowed(more, Math.round(x - Letters.width(more) * k / 2.), Math.round(top + 17 * k), k, 0xfffff3d0, 0xff0a1512);
+        ui.alpha(1);
+    }
+
+    /** After the buttons: the line that says what the one under the mouse does. */
+    static void hint(double dt) {
+        String now = "";
+        for (Pair p : pairs) { Ui.Key k = Menu.keyOf(p.key); if (k.enabled && (k.over || k.focus) && item(p.real).hint != null) now = item(p.real).hint; }
+        Menu.front.hint(now, 233, 1, dt);
+        for (Pair p : new ArrayList<>(pairs)) p.key.run();
+    }
+
+    /** The ground of the pages behind the pause menu: the same shade over everything, with the world blurred by the game. */
+    static void pageGround(double a) {
+        Ui ui = Menu.ui;
+        ui.rect(0, 0, ui.width, ui.height, Ui.see(0x1a0c06, .5 + .08 * a));
+    }
+}

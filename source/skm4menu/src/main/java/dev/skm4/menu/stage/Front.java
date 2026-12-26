@@ -67,15 +67,21 @@ public final class Front {
             double[] b = boxes != null && boxes[i] != null ? boxes[i] : box(m);
             ui.button(keys[i], m.label, m.icon, m.paint, b[0] - (1 - shown) * 40 * ui.scale, b[1], b[2], b[3], letter(m, b));
         }
-        if (!now.isEmpty()) hint = now;
-        hinted = follow(hinted, now.isEmpty() ? 0 : 1, 26, dt);
-        ui.alpha(shown * hinted);
-        double hy = ui.y(215) + (1 - hinted) * 3 * ui.px;
-        ui.strip(ui.x(24), hy, ui.x(24) + (Letters.width(hint) + 10) * ui.px, hy + 13 * ui.px);
-        ui.text(hint, Math.round(ui.x(24)) + 5 * ui.px, Math.round(hy) + 3 * ui.px, ui.px, 0xfffff3d0);
+        hint(now, 215, shown, dt);
         ui.alpha(shown * clamp((opened - .8) * 5));
         int small = ui.px < 3 ? ui.px : ui.px - 1;
         ui.outlined(version, ui.x(8), ui.y(264) - 7 * small, small, 0xffe8dfc4);
+        ui.alpha(1);
+    }
+
+    /** One line under the buttons: what the button under the mouse does. Empty: it goes away. */
+    public void hint(String now, double gy, double shown, double dt) {
+        if (!now.isEmpty()) hint = now;
+        hinted = follow(hinted, now.isEmpty() ? 0 : 1, 26, dt);
+        ui.alpha(shown * hinted);
+        double hy = ui.y(gy) + (1 - hinted) * 3 * ui.px;
+        ui.strip(ui.x(24), hy, ui.x(24) + (Letters.width(hint) + 10) * ui.px, hy + 13 * ui.px);
+        ui.text(hint, Math.round(ui.x(24)) + 5 * ui.px, Math.round(hy) + 3 * ui.px, ui.px, 0xfffff3d0);
         ui.alpha(1);
     }
 
