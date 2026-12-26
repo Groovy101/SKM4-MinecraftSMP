@@ -305,8 +305,9 @@ public class Hung extends HangingEntity {
         if (level() instanceof ServerLevel l && !Index.of(l.getServer()).doomed(uuid)) enter();
     }
     @Override public void remove(RemovalReason why) {
-        // Only Sable does this, when the last block of a craft is gone. The craft still has its place, so the item lands where players saw the piece.
-        if (why == RemovalReason.KILLED && !isRemoved() && level() instanceof ServerLevel) { gone("came off with its craft"); drop(item(), Vec3.ZERO); }
+        // Sable does this when the last block of a craft is gone. The craft still has its place, so the item lands where players saw the piece.
+        // WorldEdit does it too when it moves or takes back pieces, and there an item would be one too many.
+        if (why == RemovalReason.KILLED && !isRemoved() && level() instanceof ServerLevel && Craft.aboard(level(), position())) { gone("came off with its craft"); drop(item(), Vec3.ZERO); }
         super.remove(why);
         if (level() instanceof ServerLevel l && why.shouldDestroy()) Index.of(l.getServer()).drop(uuid);
     }

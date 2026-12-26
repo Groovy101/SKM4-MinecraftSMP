@@ -533,8 +533,15 @@ public final class Designer extends Screen {
         int view = bottom - top;
         if (paneHigh > view) { int h = Math.max(12, view * view / paneHigh), y = top + (view - h) * scroll / Math.max(1, paneHigh - view); g.fill(left + wide + 1, y, left + wide + 3, y + h, Bits.GOLD); }
         g.drawCenteredString(font, title, rx + (rw - 92) / 2, 9, 0xFFF4EAD0);
-        if (net.minecraft.Util.getMillis() < noteTill) g.drawCenteredString(font, note, width / 2, height - 17, 0xFFF2B01E);
-        else if (now.bytes() > Spec.BYTES) g.drawCenteredString(font, tr("too_big"), width / 2, height - 17, 0xFFFF6A5A);
+        if (net.minecraft.Util.getMillis() < noteTill) notice(g, note, 0xFFF2B01E);
+        else if (now.bytes() > Spec.BYTES) notice(g, tr("too_big").getString(), 0xFFFF6A5A);
+    }
+    /** Above the lower buttons, on a dark ground of its own. */
+    private void notice(GuiGraphics g, String s, int color) {
+        int w = font.width(s) / 2 + 5, y = bottom - 13;
+        g.fill(width / 2 - w, y - 4, width / 2 + w, y + 12, Bits.LINE);
+        g.fill(width / 2 - w + 1, y - 3, width / 2 + w - 1, y + 11, 0xFF201310);
+        g.drawCenteredString(font, s, width / 2, y, color);
     }
 
     /** The cloth flat and large; text and marks are placed here by dragging. */
