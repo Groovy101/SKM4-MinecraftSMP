@@ -26,6 +26,25 @@ public final class IntroNet {
         @Override public Type<Play> type() { return TYPE; }
     }
 
+    /** wanted: 0 nothing (any more), 1 the password, 2 a new password. min: how long a new one has to be. */
+    record Door(int wanted, int min) implements CustomPacketPayload {
+        static final Type<Door> TYPE = new Type<>(SKM4Intro.id("door"));
+        static final StreamCodec<ByteBuf, Door> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Door::wanted, ByteBufCodecs.VAR_INT, Door::min, Door::new);
+
+        @Override public Type<Door> type() { return TYPE; }
+    }
+
+    /** The password that was typed on the card. Not as a command: GriefLogger writes every command into its database, passwords and all. */
+    record Word(String password) implements CustomPacketPayload {
+        static final Type<Word> TYPE = new Type<>(SKM4Intro.id("word"));
+        static final StreamCodec<ByteBuf, Word> CODEC = StreamCodec.composite(ByteBufCodecs.stringUtf8(72), Word::password, Word::new);
+
+        @Override public Type<Word> type() { return TYPE; }
+
+        /** Records print what they hold, and packets are sometimes printed when something goes wrong. */
+        @Override public String toString() { return "Word"; }
+    }
+
     record State(int state) implements CustomPacketPayload {
         static final Type<State> TYPE = new Type<>(SKM4Intro.id("state"));
         static final StreamCodec<ByteBuf, State> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, State::state, State::new);
@@ -40,8 +59,15 @@ public final class IntroNet {
         var r = e.registrar("1").optional();
         r.playToClient(Offer.TYPE, Offer.CODEC, (p, ctx) -> Intro.offered(p.isNew, p.asked));
         r.playToClient(Play.TYPE, Play.CODEC, (p, ctx) -> Intro.offered(p.film));
+        r.playToClient(Door.TYPE, Door.CODEC, (p, ctx) -> Intro.door(p.wanted, p.min));
+        r.playToServer(Word.TYPE, Word.CODEC, (p, ctx) -> { if (ctx.player() instanceof ServerPlayer sp) Doorway.word(sp, p.password); });
         r.playToServer(State.TYPE, State.CODEC, (p, ctx) -> { if (ctx.player() instanceof ServerPlayer sp) IntroServer.state(sp, p.state); });
     }
+
+    /** Whether this server knows the card for the password. */
+    public static boolean asksHere(net.neoforged.neoforge.common.extensions.ICommonPacketListener c) { return c.hasChannel(Door.TYPE); }
+
+    public static void answer(net.neoforged.neoforge.common.extensions.ICommonPacketListener c, String password) { if (c.hasChannel(Word.TYPE)) c.send(new Word(password)); }
 
     /** From the client. A server without this mod is simply not told. */
     public static void report(net.neoforged.neoforge.common.extensions.ICommonPacketListener c, int state) {

@@ -65,10 +65,31 @@ public final class Titles {
     }
 
     /** What the player has to do now, on the black card. */
-    static void prompt(GuiGraphics g, Component text, float alpha, int width, int height) {
+    static void prompt(GuiGraphics g, Component text, float alpha, int width, int height) { prompt(g, text, alpha, 0.68F, width, height); }
+
+    /** The player's name on "Click to play", above the request. */
+    static void name(GuiGraphics g, String name, float alpha, int width, int height) {
+        Words w = new Words(name, true);
+        float air = 0.06F, cap = w.fit(height * 0.045F, air, width * 0.84F);
+        w.draw(g, (width - w.width(cap, air)) / 2, height * 0.69F, cap, air, LIGHT_GOLD, Look.GOLD, 0, (i, k) -> new Letter(alpha, 0, 0, 1));
+    }
+
+    /** A short line around a middle, y is what it stands on. It becomes smaller rather than wider than most. */
+    static void small(GuiGraphics g, String text, float x, float y, float cap, float most, int rgb, float alpha) {
+        if (text.isEmpty()) return;
+        Words w = new Words(text, false);
+        cap = w.fit(cap, 0.07F, most);
+        w.draw(g, x - w.width(cap, 0.07F) / 2, y, cap, 0.07F, rgb, rgb, 0, (i, k) -> new Letter(alpha, 0, 0, 1));
+    }
+
+    /** How wide that is. */
+    static float wide(String text, float cap, float most) { return Math.min(most, new Words(text, false).width(cap, 0.07F)); }
+
+    /** at: the line it stands on, as a part of the height. */
+    static void prompt(GuiGraphics g, Component text, float alpha, float at, int width, int height) {
         Words w = new Words(text.getString(), false);
         float air = 0.1F, cap = w.fit(height * 0.028F, air, width * 0.84F);
-        w.draw(g, (width - w.width(cap, air)) / 2, height * 0.68F, cap, air, Look.CREAM, Look.CREAM, 0, (i, k) -> new Letter(alpha, 0, 0, 1));
+        w.draw(g, (width - w.width(cap, air)) / 2, height * at, cap, air, Look.CREAM, Look.CREAM, 0, (i, k) -> new Letter(alpha, 0, 0, 1));
     }
 
     /** Somebody in the film speaks: name and words, written letter by letter. */

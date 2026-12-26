@@ -29,6 +29,29 @@ final class Overlay {
         Titles.prompt(g, Component.translatable("skm4intro.begin"), shown * (0.62F + 0.38F * beat(t)), width, height);
     }
 
+    /** "Click to play", or the place for the password. t: seconds the card is there. spin: seconds the flower is ahead. burst, out: seconds since the flower may burst and since the words go, below 0 before. bump: 0 to 1, a key was pressed. leanX, leanY: where the mouse is, -1 to 1. */
+    static void play(GuiGraphics g, String name, float t, float spin, float burst, float out, boolean words, float bump, float leanX, float leanY, int width, int height) {
+        g.fill(0, 0, width, height, 0xFF000000);
+        // Under the finger the flower gives way a little, then it bursts.
+        float size = 1 + bump - 0.2F * Ease.window(burst, 0, 0.08F, 0.08F, 0.2F), x = width / 2F, y = height / 2F, far = height * 0.016F;
+        g.pose().pushPose();
+        g.pose().translate(x + leanX * far, y + leanY * far, 0);
+        g.pose().scale(size, size, 1);
+        g.pose().translate(-x, -y, 0);
+        ring(g, t + spin, Ease.smooth(t, 0, 0.7F), Ease.span(burst, 0.08F, 0.65F), width, height);
+        g.pose().popPose();
+        float a = Ease.smooth(t, 0.1F, 0.6F) * (1 - Ease.smooth(out, 0, 0.2F));
+        Titles.name(g, name, a, width, height);
+        if (words) Titles.prompt(g, Component.translatable("skm4intro.play"), a * (0.62F + 0.38F * beat(t)), 0.755F, width, height);
+    }
+
+    /** One petal, golden or cream in turn, for a letter that nobody should read. */
+    static void letter(GuiGraphics g, float x, float y, float s, float turn, int which, float alpha) {
+        g.flush();
+        petal(g.bufferSource().getBuffer(Fx.FLAT_PETAL), g.pose().last().pose(), x, y, s, turn, which & 3, Titles.argb(alpha, which % 3 == 1 ? Look.CREAM : which % 3 == 2 ? 0xFFE3A0 : Look.GOLD));
+        g.flush();
+    }
+
     /** 1 on the first beat of every bar, and 0 between them. */
     private static float beat(float t) { return (float) Math.pow(0.5 + 0.5 * Math.cos(t * Mth.TWO_PI / Film.BAR), 3); }
 

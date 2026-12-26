@@ -22,6 +22,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class IntroServer {
     /** What a client may report. */
     public static final int WATCHING = 0, DONE = 1, BROKEN_OFF = 2;
+    /** The same for "Click to play": it is up, and the player has clicked. */
+    public static final int WAITING = 3, ENTERED = 4;
     /** Longer than the film, with time to spare: the black card waits for the player's click, and so does the skip question. Then the protection ends, whatever the client says. */
     private static final long SHIELD_MILLIS = 600_000;
     private static final long LANDING_MILLIS = 8_000;
@@ -44,6 +46,7 @@ public final class IntroServer {
         bus.addListener((LivingIncomingDamageEvent e) -> { if (e.getEntity() instanceof ServerPlayer p && shielded(p) && !e.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) e.setCanceled(true); });
         bus.addListener((LivingChangeTargetEvent e) -> { if (e.getNewAboutToBeSetTarget() instanceof ServerPlayer p && shielded(p)) e.setCanceled(true); });
         Replay.register();
+        Doorway.register();
         // One command for every film that is ready, see Films.
         bus.addListener((RegisterCommandsEvent e) -> { for (Films film : Films.shown()) e.getDispatcher().register(Commands.literal(film.id).executes(c -> Replay.ask(c.getSource(), film))); });
         bus.addListener((RegisterCommandsEvent e) -> e.getDispatcher().register(Commands.literal(Films.INTRO.id)
@@ -92,6 +95,7 @@ public final class IntroServer {
     }
 
     static void state(ServerPlayer p, int state) {
+        if (state >= WAITING) { Doorway.state(p, state); return; }
         UUID id = p.getUUID();
         Films asked = Replay.state(p, state);
         // Only the introduction is remembered.
@@ -126,6 +130,6 @@ public final class IntroServer {
     /** The first showing is on, and not only the moment after it. */
     static boolean watching(ServerPlayer p) { return shielded(p) && !WATCHERS.get(p.getUUID()).over; }
 
-    /** Asked by the courier: a letter waits until the film is over. */
-    public static boolean busy(ServerPlayer p) { return shielded(p) || Replay.busy(p); }
+    /** Asked by the courier: a letter waits until the film is over, or the player has clicked to play. */
+    public static boolean busy(ServerPlayer p) { return shielded(p) || Doorway.here(p) || Replay.busy(p); }
 }

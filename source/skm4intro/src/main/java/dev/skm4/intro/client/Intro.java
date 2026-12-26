@@ -86,9 +86,11 @@ public final class Intro {
         mod.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         mod.getEventBus().addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) -> e.enqueueWork(PackModels::keepOut));
         var bus = NeoForge.EVENT_BUS;
-        bus.addListener((ClientPlayerNetworkEvent.LoggingIn e) -> { stop(); waiting = false; });
-        bus.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> { stop(); waiting = false; });
+        bus.addListener((ClientPlayerNetworkEvent.LoggingIn e) -> { stop(); waiting = false; turned = 0; PlayCard.clear(); Password.clear(); });
+        bus.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> { stop(); waiting = false; PlayCard.clear(); Password.clear(); });
+        bus.addListener((net.neoforged.neoforge.client.event.ClientChatReceivedEvent.System e) -> guard("The password card", () -> { if (Password.heard(e.getMessage())) e.setCanceled(true); }));
         bus.addListener((ClientTickEvent.Post e) -> guard("The film", Intro::tick));
+        bus.addListener((ClientTickEvent.Post e) -> guard("Click to play", PlayCard::tick));
         bus.addListener(EventPriority.HIGHEST, (RenderFrameEvent.Pre e) -> guard("A picture", Intro::frame));
         bus.addListener((RenderHandEvent e) -> { if (playing()) e.setCanceled(true); });
         bus.addListener((RenderHighlightEvent.Block e) -> { if (playing()) e.setCanceled(true); });
@@ -99,7 +101,11 @@ public final class Intro {
         bus.addListener(EventPriority.HIGHEST, (RenderGuiEvent.Pre e) -> {
             if (!hides() || e.isCanceled()) return;
             e.setCanceled(true);
-            if (covers()) { guard("The card", () -> Overlay.waiting(e.getGuiGraphics(), (float) covered, 0, e.getGuiGraphics().guiWidth(), e.getGuiGraphics().guiHeight())); return; }
+            if (PlayCard.shows()) {
+                if (PlayCard.covers()) guard("Click to play", () -> PlayCard.draw(e.getGuiGraphics(), e.getGuiGraphics().guiWidth() / 2F, e.getGuiGraphics().guiHeight() / 2F, e.getGuiGraphics().guiWidth(), e.getGuiGraphics().guiHeight()));
+                return;
+            }
+            if (covers()) { guard("The card", () -> Overlay.waiting(e.getGuiGraphics(), (float) (turned + covered), 0, e.getGuiGraphics().guiWidth(), e.getGuiGraphics().guiHeight())); return; }
             guard("The look", () -> { if (time >= 0) Look.apply(grade, time); });
         });
         bus.addListener((RenderGuiEvent.Post e) -> { if (after > 0) flash(e.getGuiGraphics()); });
@@ -139,6 +145,8 @@ public final class Intro {
         } catch (RuntimeException | LinkageError e) {
             SKM4Intro.LOG.error("[SKM4 Intro] {} failed, the film ends here", what, e);
             waiting = false;
+            PlayCard.clear();
+            Password.clear();
             try {
                 end(true);
             } catch (RuntimeException | LinkageError again) {
@@ -154,12 +162,26 @@ public final class Intro {
     private static boolean covers() { return !playing() && waiting && !asked && covered < COVER && ready(); }
 
     /** Nothing of the game's own displays is to be seen. */
-    public static boolean hides() { return playing() || covers(); }
+    public static boolean hides() { return playing() || covers() || PlayCard.shows(); }
 
     /** Pop-ups wait a little longer: until the light at the end has gone and the entrance goes on. */
     public static boolean quiet() { return hides() || after > 0; }
 
-    public static View view() { return view; }
+    public static View view() { return view != null ? view : PlayCard.view(); }
+
+    /** The film for somebody new is coming, as soon as nothing is in its way. */
+    static boolean expected() { return waiting; }
+
+    /** Seconds the flower had already been there on the card for the password. The film's card goes on from there. */
+    private static double turned;
+
+    static void goOn(float seconds) { turned = seconds; }
+
+    /** The server wants a password (Password.LOGIN, REGISTER), or doesn't any more. min: how long a new one has to be. */
+    public static void door(int wanted, int min) { guard("The password card", () -> Password.door(wanted, min)); }
+
+    /** From a black card into the game. */
+    static void light() { after = 1; }
 
     public static long daytime(long real) { return sun < 0 ? real : (long) sun; }
 
@@ -167,13 +189,14 @@ public final class Intro {
     public static boolean holdsEntrance() {
         // Also behind the pause screen and whatever is opened from there: the film starts when the player is back in the game.
         Screen open = Minecraft.getInstance().screen;
-        return playing() || waiting && (ready() || !Entrance.running() && open != null && !(open instanceof ChatScreen));
+        return PlayCard.holds() || playing() || waiting && (ready() || !Entrance.running() && open != null && !(open instanceof ChatScreen));
     }
 
     /** The server's word on whether this player is new. In a world of your own the memory of this computer counts instead. */
     public static void offered(boolean isNew, boolean byCommand) {
         Minecraft mc = Minecraft.getInstance();
         if (playing()) return;
+        PlayCard.clear();
         which = Films.INTRO;
         late = retries = rest = 0;
         covered = 0;
@@ -182,6 +205,8 @@ public final class Intro {
         boolean first = mc.hasSingleplayerServer() ? !Seen.already() : isNew;
         waiting = first && IntroConfig.play();
         asked = false;
+        // Exactly one of the two cards.
+        if (!waiting) PlayCard.offer();
     }
 
     /** One of the other films, because the player asked for it. */
@@ -408,7 +433,7 @@ public final class Intro {
     static void overlay(GuiGraphics g, int width, int height) {
         guard("The titles", () -> {
             if (!playing()) return;
-            if (film == null) { Overlay.waiting(g, (float) (covered + black), asks < 0 ? 0 : Ease.smooth((float) (black - asks), 0, 0.9F), width, height); return; }
+            if (film == null) { Overlay.waiting(g, (float) (turned + covered + black), asks < 0 ? 0 : Ease.smooth((float) (black - asks), 0, 0.9F), width, height); return; }
             Overlay.bars(g, grade, time, width, height);
             film.overlay(g, time, width, height);
         });
