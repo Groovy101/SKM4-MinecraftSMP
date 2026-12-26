@@ -582,7 +582,11 @@ public final class Menu {
             else {
                 place(s);
                 Pause.pageGround(b == null ? 1 : 0);
-                if (b == Boards.OPTIONS) ui.sign(ui.x(18), ui.y(37), ui.x(462), ui.y(223), 1);   // in the school the buttons hang on a blackboard
+                if (b == Boards.OPTIONS) {   // in the school the buttons hang on a blackboard
+                    double top = ui.y(37), gui = w.getGuiScale();
+                    for (GuiEventListener l : s.children()) if (l instanceof AbstractWidget k && k.visible && k.getWidth() > 40) top = Math.min(top, (k.getY() - 6) * gui);   // mods hang buttons higher
+                    ui.sign(ui.x(18), top, ui.x(462), ui.y(223), 1);
+                }
                 if (b != null) furnish(s, b, true, false, now);
             }
             finish();

@@ -6,3 +6,8 @@ server =
 enabled = true
 # Sounds of the buttons and of the school.
 sounds = true
+
+# false: the pause menu (Esc) keeps the look of the game.
+pause = true
+# false: hotbar, inventory, chests and the small buttons keep the look of the game. Works after a restart.
+inventory = true
