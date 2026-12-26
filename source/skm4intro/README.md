@@ -27,6 +27,18 @@ The times are seconds of the film. Its clock runs up to seven percent faster or 
 
 Another song: make a `film.ogg` that begins with the film and has its loudest moments at 71.4 (the ride), 112.8 (the land lets go of its blocks) and 131.4 seconds (the title). How many beats each scene lasts is in `client/Film.java`. The music of the fight, from 38.6 seconds on, is cut to its scene: the dragon lands ten beats (7.14 seconds) in, breathes in at seventeen and breathes fire at eighteen.
 
+## The card for everybody who comes back
+
+Whoever knows the film gets a black card with the same golden flower and their name on it: "Click to play". A left click, Space or Enter bursts the flower, the card breaks and SKM4 Flow's entrance begins. Until then the land loads behind it. Escape opens the pause menu with its way out, and "Back to game" leads back to the card. Not in a world of your own, and not for spectators.
+
+Players without a Minecraft account of their own have a password (the MixAuth mod on the server). They type it on this card instead of `/login` in the chat, every letter is a petal. The right password opens the card at once, without another click. Somebody new chooses a password there, types it twice, and the film's own card comes next. A wrong one is said on the card, with the tries that are left. After five minutes MixAuth ends the connection, as before.
+
+- **Without it:** Mods > SKM4 Intro > Config, "Click to play" and "Type your password on the card". With the second one off everything is as MixAuth does it, with `/login` and `/register`. The commands also still work for players without this mod.
+- **What the server does** (`Doorway.java`): it asks MixAuth who has to type a password, and hands it the one from the card. MixAuth decides, counts wrong ones and blocks. The password goes past the command log on purpose: GriefLogger writes every typed command into its database, `/login` with the password too. This mod never saves or logs it.
+- **No harm:** nothing hurts players and no mob hunts them while "Click to play" is up, and for up to twelve seconds after the click. That ends as soon as they do something. It comes once per login, so nobody can use it in a fight.
+- Dying, being needed in the game, or a lost connection takes the card away. Screens of other mods go first, then it is there again.
+- Without SKM4 Flow the card ends in a flash of light. Without MixAuth, or with a version that can't be asked, only "Click to play" is left; the log says so.
+
 ## For players
 
 - **Begin:** the black card with the turning petals asks for a left click as soon as the land has loaded. The film and its music wait for that.
