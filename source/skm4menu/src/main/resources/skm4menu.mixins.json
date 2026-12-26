@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "dev.skm4.menu.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["GameRendererMixin", "ScreenMixin", "BlurMixin", "PageMixin", "PieceMixin", "HotbarMixin", "SlotMixin", "MessageMixin", "ButtonMixin", "ListMixin", "RowMixin", "InkMixin", "FieldMixin", "ModRowMixin", "TextMixin", "ModTextMixin", "ConnectMixin", "MinecraftMixin", "LoadingOverlayMixin", "LevelLoadingAccessor", "ReloadAccessor", "SliderAccessor", "DisconnectedAccessor"],
+  "client": ["GameRendererMixin", "ScreenMixin", "BlurMixin", "PageMixin", "PieceMixin", "HotbarMixin", "SlotMixin", "ListMixin", "MessageMixin", "ButtonMixin", "ListMixin", "RowMixin", "InkMixin", "FieldMixin", "ModRowMixin", "TextMixin", "ModTextMixin", "ConnectMixin", "MinecraftMixin", "LoadingOverlayMixin", "LevelLoadingAccessor", "ReloadAccessor", "SliderAccessor", "DisconnectedAccessor"],
   "injectors": { "defaultRequire": 1 }
 }

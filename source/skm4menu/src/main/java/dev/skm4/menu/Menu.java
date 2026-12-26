@@ -582,7 +582,7 @@ public final class Menu {
             else {
                 place(s);
                 Pause.pageGround(b == null ? 1 : 0);
-                if (b == Boards.OPTIONS) ui.sign(ui.x(18), ui.y(37), ui.x(462), ui.y(221), 1);   // in the school the buttons hang on a blackboard
+                if (b == Boards.OPTIONS) ui.sign(ui.x(18), ui.y(37), ui.x(462), ui.y(223), 1);   // in the school the buttons hang on a blackboard
                 if (b != null) furnish(s, b, true, false, now);
             }
             finish();

@@ -91,6 +91,7 @@ public final class Wood {
             case "widget/slider_handle_highlighted" -> { if (w != 8 || h != 20) return false; knob(p, 0xf9c94c, 0xfff0b0, 0xfff6d8); }
             case "widget/text_field" -> { if (w != 200 || h != 20) return false; fill(p, 0, 0, w, h, LIGHT); fill(p, 1, 1, w - 1, h - 1, BOARD); }
             case "widget/text_field_highlighted" -> { if (w != 200 || h != 20) return false; fill(p, 0, 0, w, h, 0xffd84a); fill(p, 1, 1, w - 1, h - 1, BOARD); }
+            case "container/inventory/effect_background_large", "container/inventory/effect_background_small" -> { fill(p, 0, 0, w, h, EDGE); fill(p, 1, 1, w - 1, h - 1, FACE); fill(p, 1, 1, w - 1, 2, LIGHT); fill(p, 1, h - 2, w - 1, h - 1, SIDE); fill(p, 3, 3, w - 3, h - 3, EDGE); fill(p, 4, 4, w - 4, h - 4, BOARD); }
             default -> { return false; }
         }
         return true;
