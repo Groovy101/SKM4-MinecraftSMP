@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "skm4flags",
+  "pattern": [
+    "TTT",
+    "WWW",
+    " W "
+  ],
+  "key": {
+    "T": {
+      "tag": "c:rods/wooden"
+    },
+    "W": {
+      "tag": "minecraft:wool"
+    }
+  },
+  "result": {
+    "id": "skm4flags:hanging_banner",
+    "count": 1
+  }
+}
