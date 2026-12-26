@@ -95,6 +95,7 @@ final class Pause {
         // in the order in which one reads them, for the Tab key
         pairs.sort(Comparator.comparingInt(p -> p.item.row == 0 ? 9 : p.item.row));
         for (Pair p : pairs) e.addListener(p.key);
+        for (GuiEventListener l : new ArrayList<>(e.getListenersList())) if (l instanceof AbstractWidget w && !(l instanceof KeyButton) && !(l instanceof StringWidget)) { e.removeListener(w); e.addListener(w); }
         s.clearFocus();
         if (on != s) { on = s; shown = 0; hop = -.35; hopSpeed = 0; }
         boolean back = shown > 0;
