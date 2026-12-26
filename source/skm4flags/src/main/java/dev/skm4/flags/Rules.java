@@ -28,7 +28,11 @@ public final class Rules {
     }
 
     /** Only letters and digits, small, and without accents: whatever is put between the letters does not hide a word. */
-    private static String bare(String s) { return java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFKD).toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", ""); }
+    private static String bare(String s) {
+        // Letters in circles, boxes and flags, which Java does not take for letters.
+        s = s.codePoints().map(c -> c >= 0x1F150 && c <= 0x1F169 ? 'a' + c - 0x1F150 : c >= 0x1F170 && c <= 0x1F189 ? 'a' + c - 0x1F170 : c >= 0x1F1E6 && c <= 0x1F1FF ? 'a' + c - 0x1F1E6 : c).collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append).toString();
+        return java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFKD).toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]+", "");
+    }
 
     /** The blocked word in this text, or null. */
     public static String blocked(String text) {

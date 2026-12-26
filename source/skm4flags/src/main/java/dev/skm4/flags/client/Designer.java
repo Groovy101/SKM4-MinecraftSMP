@@ -82,8 +82,10 @@ public final class Designer extends Screen {
 
     /** key: changes with the same key that follow each other quickly are undone together. */
     private void change(Spec s, String key) {
-        s = s.clean();
+        s = s.limits();
         if (s.equals(now)) return;
+        // Too much for one piece: it stays as it was, instead of losing everything that is painted on it.
+        if (s.bytes() > Spec.BYTES) { say("too_big"); return; }
         long t = net.minecraft.Util.getMillis();
         if (!key.equals(lastKey) || t - lastTime > 900) { undo.push(now); if (undo.size() > 100) undo.removeLast(); }
         lastKey = key;
@@ -135,6 +137,9 @@ public final class Designer extends Screen {
     private void rebuild() {
         // Another layer or design was chosen, so the colour would land on the wrong one.
         if (picking != null && (pickDesign != design || pickLayer != layer)) picking = null;
+        // The window forgets its boxes but not which one had the keyboard: a key would still go to the old one.
+        boolean typing = getFocused() instanceof MultiLineEditBox;
+        setFocused(null);
         clearWidgets();
         pane.clear();
         hex = null;
@@ -167,7 +172,7 @@ public final class Designer extends Screen {
         paneHigh = flow + scroll - top + 4;
         int most = Math.max(0, paneHigh - (bottom - top));
         if (scroll > most) { scroll = most; rebuild(); return; }
-        for (AbstractWidget w : pane) { addWidget(w); }
+        for (AbstractWidget w : pane) { addWidget(w); if (typing && w instanceof MultiLineEditBox) setFocused(w); }
         strip();
     }
 
@@ -268,11 +273,12 @@ public final class Designer extends Screen {
         for (int i = l.size() - 1; i >= 0; i--) {
             int k = i, x = left + wide;
             Layer t = l.get(i);
-            word(left, 14, Component.literal(t.hidden() ? "-" : "o"), tr("hide"), () -> { List<Layer> n = new ArrayList<>(cloth().layers()); n.set(k, t.with(Dial.HIDDEN, t.hidden() ? 0 : 1)); cloth(cloth().with(n), "hide" + k); rebuild(); }, false);
+            // The buttons ask for the layer again: since they were made something may have been typed.
+            word(left, 14, Component.literal(t.hidden() ? "-" : "o"), tr("hide"), () -> { List<Layer> n = new ArrayList<>(cloth().layers()); n.set(k, n.get(k).with(Dial.HIDDEN, n.get(k).hidden() ? 0 : 1)); cloth(cloth().with(n), "hide" + k); rebuild(); }, false);
             word(left + 16, wide - 16 - 64, name(t), Component.empty(), () -> { layer = layer == k ? -1 : k; adding = false; rebuild(); }, k == layer);
             word(x - 62, 14, Component.literal("^"), tr("up"), () -> swap(k, k + 1), false);
             word(x - 46, 14, Component.literal("v"), tr("down"), () -> swap(k, k - 1), false);
-            word(x - 30, 14, Component.literal("+"), tr("double"), () -> { if (cloth().layers().size() >= Design.LAYERS) { say("full"); return; } List<Layer> n = new ArrayList<>(cloth().layers()); n.add(k + 1, t); cloth(cloth().with(n), "double"); layer = k + 1; rebuild(); }, false);
+            word(x - 30, 14, Component.literal("+"), tr("double"), () -> { if (cloth().layers().size() >= Design.LAYERS) { say("full"); return; } List<Layer> n = new ArrayList<>(cloth().layers()); n.add(k + 1, n.get(k)); cloth(cloth().with(n), "double"); if (cloth().layers().size() == n.size()) layer = k + 1; rebuild(); }, false);
             word(x - 14, 14, Component.literal("x"), tr("remove"), () -> { List<Layer> n = new ArrayList<>(cloth().layers()); n.remove(k); cloth(cloth().with(n), "remove"); layer = -1; rebuild(); }, false);
             flow += 16;
         }
@@ -456,7 +462,7 @@ public final class Designer extends Screen {
             addRenderableWidget(c);
             x += 22;
         }
-        if (now.designs().size() < Spec.DESIGNS) { addRenderableWidget(new Bits.Word(x, y, 14, 11, Component.literal("+"), tr("design.more"), () -> { List<Design> l = new ArrayList<>(now.designs()); l.add(design + 1, cloth()); change(now.with(l), "more"); design++; rebuild(); })); }
+        if (now.designs().size() < Spec.DESIGNS) { addRenderableWidget(new Bits.Word(x, y, 14, 11, Component.literal("+"), tr("design.more"), () -> { List<Design> l = new ArrayList<>(now.designs()); l.add(design + 1, cloth()); change(now.with(l), "more"); if (now.designs().size() == l.size()) design++; rebuild(); })); }
         if (now.designs().size() > 1) addRenderableWidget(new Bits.Word(x, y + 13, 14, 11, Component.literal("-"), tr("design.less"), () -> { List<Design> l = new ArrayList<>(now.designs()); l.remove(design); change(now.with(l), "less"); design = Math.max(0, design - 1); layer = -1; rebuild(); }));
         if (now.designs().size() > 1 && now.kind().line) { int w = Math.min(70, rx + rw - x - 18); if (w > 30) addRenderableWidget(new Bits.Word(rx + rw - w, y + 5, w, 14, tr("order." + now.order().getSerializedName()), tr("order.tip"), () -> { change(now.with(Spec.Order.ALL[(now.order().ordinal() + 1) % Spec.Order.ALL.length]), "order"); rebuild(); })); }
     }
@@ -483,10 +489,10 @@ public final class Designer extends Screen {
         flow += 18;
         fieldY = flow + scroll;
         flow += FIELD + 14;
-        hex = add(new EditBox(font, left + 14, flow, 56, 14, tr("hex")));
+        EditBox box = hex = add(new EditBox(font, left + 14, flow, 56, 14, tr("hex")));
         hex.setMaxLength(7);
         hex.setValue(picked < 0 ? "" : String.format("%06X", picked));
-        hex.setResponder(s -> { String t = s.replace("#", ""); if (hex.isFocused() && t.matches("[0-9a-fA-F]{6}")) picked(Integer.parseInt(t, 16), false); });
+        hex.setResponder(s -> { String t = s.replace("#", ""); if (picking != null && box.isFocused() && t.matches("[0-9a-fA-F]{6}")) picked(Integer.parseInt(t, 16), false); });
         if (pickNone) word(left + 76, wide - 76, tr("color.none"), Component.empty(), () -> picked(-1, true), false);
         flow += 18;
         head(tr("color.school"));

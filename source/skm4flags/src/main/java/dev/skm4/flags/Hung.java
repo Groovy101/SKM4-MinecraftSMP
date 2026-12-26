@@ -112,8 +112,11 @@ public class Hung extends HangingEntity {
         double yaw = Math.toRadians(turn()), w = s.blocks(Dial.WIDTH);
         Vec3 front = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw)), right = new Vec3(front.z, 0, -front.x);
         return switch (s.kind()) {
-            case POLE, SMALL -> List.of(at, at.add(right.scale(w)));
-            case WALL -> List.of(at, at.add(front.scale(Math.cos(Math.toRadians(s.get(Dial.ANGLE))) * s.blocks(Dial.POLE))));
+            case POLE -> List.of(at, at.add(right.scale(w)));
+            // On a wall or under a ceiling a small flag flies forward.
+            case SMALL -> List.of(at, at.add(direction == Direction.UP ? right.scale(w) : front.scale(w + s.blocks(Dial.POLE))));
+            // A steep pole lets the whole cloth fly forward from its tip.
+            case WALL -> List.of(at, at.add(front.scale(Math.cos(Math.toRadians(s.get(Dial.ANGLE))) * s.blocks(Dial.POLE) + (s.get(Dial.ANGLE) > 60 ? w : 0))));
             case HANGING -> List.of(at.add(right.scale(-w / 2)), at, at.add(right.scale(w / 2)));
             default -> l;
         };
@@ -218,7 +221,7 @@ public class Hung extends HangingEntity {
     private void comeOff(int gone) {
         List<Point> l = new ArrayList<>(entityData.get(POINTS));
         Point lost = l.remove(gone);
-        if (l.size() >= 2 && spec().kind().line && longest(l) <= Rules.STRETCH.get() + 0.5) {
+        if (l.size() >= 2 && spec().kind().line && longest(l) <= Rules.STRETCH.get() + 0.5 && !trespasses(l)) {
             sound(false);
             if (gone > 0) { entityData.set(POINTS, List.copyOf(l)); return; }
             // It stands at its first point, so it moves to the next one. A new entity, because this one may be in another chunk.
@@ -237,6 +240,12 @@ public class Hung extends HangingEntity {
             return;
         }
         takeDown(null, lost.turned(quarters()).at());
+    }
+
+    private boolean trespasses(List<Point> l) {
+        Vec3 at = position();
+        int q = quarters();
+        return Rights.trespasses(level(), places(), l.stream().map(p -> p.turned(q).at().add(at)).toList(), sag(spec()));
     }
 
     private static double longest(List<Point> l) {
@@ -267,11 +276,15 @@ public class Hung extends HangingEntity {
         ItemStack stack = item();
         sound(false);
         discard();
-        SKM4Flags.LOG.info("{} of {} at {} {}", spec().kind().item, ownerName(), where(), by == null ? "came off" : "was taken down by " + by.getGameProfile().getName());
+        gone(by == null ? "came off" : "was taken down by " + by.getGameProfile().getName());
         if (by != null) {
             if (!by.hasInfiniteMaterials() && !by.getInventory().add(stack)) by.drop(stack, false);
             return;
         }
+        drop(stack, drop);
+    }
+    private void gone(String how) { SKM4Flags.LOG.info("{} of {} at {} {}", spec().kind().item, ownerName(), where(), how); }
+    private void drop(ItemStack stack, Vec3 drop) {
         if (!level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOBLOCKDROPS)) return;
         Vec3 p = Craft.toWorld(level(), position().add(drop));
         ItemEntity e = new ItemEntity(level(), p.x, p.y, p.z, stack);
@@ -292,6 +305,8 @@ public class Hung extends HangingEntity {
         if (level() instanceof ServerLevel l && !Index.of(l.getServer()).doomed(uuid)) enter();
     }
     @Override public void remove(RemovalReason why) {
+        // Only Sable does this, when the last block of a craft is gone. The craft still has its place, so the item lands where players saw the piece.
+        if (why == RemovalReason.KILLED && !isRemoved() && level() instanceof ServerLevel) { gone("came off with its craft"); drop(item(), Vec3.ZERO); }
         super.remove(why);
         if (level() instanceof ServerLevel l && why.shouldDestroy()) Index.of(l.getServer()).drop(uuid);
     }

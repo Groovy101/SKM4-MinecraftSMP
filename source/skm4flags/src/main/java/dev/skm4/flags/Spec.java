@@ -82,6 +82,13 @@ public record Spec(Kind kind, List<Design> designs, Order order, String word, Di
 
     /** The same with every number, list and text within its limits. The server runs it on everything that comes from a game. */
     public Spec clean() {
+        Spec s = limits();
+        // The designer never lets it get this far; from anywhere else only the plain cloth is kept.
+        return s.bytes() <= BYTES ? s : s.with(s.designs.stream().map(x -> x.with(List.of())).toList());
+    }
+
+    /** Everything within its limits, but it may still be too large to be sent. */
+    public Spec limits() {
         Dials d = Dials.NORMAL;
         for (var e : kind.dials().entrySet()) {
             Kind.Range r = e.getValue();
@@ -89,9 +96,7 @@ public record Spec(Kind kind, List<Design> designs, Order order, String word, Di
         }
         List<Design> l = designs.stream().limit(kind.many() ? DESIGNS : 1).map(Design::clean).toList();
         if (l.isEmpty()) l = List.of(new Design(Design.Outline.SQUARE, 0x9E2430, List.of()));
-        Spec s = new Spec(kind, l, order, kind == Kind.LETTERS ? Layer.text(word, WORD, 1) : "", d);
-        // The designer never lets it get this far; from anywhere else only the plain cloth is kept.
-        return s.bytes() <= BYTES ? s : s.with(l.stream().map(x -> x.with(List.of())).toList());
+        return new Spec(kind, l, order, kind == Kind.LETTERS ? Layer.text(word, WORD, 1) : "", d);
     }
 
     /** The look of another piece on this one: its designs, and if it is the same kind also its settings. Never the kind. */
@@ -105,10 +110,10 @@ public record Spec(Kind kind, List<Design> designs, Order order, String word, Di
         try { STREAM.encode(b, this); return b.readableBytes(); } finally { b.release(); }
     }
 
-    /** Everything written on it, for the list of the operators. */
+    /** Everything written on it, for the list of the operators. What can be seen comes first, because the list keeps only the beginning. */
     public String text() {
         StringBuilder b = new StringBuilder(word);
-        for (Design d : designs) { String t = d.text(); if (!t.isEmpty()) b.append(b.isEmpty() ? "" : " | ").append(t); }
+        for (int hidden = 0; hidden < 2; hidden++) for (Design d : designs) { String t = d.text(hidden == 1); if (!t.isEmpty()) b.append(b.isEmpty() ? "" : " | ").append(t); }
         return b.toString();
     }
 }

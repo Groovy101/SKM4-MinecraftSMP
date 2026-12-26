@@ -104,6 +104,16 @@ public final class Puppet {
                 var look = switch (rest) {
                     case "none" -> new dev.skm4.flags.Spec(plain.kind(), List.of(), plain.order(), "", plain.dials());
                     case "nocolor" -> new dev.skm4.flags.Spec(plain.kind(), List.of(new dev.skm4.flags.Design(dev.skm4.flags.Design.Outline.SQUARE, 5, List.of(dev.skm4.flags.Layer.of(dev.skm4.flags.Layer.Type.STRIPES, "")))), plain.order(), "", plain.dials());
+                    // pictures of another mod in the banner folder that are not laid out like a banner
+                    case "pattern" -> new dev.skm4.flags.Spec(plain.kind(), List.of(new dev.skm4.flags.Design(dev.skm4.flags.Design.Outline.SQUARE, 5, List.of(dev.skm4.flags.Layer.of(dev.skm4.flags.Layer.Type.PATTERN, "supplementaries:flags/cross", 0xFFFFFF)))), plain.order(), "", plain.dials());
+                    // a large cloth, made as fine as it gets, with letters that have the widest outline
+                    case "slow" -> {
+                        var l = new java.util.ArrayList<dev.skm4.flags.Layer>();
+                        l.add(dev.skm4.flags.Layer.of(dev.skm4.flags.Layer.Type.MARK, "word", 1).with(dev.skm4.flags.Dial.SIZE, 1));
+                        l.add(dev.skm4.flags.Layer.of(dev.skm4.flags.Layer.Type.TEXT, "a long small line of text", 1).with(dev.skm4.flags.Dial.SIZE, 1));
+                        for (int i = 0; i < 8; i++) l.add(dev.skm4.flags.Layer.of(dev.skm4.flags.Layer.Type.TEXT, i < 4 ? " " : "I", 0xFFFFFF).with(dev.skm4.flags.Dial.SIZE, 300).with(dev.skm4.flags.Dial.OUTLINE, i * 999));
+                        yield dev.skm4.flags.Presets.plain(dev.skm4.flags.Kind.HANGING).with(List.of(new dev.skm4.flags.Design(dev.skm4.flags.Design.Outline.SQUARE, 0x204060, l))).with(dev.skm4.flags.Dial.WIDTH, 96).with(dev.skm4.flags.Dial.HEIGHT, 128);
+                    }
                     case "big" -> new dev.skm4.flags.Spec(dev.skm4.flags.Kind.BUNTING, many, plain.order(), "", plain.dials());
                     default -> new dev.skm4.flags.Spec(plain.kind(), List.of(new dev.skm4.flags.Design(dev.skm4.flags.Design.Outline.SQUARE, 5, List.of(dev.skm4.flags.Layer.of(dev.skm4.flags.Layer.Type.TEXT, "b\u200bi\u00a0r\u00b7th\u0301day", 1)))), plain.order(), "", plain.dials());
                 };
@@ -111,6 +121,8 @@ public final class Puppet {
                 i.set(dev.skm4.flags.SKM4Flags.LOOK.get(), look);
                 mc.getConnection().send(new net.minecraft.network.protocol.game.ServerboundSetCreativeModeSlotPacket(36 + mc.player.getInventory().selected, i));
             }
+            // dress: what the design screen sends, whatever state the player is in
+            case "dress" -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.skm4.flags.Net.Dress(false, dev.skm4.flags.Presets.plain(dev.skm4.flags.Kind.BUNTING).with(dev.skm4.flags.Dial.CORD, 0x123456)));
             case "say" -> say(rest);
             case "state" -> say("screen " + (mc.screen == null ? "none" : mc.screen.getClass().getSimpleName()) + " at " + mc.player.position() + " hand " + mc.player.getMainHandItem() + " entities " + mc.level.getEntityCount());
             case "join" -> { var d = new net.minecraft.client.multiplayer.ServerData("t", a[1], net.minecraft.client.multiplayer.ServerData.Type.OTHER); net.minecraft.client.gui.screens.ConnectScreen.startConnecting(new net.minecraft.client.gui.screens.TitleScreen(), mc, net.minecraft.client.multiplayer.resolver.ServerAddress.parseString(a[1]), d, false, null); }

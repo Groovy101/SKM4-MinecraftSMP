@@ -265,7 +265,9 @@ public final class Hands {
         PoseStack pose = e.getPoseStack();
         pose.pushPose();
         pose.translate(at.x - cam.getPosition().x, at.y - cam.getPosition().y, at.z - cam.getPosition().z);
-        Draw.piece(preview, pose, buffers, eye.toVector3f(), light, Wind.now, 0.1F, Wind.x, Wind.z, 0);
+        // Every new length of a wide banner is a new picture. They must not fill up the pages of what hangs in the world.
+        Atlas.draft = true;
+        try { Draw.piece(preview, pose, buffers, eye.toVector3f(), light, Wind.now, 0.1F, Wind.x, Wind.z, 0); } finally { Atlas.draft = false; }
         pose.popPose();
         buffers.endBatch();
     }

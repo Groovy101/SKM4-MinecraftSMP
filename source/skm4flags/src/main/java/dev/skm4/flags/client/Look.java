@@ -197,7 +197,12 @@ public final class Look {
     }
 
     /** How large the cloth of a wide banner or a single piece is, in sixteenths. */
-    int wide() { return spec.kind() == Kind.WIDE ? Math.max(4, (int) Math.round(length * 16)) : spec.get(Dial.WIDTH); }
+    int wide() {
+        if (spec.kind() != Kind.WIDE) return spec.get(Dial.WIDTH);
+        // Not to the sixteenth: banners of about the same length share a picture, and aiming does not paint a new one in every frame.
+        int w = (int) Math.round(length * 16), step = w < 48 ? 1 : w < 128 ? 4 : w < 512 ? 8 : 16;
+        return Math.max(4, Math.round(w / (float) step) * step);
+    }
 
     static Direction face(Look l) { return l.points.isEmpty() ? Direction.UP : l.points.getFirst().face(); }
 }

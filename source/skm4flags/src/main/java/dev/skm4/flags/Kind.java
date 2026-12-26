@@ -31,7 +31,7 @@ public enum Kind implements StringRepresentable {
     static {
         BUNTING.set(Dial.WIDTH, 4, 32, 7).set(Dial.HEIGHT, 4, 80, 8).set(Dial.GAP, 0, 64, 2).cord(1).air();
         LETTERS.set(Dial.WIDTH, 6, 32, 10).set(Dial.HEIGHT, 6, 40, 12).set(Dial.GAP, 0, 32, 2).set(Dial.FILL, 0, 2, 0).set(Dial.INK, -1, 0xFFFFFF, -1).set(Dial.OUTLINE, -1, 0xFFFFFF, -1).cord(1).air();
-        BULBS.set(Dial.WIDTH, 2, 10, 3).set(Dial.GAP, 2, 64, 10).cord(1).set(Dial.BLINK, 0, 2, 0).set(Dial.WIND, 0, 200, 100);
+        BULBS.set(Dial.WIDTH, 2, 10, 4).set(Dial.GAP, 2, 64, 10).cord(1).set(Dial.BLINK, 0, 2, 0).set(Dial.WIND, 0, 200, 100);
         LANTERNS.set(Dial.WIDTH, 5, 24, 9).set(Dial.HEIGHT, 4, 32, 10).set(Dial.GAP, 4, 96, 22).cord(1).set(Dial.BLINK, 0, 2, 0).air();
         CHAIN.set(Dial.WIDTH, 3, 10, 4).cord(0).set(Dial.WIND, 0, 200, 60).set(Dial.GLOW, 0, 1, 0);
         CORD.cord(2).set(Dial.WIND, 0, 200, 60);

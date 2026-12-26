@@ -44,11 +44,20 @@ public final class Rights {
         for (BlockPos at : chunks(p.level(), points, slack)) {
             if (!p.level().mayInteract(p, at)) return msg("protected");
             if (CLAIMS && Claims.mayNotEdit(p, at)) {
-                Component owner = Claims.owner(p, at);
+                Component owner = Claims.owner(p.level(), at);
                 return owner == null ? msg("protected") : msg("claimed", owner);
             }
         }
         return null;
+    }
+
+    /** A line has lost a corner and now goes straight on. Does it pass claimed land that it did not pass before? Nobody is there who could be asked. */
+    static boolean trespasses(Level level, List<Vec3> before, List<Vec3> after, int slack) {
+        if (!CLAIMS) return false;
+        Set<Long> old = new java.util.HashSet<>();
+        for (BlockPos at : chunks(level, before, slack)) old.add(net.minecraft.world.level.ChunkPos.asLong(at));
+        for (BlockPos at : chunks(level, after, slack)) if (!old.contains(net.minecraft.world.level.ChunkPos.asLong(at)) && Claims.owner(level, at) != null) return true;
+        return false;
     }
 
     /** Take down: whoever may build at all of it, whoever hung it, and whoever owns land that it passes. */
@@ -57,7 +66,7 @@ public final class Rights {
         if (operator(p) || p.getUUID().equals(h.owner())) return null;
         Component no = mayBuild(p, h.span(h.spec()), h.sag(h.spec()));
         if (no == null) return null;
-        if (CLAIMS) for (BlockPos at : chunks(p.level(), h.span(h.spec()), h.sag(h.spec()))) if (Claims.owner(p, at) != null && !Claims.mayNotEdit(p, at)) return null;
+        if (CLAIMS) for (BlockPos at : chunks(p.level(), h.span(h.spec()), h.sag(h.spec()))) if (Claims.owner(p.level(), at) != null && !Claims.mayNotEdit(p, at)) return null;
         return no;
     }
 
@@ -66,7 +75,7 @@ public final class Rights {
         Component no = mayBuild(p, h.span(next), h.sag(next));
         if (no != null) return no;
         if (operator(p) || h.owner() == null || p.getUUID().equals(h.owner())) return null;
-        if (CLAIMS && Claims.owner(p, BlockPos.containing(Craft.toWorld(p.level(), h.position()))) != null) return null;
+        if (CLAIMS && Claims.owner(p.level(), BlockPos.containing(Craft.toWorld(p.level(), h.position()))) != null) return null;
         return msg("not_yours", h.ownerName());
     }
 
@@ -75,7 +84,10 @@ public final class Rights {
         String t = s.text();
         if (t.isBlank() || operator(p)) return null;
         if (!Rules.TEXT.get()) return msg("no_text");
-        return Rules.blocked(t) == null ? null : msg("blocked_word");
+        // Also as it is read: the order of the layers says nothing about where their text stands.
+        if (Rules.blocked(t) != null) return msg("blocked_word");
+        for (Design d : s.designs()) if (Rules.blocked(d.read()) != null) return msg("blocked_word");
+        return null;
     }
 
     public static Component room(ServerPlayer p, Vec3 at) {

@@ -31,23 +31,48 @@ final class Painter {
     private static final String[] WORD = {"WWW.W.W.W...W.W.W", "W...W.W.WW.WW.W.W", "WWW.WW..W.W.W.WWW", "..W.W.W.W...W...W", "WWW.W.W.W...W...W"};
     private static final String[] PEAK = {"....G....", "...GGG...", "....G....", ".........", "...W.....", "..WWW..W.", ".WWWWW.W.", "WWWWWWWWW"};
 
-    /** wide, high: in sixteenths of a block. flies: the free end is on the right, not below. back: the picture for the other side. */
-    static Picture paint(Design d, int wide, int high, boolean flies, boolean back) {
-        // Pixels to a block. Very wide banners get fewer, text that would not fit gets more.
+    /** No picture gets finer when it would then have more pixels than this. Anybody can make a design, and everybody nearby has to paint it. */
+    private static final int MOST = 1 << 18;
+    /** Would the picture have too many pixels at twice this density? */
+    private static boolean full(int wide, int high, float dense) { return wide * dense / 16 * (high * dense / 16) * 4 > MOST; }
+
+    /** Pixels to a block. wide, high: in sixteenths of a block. */
+    private static float dense(Design d, int wide, int high) {
+        // Very wide banners get fewer, text that would not fit gets more.
         float dense = Math.min(32, 1024F * 16 / Math.max(wide, high));
         // The logo as well: on a small flag its pixels would run into each other.
         for (int i = 0; i < 2; i++) for (Layer l : d.layers()) {
-            if (l.type() != Layer.Type.MARK || l.hidden() || l.what().equals("crest") || Math.max(wide, high) * dense / 16 > 256) continue;
+            if (l.type() != Layer.Type.MARK || l.hidden() || l.what().equals("crest") || Math.max(wide, high) * dense / 16 > 256 || full(wide, high, dense)) continue;
             String[] s = l.what().equals("word") ? WORD : PEAK;
             if (Math.min(wide * dense / 16 / s[0].length(), high * dense / 16 / s.length) * l.get(Dial.SIZE) / 100 < 1) { dense *= 2; break; }
         }
         for (Layer l : d.layers()) {
-            if (l.type() != Layer.Type.TEXT || l.hidden() || Math.max(wide, high) * dense / 16 > 512) continue;
+            if (l.type() != Layer.Type.TEXT || l.hidden() || l.what().isBlank() || Math.max(wide, high) * dense / 16 > 512 || full(wide, high, dense)) continue;
             // Letters have whole pixels, so on a coarse grid they may get much smaller than they should be.
             float k = scale(l, wide * dense / 16 * room(d, l, wide, high), high * dense / 16);
             if (k < 1 || k < 4 && k / Math.floor(k) > 1.3) { dense *= 2; break; }
         }
-        int w = Math.max(4, Math.round(wide * dense / 16)), h = Math.max(3, Math.round(high * dense / 16)), g = Math.max(1, Math.round(dense / 16));
+        return dense;
+    }
+    private static int width(int wide, float dense) { return Math.max(4, Math.round(wide * dense / 16)); }
+    private static int height(int high, float dense) { return Math.max(3, Math.round(high * dense / 16)); }
+
+    /** How large the picture gets, to find a place for it before it is painted. */
+    static int[] size(Design d, int wide, int high) { float k = dense(d, wide, high); return new int[] {width(wide, k), height(high, k)}; }
+
+    /** flies: the free end is on the right, not below. back: the picture for the other side. A design that cannot be painted becomes plain cloth: it must never end the game. */
+    static Picture paint(Design d, int wide, int high, boolean flies, boolean back) {
+        try { return painted(d, wide, high, flies, back); } catch (RuntimeException e) {
+            SKM4Flags.LOG.warn("This design could not be painted: {}", d, e);
+            int[] s = size(d, wide, high), px = new int[s[0] * s[1]];
+            Arrays.fill(px, 0xFF000000 | d.color());
+            return new Picture(s[0], s[1], px);
+        }
+    }
+
+    private static Picture painted(Design d, int wide, int high, boolean flies, boolean back) {
+        float dense = dense(d, wide, high);
+        int w = width(wide, dense), h = height(high, dense), g = Math.max(1, Math.round(dense / 16));
         int[] px = new int[w * h];
         boolean[] in = new boolean[w * h];
         float long_ = flies ? (float) w / h : (float) h / w;
@@ -134,7 +159,8 @@ final class Painter {
             case PATTERN -> {
                 ResourceLocation id = ResourceLocation.tryParse(l.what());
                 Picture p = id == null ? NONE : file(id.withPath(s -> "textures/entity/banner/" + s + ".png"));
-                if (p.w < 32) return;
+                // Some mods keep other pictures in the same folder, which are not laid out like a banner.
+                if (p.w < 32 || p.h < p.w) return;
                 float s = p.w / 64F;
                 if (l.get(Dial.STRETCH) == 1) {
                     // As on a banner of the game. The turn is in quarters.
@@ -153,7 +179,7 @@ final class Painter {
                 picture(new Picture(s[0].length(), s.length, p), l, px, w, h, back, -1, true);
             }
             case ITEM -> picture(item(l.what()), l, px, w, h, back, -1, false);
-            case TEXT -> text(l, room(d, l, w, h), px, w, h, back);
+            case TEXT -> { if (!l.what().isBlank()) text(l, room(d, l, w, h), px, w, h, back); }
         }
     }
 
@@ -271,12 +297,20 @@ final class Painter {
             int sx = (int) Math.floor((cx * cos + cy * sin) * f + wide / 2.0) + pad, sy = (int) Math.floor((-cx * sin + cy * cos) * f + (s.length * 18 - 4) / 2.0) + pad;
             ink[y * w + x] = sx >= 0 && sy >= 0 && sx < mw && sy < mh && m[sy * mw + sx];
         }
-        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
-            if (ink[y * w + x]) { px[y * w + x] = l.color(0); continue; }
-            if (line < 0) continue;
-            search:
-            for (int j = Math.max(0, y - r); j <= Math.min(h - 1, y + r); j++) for (int i = Math.max(0, x - r); i <= Math.min(w - 1, x + r); i++) if (ink[j * w + i]) { px[y * w + x] = line; break search; }
-        }
+        boolean[] edge = line < 0 ? null : grown(ink, w, h, r);
+        for (int i = 0; i < w * h; i++) if (ink[i]) px[i] = l.color(0); else if (edge != null && edge[i]) px[i] = line;
+    }
+
+    /** Every place with ink no more than r pixels away in both directions: first along the rows, then along the columns. Takes the same time for every r. */
+    private static boolean[] grown(boolean[] ink, int w, int h, int r) {
+        boolean[] a = new boolean[w * h], b = new boolean[w * h];
+        for (int y = 0; y < h; y++) spread(ink, a, y * w, 1, w, r);
+        for (int x = 0; x < w; x++) spread(a, b, x, w, h, r);
+        return b;
+    }
+    private static void spread(boolean[] from, boolean[] to, int at, int step, int n, int r) {
+        for (int i = 0, last = -r - 1; i < n; i++) { if (from[at + i * step]) last = i; if (i - last <= r) to[at + i * step] = true; }
+        for (int i = n - 1, last = n + r; i >= 0; i--) { if (from[at + i * step]) last = i; if (last - i <= r) to[at + i * step] = true; }
     }
 
     // ---- pictures of the game ----
