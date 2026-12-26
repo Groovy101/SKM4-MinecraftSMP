@@ -1,0 +1,30 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="skm4portal"
+version="${version}"
+displayName="SKM4 Portal"
+authors="SKM4 server team"
+description='''
+The first time a player goes through a portal into another dimension, a short scene shows their own character coming out of it:
+the Nether, the End, the three dimensions of Antarchy, the Deep Blue and any other portal a mod may bring. Space skips it.
+'''
+
+[[mixins]]
+config="skm4portal.mixins.json"
+
+[[dependencies.skm4portal]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.skm4portal]]
+modId="skm4flow"
+type="optional"
+versionRange="[1.0.0,)"
+ordering="AFTER"
+side="CLIENT"

@@ -1,0 +1,4 @@
+{ "required": true, "package": "dev.skm4.portal.mixin", "compatibilityLevel": "JAVA_21", "minVersion": "0.8",
+  "mixins": ["EntityMixin"],
+  "client": ["CameraMixin", "DispatcherMixin", "PlayerModelMixin", "PlayerRendererMixin", "KeysMixin", "MouseMixin"],
+  "injectors": { "defaultRequire": 1 } }
