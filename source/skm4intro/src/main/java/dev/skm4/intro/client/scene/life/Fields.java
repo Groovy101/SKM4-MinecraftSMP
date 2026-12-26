@@ -111,20 +111,22 @@ public final class Fields extends Part {
 
     /** What somebody does all day. yaw: where they go on with it, way: how far they have come. */
     private void work(Actor a, int what, Vec3 at, float yaw, float s, int seed) {
-        float t = s * SONG, now = s + 40 + (seed % 4) * 0.25F, swing = stroke(now), going = Moves.arc(Ease.span(Mth.frac(now), 0.35F, 0.95F));
+        float t = s * SONG, now = s + 40 + (seed % 4) * 0.25F, swing = stroke(now);
         Vec3 dir = Vec3.directionFromRotation(0, yaw);
         switch (what) {
-            case TILL -> a.put(at.add(dir.scale(0.62 * (steps(now) - 40))), yaw).hold(HOE, null).gesture(Moves.both(Moves.mix(Moves.idle(t, seed), Moves.walk(s, 0.8F), going), Moves.hammer(swing))).tilt(7 - 8 * swing, 0).look(yaw, 32);
-            case CUT -> a.put(at.add(dir.scale(0.5 * (steps(now) - 40))), yaw + 16 * swing).hold(HOE, null).gesture(Moves.both(Moves.mix(Moves.idle(t, seed), Moves.walk(s, 0.8F), going), Moves.slash(swing))).tilt(9, 0).look(yaw, 24);
+            // One step, one stroke. The feet stand one in front of the other while the hoe comes down.
+            case TILL -> a.put(at.add(dir.scale(0.62 * (steps(now) - 40))), yaw).hold(HOE, null).gesture(Moves.both(Moves.both(Moves.tread(0.62F * steps(now), 0.62F, 0.7F), Moves.stoop(0.12F, 0)), Moves.hammer(swing))).look(yaw, 32);
+            case CUT -> a.put(at.add(dir.scale(0.5 * (steps(now) - 40))), yaw).hold(HOE, null).gesture(Moves.both(Moves.both(Moves.tread(0.5F * steps(now), 0.5F, 0.7F), Moves.stoop(0.2F, 0)), Moves.slash(swing))).look(yaw, 24);
             case SOW -> {
-                float cast = 0.5F + 0.5F * Mth.sin((s + seed * 0.5F) * Mth.PI);
-                a.put(at.add(dir.scale(0.5 * s)), yaw + 8 * (cast - 0.5F)).hold(SEEDS, null).gesture(Moves.both(Moves.walk(0.5F * s, 0.45F), Moves.slash(0.55F * cast - 0.25F))).tilt(5, 0).look(yaw + 10, 28);
+                // The hand goes into the bag, stays there for a moment and throws.
+                float cast = 0.5F - 0.5F * Moves.whip((s + seed * 0.5F) / 2 + 0.25F);
+                a.put(at.add(dir.scale(0.5 * s)), yaw).hold(SEEDS, null).gesture(Moves.both(Moves.both(Moves.tread(0.5F * s, 0.5F, 0.85F), Moves.stoop(0.1F, 0.24F * (cast - 0.5F))), Moves.slash(0.42F * cast - 0.25F))).look(yaw + 10, 28);
             }
             case POUR -> {
-                float pour = Mth.sin(s * Mth.HALF_PI + seed);
-                a.put(at.add(dir.scale(0.5 * s)), yaw + 10 * pour).hold(WATER, null).gesture(Moves.both(Moves.walk(0.5F * s, 0.45F), Moves.fish(-0.35F + 0.1F * pour))).tilt(6, 0).look(yaw + 14 * pour, 30);
+                float pour = Moves.whip(s / 4 + seed * 0.16F);
+                a.put(at.add(dir.scale(0.5 * s)), yaw).hold(WATER, null).gesture(Moves.both(Moves.both(Moves.tread(0.5F * s, 0.5F, 0.8F), Moves.fish(-0.35F + 0.1F * pour)), Moves.stoop(0.16F, 0.3F * pour))).look(yaw + 14 * pour, 30);
             }
-            default -> a.put(at.add(dir.scale(0.9 * s)), yaw).gesture(Moves.both(Moves.walk(0.9F * s, 0.8F), Moves.carry())).look(yaw, 0);
+            default -> a.put(at.add(dir.scale(0.9 * s)), yaw).gesture(Moves.both(Moves.walk(0.9F * s, 0.9F), Moves.carry())).look(yaw, 0);
         }
     }
 
@@ -141,7 +143,7 @@ public final class Fields extends Part {
 
 
     /** Where the one with the last bale walks. */
-    private Vec3 bearer(float s) { float k = Ease.glide(Ease.span(s, 5, THROWN - 0.4F)); return vale.on(Mth.lerp(k, 17.5, 10.6), Mth.lerp(k, 16.5, 14)); }
+    private Vec3 bearer(float s) { float k = Ease.glide(Ease.span(s, 5, THROWN - 0.9F)); return vale.on(Mth.lerp(k, 17.5, 10.6), Mth.lerp(k, 16.5, 14)); }
 
     private void team(LivingEntity horse, double z, float way, float goes, float t) {
         Cast.put(horse, road(z - 2.75), heading(z - 2.3), 8 * (1 - goes) + 3 * Mth.sin(t * 1.7F + (float) z), way * 1.1F, 0.55F * goes);
@@ -167,11 +169,12 @@ public final class Fields extends Part {
         }
 
         // The last bale, and then goodbye.
-        Vec3 at = bearer(s), next = bearer(s + 0.1F);
-        float going = Ease.clamp((float) at.distanceTo(next) / 0.1F), free = Ease.smooth(s, THROWN + 0.1F, THROWN + 0.7F), bye = Ease.window(s, OFF + 0.5F, OFF + 1.1F, 21, 22);
-        p.ezra.put(at, s < 5 ? 110 : Mark.towards(at, cart(s < OFF ? s : OFF)));
-        p.ezra.gesture(Moves.mix(Moves.mix(Moves.both(Moves.mix(Moves.idle(t, 3), Moves.walk((float) at.x, 0.9F), going), Moves.carry()), Moves.idle(t, 7), free), Moves.both(Moves.idle(t, 3), Moves.wave(t)), bye));
-        p.ezra.squash(Moves.spring((s - THROWN) * SONG, 0.12F)).lookAt(cart(s).add(0, 1.8, 0));
+        Vec3 at = bearer(s), first = bearer(0), last = bearer(THROWN);
+        float free = Ease.smooth(s, THROWN + 0.1F, THROWN + 0.7F), bye = Ease.window(s, OFF + 0.5F, OFF + 1.1F, 21, 22), goes = Mark.towards(first, last), round = Mth.wrapDegrees(Mark.towards(last, cart(OFF)) - goes), turned = round * Ease.smooth(s, THROWN - 1.1F, THROWN - 0.35F);
+        var walks = Moves.both(Moves.turn(turned, round, Moves.steps((float) at.distanceTo(first), (float) last.distanceTo(first), 0, Moves.idle(t, 3))), Moves.toss((s - THROWN) * SONG));
+        p.ezra.put(at, s < OFF ? goes + turned : Mark.towards(at, cart(s)));
+        p.ezra.gesture(Moves.mix(Moves.mix(walks, Moves.idle(t, 7), free), Moves.both(Moves.idle(t, 3), Moves.wave(t)), bye));
+        p.ezra.lookAt(cart(s).add(0, 1.8, 0));
 
         // Chong catches it, sits down and drives.
         double z = z(s);

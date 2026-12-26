@@ -38,6 +38,8 @@ public final class Score {
     static float later;
     /** Whether the film is the one that its own music was cut to. */
     static boolean own;
+    /** Its name in sounds.json. */
+    static String song = "film";
     private static Music music;
 
     private static final class Music extends AbstractTickableSoundInstance {
@@ -45,7 +47,7 @@ public final class Score {
         private float loud = 1;
 
         Music() {
-            super(SoundEvent.createVariableRangeEvent(SKM4Intro.id(own ? "film" : "plain")), SoundSource.MUSIC, SoundInstance.createUnseededRandom());
+            super(SoundEvent.createVariableRangeEvent(SKM4Intro.id(song)), SoundSource.MUSIC, SoundInstance.createUnseededRandom());
             attenuation = Attenuation.NONE;
             relative = true;
             volume = 1;

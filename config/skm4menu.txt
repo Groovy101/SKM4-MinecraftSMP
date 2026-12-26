@@ -1,0 +1,8 @@
+# SKM4 menu
+# Address behind the JOIN SKM4 button, for example play.example.com:25565.
+# Empty: the entry with SKM4 in its name from the server list; without one the button opens the list.
+server =
+# false brings the normal menu of the game back.
+enabled = true
+# Sounds of the buttons and of the school.
+sounds = true

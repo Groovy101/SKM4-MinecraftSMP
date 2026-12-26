@@ -131,6 +131,7 @@ public final class Actor extends RemotePlayer {
             Intro.broken("A gesture", e);
         }
         Joints.block(m, Stance.JOINTS, warp.grips);
+        Joints.sockets(m);
         m.hat.copyFrom(m.head);
         m.jacket.copyFrom(m.body);
         m.leftSleeve.copyFrom(m.leftArm);

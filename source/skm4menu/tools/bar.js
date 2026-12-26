@@ -1,0 +1,7 @@
+// node tools/bar.js <folder>: the two pictures of the loading bar for the first window. Same shapes and colours as Ui.bar(), 4 pixels per step.
+const path = require('path'), { execFileSync } = require('child_process');
+const E = 4, W = 222, H = 14, M = 1;   // M: room for the dark edge inside the picture
+const make = () => { const px = Buffer.alloc(W * E * H * E * 4); return { px, rect(x1, y1, x2, y2, c, a = 255) { for (let y = Math.max(0, y1 * E); y < Math.min(H * E, y2 * E); y++) for (let x = Math.max(0, x1 * E); x < Math.min(W * E, x2 * E); x++) { const i = (y * W * E + x) * 4, k = a / 255; for (let q = 0; q < 3; q++) px[i + q] = Math.round((c >> 16 - q * 8 & 255) * k + px[i + q] * (1 - k)); px[i + 3] = Math.max(px[i + 3], a); } } }; };
+const f = make(); f.rect(0, 0, W, H, 0x7a4a22); f.rect(0, 0, W, 1, 0xb27a3e); f.rect(0, H - 1, W, H, 0x4d2b12); f.rect(2, 2, W - 2, H - 2, 0x1b0d0a); f.rect(2, 2, W - 2, 3, 0x0d0605);
+const g = make(); g.rect(2, 2, W - 2, H - 2, 0xf2b01e); g.rect(2, 2, W - 2, 3, 0xffe27a); g.rect(2, H - 3, W - 2, H - 2, 0xb8650f); for (let i = 1; i < 20; i++) g.rect(2 + (W - 4) * i / 20 | 0, 2, (2 + (W - 4) * i / 20 | 0) + .5, H - 2, 0, 48);
+for (const [n, b] of [['bar_frame', f], ['bar_fill', g]]) execFileSync('ffmpeg', ['-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${W * E}x${H * E}`, '-i', '-', '-frames:v', '1', path.join(process.argv[2], n + '.png')], { input: b.px });

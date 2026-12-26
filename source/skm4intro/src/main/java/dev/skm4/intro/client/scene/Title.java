@@ -60,6 +60,8 @@ public final class Title extends Scene {
     /** Somebody stands on the M, dark against the sun. Nobody says who. */
     private static final int PERCH = 2;
     private static final float CROWN = 7.35F, AWAY = 10.15F;
+    /** The crowd slows down for so long, in seconds. */
+    private static final float BRAKE = 0.6F;
 
     /** On the beats: the first of them for everybody, then a few more. Time, place from left to right, height. */
     private static final float[][] ROCKETS = {{5.556F, -28, 15}, {5.695F, 29, 16}, {6.667F, 9, 20}, {7.222F, -30, 13}, {7.778F, 31, 14}, {8.333F, -10, 20}, {8.889F, 28, 17}, {9.028F, -27, 17}, {9.722F, 2, 20}};
@@ -124,16 +126,15 @@ public final class Title extends Scene {
         lit = null;
     }
 
-    /** How high somebody is at t who jumps off at each of these times. Also gives the squash. */
-    private static float[] jumps(float t, float high, float air, float... at) {
-        float hop = 0, squash = 1;
-        for (float a : at) {
-            float dt = t - a;
-            hop += high * Moves.arc(Ease.span(dt, 0, air));
-            if (dt > -0.32F && dt < air + 0.5F) squash = Moves.spring(dt, air);
-        }
-        return new float[] {hop, squash};
+    /** How high somebody is at t who jumps off at each of these times. See Moves.leaps for the body. */
+    private static float jumps(float t, float high, float air, float... at) {
+        float hop = 0;
+        for (float a : at) hop += Moves.hop(t - a, air, high);
+        return hop;
     }
+
+    /** Turned away by so many degrees while k is 1, in little steps on the spot. there: still on the way to it, not back. */
+    private static Consumer<PlayerModel<?>> away(float k, float all, boolean there, Consumer<PlayerModel<?>> does) { return there ? Moves.turn(all * k, all, does) : Moves.turn(all * (k - 1), -all, does); }
 
     @Override protected void pose(float t) {
         Vec3 eye = camera(t).pos();
@@ -143,8 +144,8 @@ public final class Title extends Scene {
             // Not in the picture before that.
             if (a < 0) { cast[i].away(); continue; }
             Consumer<PlayerModel<?>> idle = Moves.idle(t, i * 1.7F), does = idle;
-            float[] jump = {0, 1};
-            float yaw = Mth.rotLerp(0.6F, YAW, View.at(at(r.x, 0, r.z), eye, 0).yaw()), lean = 0, roll = 0, party = Ease.window(t, PARTY - 0.15F, PARTY + 0.1F, PARTY + 0.9F, PARTY + 1.1F), x = 0;
+            float hop = 0;
+            float yaw = Mth.rotLerp(0.6F, YAW, View.at(at(r.x, 0, r.z), eye, 0).yaw()), lean = 0, party = Ease.window(t, PARTY - 0.15F, PARTY + 0.1F, PARTY + 0.9F, PARTY + 1.1F);
             Vec3 look = eye;
             switch (i) {
                 case 0 -> {
@@ -164,68 +165,81 @@ public final class Title extends Scene {
                     // A somersault, because he can.
                     float over = Ease.smooth(t, FLIP + 0.04F, FLIP + 0.62F), tuck = Ease.window(t, FLIP, FLIP + 0.2F, FLIP + 0.42F, FLIP + 0.66F);
                     does = Moves.mix(Moves.mix(Moves.both(idle, wave(t, Ease.window(t, 4.3F, 4.6F, PARTY - 0.4F, PARTY - 0.1F))), Moves.both(idle, Moves.cheer(t)), party), Moves.dance(t - LATER, 1), Ease.window(t, LATER, LATER + 0.4F, FLIP - 0.6F, FLIP - 0.3F));
-                    does = Moves.mix(Moves.mix(does, Moves.both(idle, Moves.cheer(t)), Ease.smooth(t, FLIP + 0.7F, FLIP + 1)), Moves.tuck(1), tuck);
-                    jump = t < LATER ? jumps(t, 0.5F, 0.5F, PARTY + 0.1F) : jumps(t, 1.25F, 0.66F, FLIP);
+                    does = Moves.mix(Moves.leaps(Moves.mix(does, Moves.both(idle, Moves.cheer(t)), Ease.smooth(t, FLIP + 0.7F, FLIP + 1)), t, 0.66F, FLIP), Moves.tuck(1), tuck);
+                    does = Moves.leaps(does, t, 0.5F, PARTY + 0.1F);
+                    hop = t < LATER ? jumps(t, 0.5F, 0.5F, PARTY + 0.1F) : jumps(t, 1.25F, 0.66F, FLIP);
                     lean = 360 * over;
                 }
                 case 3 -> {
                     // Turns round to the fireworks and shows them to everybody.
-                    float round = Ease.window(t, PARTY + 0.15F, PARTY + 0.6F, 8.2F, 8.8F);
-                    does = Moves.mix(Moves.mix(idle, Moves.both(idle, Moves.raise()), round), Moves.both(idle, clap(t)), Ease.smooth(t, 8.7F, 9));
+                    float round = Ease.window(t, PARTY + 0.1F, PARTY + 0.7F, 8.1F, 8.8F);
+                    does = Moves.mix(Moves.mix(idle, Moves.both(idle, Moves.raise()), round), Moves.both(idle, Moves.clap(t)), Ease.smooth(t, 8.7F, 9));
+                    does = away(round, 150, t < 7, does);
                     yaw += 150 * round;
                     if (round > 0.4F) look = at(-9, 17, -6);
                 }
                 case 4 -> {
-                    does = Moves.mix(Moves.mix(Moves.both(idle, clap(t)), Moves.both(idle, Moves.cheer(t)), party), Moves.dance(t - LATER, 0), Ease.smooth(t, LATER, LATER + 0.5F));
-                    jump = jumps(t, 0.45F, 0.5F, PARTY + 0.04F);
+                    does = Moves.leaps(Moves.mix(Moves.mix(Moves.both(idle, Moves.clap(t)), Moves.both(idle, Moves.cheer(t)), party), Moves.dance(t - LATER, 0), Ease.smooth(t, LATER, LATER + 0.5F)), t, 0.5F, PARTY + 0.04F);
+                    hop = jumps(t, 0.45F, 0.5F, PARTY + 0.04F);
                 }
                 case 5, 6 -> {
                     // These two slap hands, then they dance.
                     int side = i == 5 ? 1 : -1;
                     float five = Ease.window(t, FIVE - 0.45F, FIVE - 0.04F, FIVE + 0.3F, FIVE + 0.7F);
-                    does = Moves.mix(Moves.both(idle, i == 5 ? clap(t) : wave(t, Ease.window(t, 4.4F, 4.7F, 7.0F, 7.3F))), Moves.both(idle, Moves.cheer(t)), party);
+                    does = Moves.mix(Moves.both(idle, i == 5 ? Moves.clap(t) : wave(t, Ease.window(t, 4.4F, 4.7F, 7.0F, 7.3F))), Moves.both(idle, Moves.cheer(t)), party);
                     does = Moves.mix(Moves.mix(does, Moves.both(idle, slap(i == 6)), five), Moves.dance(t - FIVE, i == 5 ? 2 : 0), Ease.smooth(t, FIVE + 0.6F, FIVE + 1));
+                    // They lean into it, and the blow goes through both.
+                    does = away(five, -side * 62, t < FIVE + 0.1F, Moves.both(does, Moves.both(Moves.stoop(0.22F * five, 0), Moves.stamp(0, five * Moves.wobble(t - FIVE)))));
                     yaw -= side * 62 * five;
-                    x = side * 0.18F * five;
-                    jump = jumps(t, 0.45F, 0.5F, PARTY + 0.02F + 0.06F * (i - 5));
+                    does = Moves.leaps(does, t, 0.5F, PARTY + 0.02F + 0.06F * (i - 5));
+                    hop = jumps(t, 0.45F, 0.5F, PARTY + 0.02F + 0.06F * (i - 5));
                     if (five > 0.3F) look = at(ROLES[11 - i].x, 1.65, ROLES[11 - i].z);
                 }
                 default -> {
                     does = Moves.both(idle, wave(t, Ease.window(t, 4.9F, 5.2F, 10.8F, 11)));
-                    jump = jumps(t, 0.4F, 0.42F, PARTY + 0.03F, PARTY + Moves.BEAT, LATER + Moves.BEAT, FLIP);
+                    float[] at = {PARTY + 0.03F, LATER + Moves.BEAT, FLIP};
+                    does = Moves.leaps(does, t, 0.42F, at);
+                    hop = jumps(t, 0.4F, 0.42F, at);
                 }
             }
             // Out of the petals with a hop, arms out, down into the knees.
             if (a < 1.1F) {
-                does = Moves.mix(Moves.fall(t), does, Ease.smooth(a, 0.3F, 0.8F));
-                jump = new float[] {a < 0.42F ? 1.5F * (1 - a / 0.42F) * (1 + 1.6F * a / 0.42F) : 0, a < 0.42F ? 1.1F : 1 - 0.3F * Moves.wobble(a - 0.42F)};
+                does = Moves.mix(Moves.fall(t), Moves.mix(Moves.leap(a, 0.42F), does, Ease.smooth(a, 0.8F, 1.1F)), Ease.smooth(a, 0.1F, 0.32F));
+                hop = a < 0.42F ? 1.5F * (1 - a / 0.42F) * (1 + 1.6F * a / 0.42F) : 0;
             }
-            cast[i].put(at(r.x + x, jump[0], r.z), yaw).gesture(does).squash(jump[1]).lookAt(look);
-            cast[i].turn(lean, roll, 0, lean > 0 && lean < 360 ? 0.9F : 0);
+            cast[i].put(at(r.x, hop, r.z), yaw).gesture(does).squash(1).lookAt(look);
+            cast[i].turn(lean, 0, 0, lean > 0 && lean < 360 ? 0.9F : 0);
             // The world up here is dark at this hour. They are drawn below in the light of the film.
             cast[i].setInvisible(true);
         }
         for (int i = 0; i < crowd.length; i++) {
             float n = Ease.noise(i, 61), there = arrives(i), run = there - t;
             if (t < there - 2) { crowd[i].away(); continue; }
-            double x = seatX(i), z = seatZ(i), from = x + Math.signum(x) * 7.4 * Math.max(0, run);
+            double x = seatX(i), z = seatZ(i), far = run <= 0 ? 0 : run < BRAKE ? 7.4 * run * run / (2 * BRAKE) : 7.4 * (run - BRAKE / 2), from = x + Math.signum(x) * far;
             boolean flag = banner(i);
-            float yaw = Mth.rotLerp(Ease.smooth(run, 0.3F, 0), View.at(at(x, 0, z), eye, 0).yaw(), YAW + (x > 0 ? 90 : -90)), going = Ease.smooth(run, 0.05F, 0.3F), cheer = Ease.window(t, PARTY - 0.1F + 0.03F * (float) Math.abs(x), PARTY + 0.2F + 0.03F * (float) Math.abs(x), PARTY + 1.2F + n, PARTY + 1.8F + n);
+            // They run in, slow down in a few steps, and turn to the camera when they are there.
+            float faces = View.at(at(x, 0, z), eye, 0).yaw(), comes = YAW + (x > 0 ? 90 : -90), all = Mth.wrapDegrees(faces - comes), done = all * Ease.smooth(run, 0.12F, -0.42F), yaw = comes + done, going = Ease.smooth((float) far, 1.1F, 2.2F), cheer = Ease.window(t, PARTY - 0.1F + 0.03F * (float) Math.abs(x), PARTY + 0.2F + 0.03F * (float) Math.abs(x), PARTY + 1.2F + n, PARTY + 1.8F + n);
             // Then a wave goes through all of them, from left to right.
             float wave = 7.9F + 0.055F * ((float) x + 16), up = Ease.window(t, wave - 0.25F, wave, wave + 0.2F, wave + 0.6F);
-            Consumer<PlayerModel<?>> idle = Moves.idle(t, i * 1.3F), does = i % 4 == 0 ? Moves.both(idle, clap(t)) : i % 4 == 1 ? Moves.both(idle, Moves.wave(t + i)) : i % 4 == 2 ? Moves.dance(t - PARTY, i % 3) : idle;
-            does = Moves.mix(Moves.mix(does, Moves.both(idle, Moves.cheer(t + n)), Math.max(cheer, up)), Moves.run((float) from), going);
+            Consumer<PlayerModel<?>> idle = Moves.idle(t, i * 1.3F), does = i % 4 == 0 ? Moves.both(idle, Moves.clap(t)) : i % 4 == 1 ? Moves.both(idle, Moves.wave(t + i)) : i % 4 == 2 ? Moves.dance(t - PARTY, i % 3) : idle;
+            does = Moves.mix(does, Moves.both(idle, Moves.cheer(t + n)), Math.max(cheer, up));
+            float[] at = {PARTY + 0.03F * (float) Math.abs(x), wave - 0.1F};
+            if (!flag) does = Moves.leaps(does, t, 0.5F, at);
+            // The steps begin some way out, so that nobody starts to walk in the picture.
+            does = Moves.turn(done, all, Moves.steps(5.7F - (float) far, 5.7F, 0, does));
+            does = Moves.mix(does, Moves.run(-(float) far + 10.3F), going);
             if (flag) does = Moves.both(does, Moves.pole());
-            float[] jump = jumps(t, 0.45F + 0.2F * n, 0.5F, PARTY + 0.03F * (float) Math.abs(x), wave - 0.1F);
-            crowd[i].put(at(from, flag ? 0 : jump[0], z), yaw).gesture(does).squash(flag ? 1 : jump[1]).tilt(9 * going, 0);
-            if (going < 0.5F) crowd[i].lookAt(cheer > 0.4F && n > 0.5F ? eye.add(0, 6, 0) : eye);
+            crowd[i].put(at(from, flag ? 0 : jumps(t, 0.45F + 0.2F * n, 0.5F, at), z), yaw).gesture(does);
+            if (run < 0.15F) crowd[i].lookAt(cheer > 0.4F && n > 0.5F ? eye.add(0, 6, 0) : eye);
             crowd[i].setInvisible(true);
         }
         if (t < AWAY) {
             // He rides down on the letter, stands and watches, and once a hand goes to the crown.
             float hand = Ease.window(t, CROWN, CROWN + 0.45F, CROWN + 1.0F, CROWN + 1.5F), nod = Ease.window(t, CROWN + 0.4F, CROWN + 0.65F, CROWN + 0.7F, CROWN + 1.0F);
             stranger.put(perch(t), YAW + 14).look(YAW + 14 - 20 * Mth.sin(t * 0.6F) * (1 - hand), 10 + 16 * nod);
-            stranger.gesture(Moves.mix(Moves.idle(t, 3), Moves.both(Moves.idle(t, 3), m -> { m.rightArm.xRot = -2.42F; m.rightArm.yRot = -0.46F; m.rightArm.zRot = -0.06F; }), hand));
+            // The landing goes through the knees.
+            var stands = Moves.both(Moves.idle(t, 3), Moves.stamp(Ease.window(t - hit(PERCH), -0.5F, -0.3F, -0.1F, 0), Moves.wobble(t - hit(PERCH))));
+            stranger.gesture(Moves.mix(stands, Moves.both(stands, m -> { m.rightArm.xRot = -2.42F; m.rightArm.yRot = -0.46F; m.rightArm.zRot = -0.06F; }), hand));
             stranger.setInvisible(true);
         } else stranger.away();
     }
@@ -262,12 +276,6 @@ public final class Title extends Scene {
 
     /** One hand up for a high five. */
     private static Consumer<PlayerModel<?>> slap(boolean right) { return m -> { var a = right ? m.rightArm : m.leftArm; a.xRot = -2.15F; a.yRot = a.zRot = 0; }; }
-
-    /** Claps on every beat and in between. */
-    private static Consumer<PlayerModel<?>> clap(float t) {
-        float in = 0.62F - 0.75F * Math.abs(Mth.sin(t * Mth.TWO_PI / Moves.BEAT));
-        return m -> { m.rightArm.xRot = -1.45F; m.leftArm.xRot = -1.4F; m.rightArm.yRot = -in; m.leftArm.yRot = in; m.rightArm.zRot = m.leftArm.zRot = 0; };
-    }
 
     @Override protected View camera(float t) {
         float go = (t + 0.4F) / (length + 0.5F), k = 0.3F * Ease.glide(go) + 0.7F * go, shake = 0, up = 1 - Ease.smooth(t, 0.9F, 3.0F);

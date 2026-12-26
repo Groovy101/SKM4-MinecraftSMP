@@ -1,6 +1,7 @@
 package dev.skm4.intro.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import dev.skm4.intro.Films;
 import dev.skm4.intro.IntroServer;
 import dev.skm4.intro.SKM4Intro;
 import net.minecraft.client.Minecraft;
@@ -45,6 +46,8 @@ public final class Intro {
 
     /** The server's offer, until the moment is right. */
     private static boolean waiting, asked;
+    /** Which film. */
+    private static Films which = Films.INTRO;
     /** Ticks in which it could not start although nothing but the player's own doing was in the way. */
     private static int late;
     /** New starts in this login, and the ticks until the next one. */
@@ -171,6 +174,7 @@ public final class Intro {
     public static void offered(boolean isNew, boolean byCommand) {
         Minecraft mc = Minecraft.getInstance();
         if (playing()) return;
+        which = Films.INTRO;
         late = retries = rest = 0;
         covered = 0;
         stood = null;
@@ -178,6 +182,20 @@ public final class Intro {
         boolean first = mc.hasSingleplayerServer() ? !Seen.already() : isNew;
         waiting = first && IntroConfig.play();
         asked = false;
+    }
+
+    /** One of the other films, because the player asked for it. */
+    public static void offered(String film) {
+        Films f = Films.of(film);
+        if (playing()) return;
+        if (f == null) {
+            // The server has a newer list of films than this game.
+            tell(IntroServer.BROKEN_OFF);
+            Minecraft.getInstance().gui.setOverlayMessage(net.minecraft.network.chat.Component.translatable("skm4intro.unknown"), false);
+            return;
+        }
+        offered(false, true);
+        which = f;
     }
 
     /** Nothing else is going on that the film politely waits for: a loading screen, a menu, a password, an entrance. */
@@ -210,7 +228,7 @@ public final class Intro {
             else if (waiting && inGame(mc) && ++late > 100) {
                 // On a horse, gliding, a spectator: not now. Suddenly in the middle of play would be worse than at the next login.
                 waiting = false;
-                if (asked) mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.translatable("skm4intro.not_now"), false);
+                if (asked) { tell(IntroServer.BROKEN_OFF); mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.translatable("skm4intro.not_now", "/" + which.id), false); }
             }
             return;
         }
@@ -248,7 +266,11 @@ public final class Intro {
     private static void interrupted(String why) {
         boolean again = film == null && !asked && retries < RETRIES;
         SKM4Intro.LOG.info("[SKM4 Intro] Interrupted: {}{}", why, again ? ". It starts again in a moment" : "");
-        if (!again) { end(false); return; }
+        if (!again) {
+            end(false);
+            if (asked) Minecraft.getInstance().gui.setOverlayMessage(net.minecraft.network.chat.Component.translatable("skm4intro.stopped"), false);
+            return;
+        }
         retries++;
         stop();
         late = 0;
@@ -263,7 +285,7 @@ public final class Intro {
         if (!Stage.possible(level)) {
             SKM4Intro.LOG.info("[SKM4 Intro] No open sky here, so there is nothing to film. The next time then.");
             level = null;
-            if (asked) mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.translatable("skm4intro.no_sky"), false);
+            if (asked) { tell(IntroServer.BROKEN_OFF); mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.translatable("skm4intro.no_sky", "/" + which.id), false); }
             return;
         }
         if (!asked && retries == 0 && mc.hasSingleplayerServer() && !Seen.tried()) { level = null; return; }
@@ -337,7 +359,7 @@ public final class Intro {
             if (!begun) return;
             Minecraft mc = Minecraft.getInstance();
             SKM4Intro.LOG.info("[SKM4 Intro] {} percent of the land was there after {} s", Math.round(loaded() * 100), String.format(java.util.Locale.ROOT, "%.1f", black));
-            film = new Film(new Set(level, Stage.survey(level, body), new Cast(level), mc.player.getGameProfile().getName(), body));
+            film = Film.open(which, new Set(level, Stage.survey(level, body), new Cast(level), mc.player.getGameProfile().getName(), body));
             time = 0;
             behind = 0;
             if (!crew) Score.start();
@@ -411,7 +433,7 @@ public final class Intro {
         Minecraft mc = Minecraft.getInstance();
         SKM4Intro.LOG.info("[SKM4 Intro] The film ends at {} s{}", String.format(java.util.Locale.ROOT, "%.1f", time), seen ? "" : ", broken off");
         try {
-            if (seen && mc.hasSingleplayerServer()) Seen.remember();
+            if (seen && which == Films.INTRO && mc.hasSingleplayerServer()) Seen.remember();
             tell(seen ? IntroServer.DONE : IntroServer.BROKEN_OFF);
         } finally {
             if (seen) after = 1;

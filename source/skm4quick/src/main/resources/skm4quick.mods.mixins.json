@@ -1,0 +1,18 @@
+{ "required": false, "package": "dev.skm4.quick.mods.mixin", "plugin": "dev.skm4.quick.Switches", "compatibilityLevel": "JAVA_21",
+  "client": [
+    "continuity.ContinuityStatesMixin",
+    "enhancedblockentities.EbeDoneMixin",
+    "enhancedblockentities.EbeSearchMixin",
+    "lightmanscurrency.LcVariantsMixin",
+    "pfm.PfmEarlyMixin",
+    "pfm.PfmHashMixin",
+    "polytone.OpenZipAccessor",
+    "polytone.PolytoneConfigsMixin",
+    "polytone.ZipOfPackAccessor",
+    "yuushya.YuushyaAheadMixin",
+    "yuushya.YuushyaBlockMixin",
+    "yuushya.YuushyaBlocksMixin",
+    "yuushya.YuushyaShapesMixin",
+    "yuushya.YuushyaVariantsMixin"
+  ],
+  "injectors": { "defaultRequire": 0 } }

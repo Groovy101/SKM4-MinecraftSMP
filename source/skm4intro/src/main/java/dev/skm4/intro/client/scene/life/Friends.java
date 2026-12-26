@@ -58,10 +58,11 @@ public final class Friends extends Part {
             // While they dance nobody hides behind somebody else.
             x += (1 - k) * (i == 2 ? 0.45F : i == 4 ? -0.85F : 0);
             Vec3 dancing = m.on(x, z), at = new Vec3(dancing.x, Mth.lerp(k, dancing.y, floor + 0.02), dancing.z);
-            float hop = style[i] == 1 ? 0.16F * Math.abs(Mth.sin(b * Mth.PI)) : style[i] == 2 ? 0.1F * Math.abs(Mth.sin(b * Mth.PI)) : 0;
+            // She turns once around herself in a jump.
+            float hop = i == 1 && b < up ? 0.55F * Moves.arc(Ease.span(b, 1.45F, 2.35F)) : 0;
             if (b > up) hop = 0.95F * Moves.arc(k);
             // In the air they turn so that they fall towards the middle, heads together.
-            float dance = m.face(-RAY[i] * 0.22F + (style[i] == 0 ? 0 : 14 * Mth.sin(b * Mth.HALF_PI + i))), lying = m.face(RAY[i]), turn = Ease.smooth(k * 1.15F);
+            float dance = m.face(-RAY[i] * 0.22F + (style[i] == 0 ? 0 : 10 * Mth.sin(i * 2.1F))), lying = m.face(RAY[i]), turn = Ease.smooth(k * 1.15F);
             if (i == 1 && b < up) dance += 360 * Ease.smooth(b, 1.4F, 2.4F);
             Actor who = five[i].put(at.add(0, hop, 0), Mth.rotLerp(turn, dance, lying)).hold(null, null);
             float flop = Ease.smooth(k, 0.45F, 1);
@@ -69,11 +70,11 @@ public final class Friends extends Part {
             float wag = Math.max(0, Moves.wobble(dt - 0.09F));
             var rest = i == 1 ? Moves.both(Moves.lie(t, i), Moves.wave(t * 0.8F)) : i == 0 && b > UP ? Moves.mix(Moves.lie(t, i), Moves.both(Moves.lie(t, i), Moves.cheer(t * 0.4F)), 0.35F * Moves.wobble((b - UP) * BEAT)) : Moves.lie(t, i);
             var air = Moves.fall(t * 0.6F + i);
-            who.gesture(b < up ? Moves.dance(t + (i == 3 ? BEAT : 0), style[i]) : b < down ? Moves.mix(Moves.mix(Moves.dance(up * BEAT, style[i]), Moves.both(Moves.rest(), Moves.cheer(t)), Ease.smooth(k * 5)), air, flop)
+            who.gesture(b < up ? Moves.mix(i == 1 ? Moves.leaps(Moves.dance(t, style[i]), (b - 1.45F) * BEAT, 0.9F * BEAT, 0) : Moves.dance(t + (i == 3 ? BEAT : 0), style[i]), Moves.leap((b - up) * BEAT, 9), Ease.smooth((b - up) * BEAT, -0.36F, -0.2F)) : b < down ? Moves.mix(Moves.leap((b - up) * BEAT, 9), air, flop)
                     : Moves.mix(air, rest, Ease.pop(Ease.span(b, down, down + 0.9F))));
             // Lying, the squash goes through the back, so it is only a small hop.
             who.turn(-90 * flop - 9 * wag, 0, 0, 0);
-            if (b < down) who.squash(Moves.spring((b - up) * BEAT, 9)); else who.squash(1 + 0.05F * Moves.wobble(dt));
+            if (b < down) who.squash(b < up ? 1 : 1 + 0.1F * (1 - k)); else who.squash(1 + 0.05F * Moves.wobble(dt));
             if (b >= down) who.setPos(who.position().add(0, 0.12 + 0.18 * Math.max(0, Moves.wobble(dt - 0.12F)), 0));
             who.xo = who.xOld = who.getX(); who.yo = who.yOld = who.getY(); who.zo = who.zOld = who.getZ();
             if (b < up) who.look(who.yBodyRot, style[i] == 2 ? 10 : -4);

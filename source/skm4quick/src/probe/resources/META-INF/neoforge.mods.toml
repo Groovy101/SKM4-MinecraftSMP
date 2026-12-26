@@ -1,0 +1,7 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+[[mods]]
+modId="skm4quickprobe"
+version="1"
+displayName="SKM4 Quick Start test helper, never ship"

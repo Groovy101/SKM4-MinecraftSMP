@@ -1,6 +1,5 @@
 package dev.skm4.intro;
 
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -44,8 +43,10 @@ public final class IntroServer {
         bus.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> WATCHERS.remove(e.getEntity().getUUID()));
         bus.addListener((LivingIncomingDamageEvent e) -> { if (e.getEntity() instanceof ServerPlayer p && shielded(p) && !e.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) e.setCanceled(true); });
         bus.addListener((LivingChangeTargetEvent e) -> { if (e.getNewAboutToBeSetTarget() instanceof ServerPlayer p && shielded(p)) e.setCanceled(true); });
-        bus.addListener((RegisterCommandsEvent e) -> e.getDispatcher().register(Commands.literal("intro")
-                .executes(c -> again(c.getSource()))
+        Replay.register();
+        // One command for every film that is ready, see Films.
+        bus.addListener((RegisterCommandsEvent e) -> { for (Films film : Films.shown()) e.getDispatcher().register(Commands.literal(film.id).executes(c -> Replay.ask(c.getSource(), film))); });
+        bus.addListener((RegisterCommandsEvent e) -> e.getDispatcher().register(Commands.literal(Films.INTRO.id)
                 .then(Commands.literal("reset").requires(s -> s.hasPermission(2))
                         .then(Commands.argument("player", EntityArgument.player()).executes(c -> reset(c.getSource(), EntityArgument.getPlayer(c, "player")))))));
     }
@@ -69,15 +70,14 @@ public final class IntroServer {
         return true;
     }
 
-    private static int again(CommandSourceStack s) throws CommandSyntaxException {
-        ServerPlayer p = s.getPlayerOrException();
-        if (offer(p, true)) {
-            // Whoever asks for the film is not protected, also when they are still new here.
-            WATCHERS.putIfAbsent(p.getUUID(), new Watcher(0, p.position(), false));
-            return 1;
-        }
-        s.sendFailure(Component.literal("Your game doesn't have SKM4 Intro yet. Restart it to update the pack."));
-        return 0;
+    /** Whether this player's game can show it. */
+    static boolean reaches(ServerPlayer p, Films film) { return p.connection.hasChannel(film == Films.INTRO ? IntroNet.Offer.TYPE : IntroNet.Play.TYPE); }
+
+    /** For somebody who asked, see Replay. */
+    static void play(ServerPlayer p, Films film) {
+        if (film != Films.INTRO) { PacketDistributor.sendToPlayer(p, new IntroNet.Play(film.id)); return; }
+        // Somebody new who asks before it came by itself, for example with the button on the Tab screen, gets their first showing with all that belongs to it.
+        offer(p, true);
     }
 
     private static int reset(CommandSourceStack s, ServerPlayer p) {
@@ -93,6 +93,9 @@ public final class IntroServer {
 
     static void state(ServerPlayer p, int state) {
         UUID id = p.getUUID();
+        Films asked = Replay.state(p, state);
+        // Only the introduction is remembered.
+        if (asked != null && asked != Films.INTRO) return;
         if (state == WATCHING) {
             // Only once per login, and only for somebody new: otherwise this would be a way to be invulnerable at will.
             if (WATCHERS.containsKey(id)) return;
@@ -120,6 +123,9 @@ public final class IntroServer {
         return w != null && w.until > System.currentTimeMillis() && p.position().distanceToSqr(w.at) < 9;
     }
 
+    /** The first showing is on, and not only the moment after it. */
+    static boolean watching(ServerPlayer p) { return shielded(p) && !WATCHERS.get(p.getUUID()).over; }
+
     /** Asked by the courier: a letter waits until the film is over. */
-    public static boolean busy(ServerPlayer p) { return shielded(p); }
+    public static boolean busy(ServerPlayer p) { return shielded(p) || Replay.busy(p); }
 }

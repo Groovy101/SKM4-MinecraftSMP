@@ -139,18 +139,21 @@ public final class Vision extends Scene {
         float run = (t - 8.85F) / 1.55F, way = late.length * run;
         if (run > -0.3F && run < 1) {
             Vec3 p = late.at(run), q = late.at(run + 0.02F);
-            pupils[0].put(p, View.at(p, q, 0).yaw()).gesture(Moves.run(way)).tilt(6, 0);
+            pupils[0].put(p, View.at(p, q, 0).yaw()).gesture(Moves.run(way));
         }
         if (t < 11.6F) {
             float turn = Ease.smooth(t, 9.0F, 9.6F);
-            pupils[1].put(at(0, 18.2, School.CORRIDOR_Y, 3.6), Mth.lerp(turn, 0, 75)).gesture(Moves.both(Moves.idle(t, 4), Moves.mix(Moves.fish(0), Moves.waveLeft(t), turn)));
+            pupils[1].put(at(0, 18.2, School.CORRIDOR_Y, 3.6), Mth.lerp(turn, 0, 75)).gesture(Moves.turn(75 * turn, 75, Moves.both(Moves.idle(t, 4), Moves.mix(Moves.fish(0), Moves.waveLeft(t), turn))));
             if (turn > 0.2F) pupils[1].lookAt(camera(t).pos());
         }
-        // A team in the ring: heads together, and then everybody jumps.
+        // A team in the ring: heads and one hand each together, three times down with them on the beat, and then everybody jumps.
         for (int i = 0; i < 5; i++) {
             float a = i * 72 + 25, jump = t - Campus.LAMPS_ON - 0.5556F, up = Ease.span(jump, 0, 0.5F), again = Ease.span(jump, 0.65F, 1.1F);
             Vec3 p = Rail.around(at(0, Campus.RING.x, Campus.RING.y, Campus.RING.z), a, 1.15 + 0.5 * Ease.smooth(up), 0.9 * Moves.arc(up) + 0.6 * Moves.arc(again));
-            pupils[2 + i].put(p, a + 180).gesture(jump < 0 ? Moves.both(Moves.idle(t, i), Moves.carry()) : Moves.both(Moves.idle(t, i), Moves.cheer(t + i))).squash(Moves.spring(jump, 0.5F)).tilt(jump < 0 ? 14 : 0, 0);
+            float pump = 0.5F + 0.5F * Moves.whip(jump / Moves.BEAT + 0.5F);
+            var ring = Moves.both(Moves.both(Moves.idle(t, i), Moves.point(1.05F + 0.35F * pump)), Moves.both(Moves.stoop(0.34F, 0), Moves.stamp(0.5F * pump, 0)));
+            var free = Moves.both(Moves.idle(t, i), Moves.cheer(t + i));
+            pupils[2 + i].put(p, a + 180).gesture(Moves.leaps(jump < 0.3F ? ring : free, jump, jump < 0.57F ? 0.5F : 0.45F, jump < 0.57F ? 0 : 0.65F));
         }
     }
 

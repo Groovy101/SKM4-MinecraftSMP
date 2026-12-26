@@ -10,11 +10,16 @@ import net.minecraft.util.Mth;
  * Two kinds: moves of the whole body (rest, idle, walk, run, dance, sit, ride ...) set everything except where the head looks;
  * moves of the arms (wave, cheer, point ...) leave the rest of the body as it is, so they can be laid over the first kind:
  *   actor.gesture(Moves.both(Moves.sit(t), Moves.wave(t)))
+ * They do take the upper body along: whoever waves leans away from the hand, whoever strikes goes down with the blow.
+ * The style is that of the loading screen: arms and legs are solid blocks, poses are held and the way between them is short, the chest and the head squash a little,
+ * and a foot that carries somebody never moves over the ground (see Gait).
  * Whole-body squash, tilting and somersaults are Actor.squash, tilt and turn; wobble() and arc() help with those.
  */
 public final class Moves {
     /** One beat of the music in seconds. */
     public static final float BEAT = 0.55556F;
+    /** Blocks in one whole cycle of walk(): the right foot is set down once in it. */
+    public static final float STRIDE = Gait.WALK;
     private static final float PI = Mth.PI;
 
     private Moves() {}
@@ -43,9 +48,11 @@ public final class Moves {
     private static ModelPart[] parts(PlayerModel<?> m) { return new ModelPart[] {m.head, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg}; }
 
     private static float[] read(PlayerModel<?> m) {
-        float[] f = new float[36 + Stance.JOINTS.length];
+        float[] f = new float[38 + Stance.JOINTS.length];
         int i = 0;
         for (ModelPart p : parts(m)) { f[i++] = p.x; f[i++] = p.y; f[i++] = p.z; f[i++] = p.xRot; f[i++] = p.yRot; f[i++] = p.zRot; }
+        f[i++] = m.head.yScale;
+        f[i++] = m.body.yScale;
         System.arraycopy(Stance.JOINTS, 0, f, i, Stance.JOINTS.length);
         return f;
     }
@@ -53,6 +60,8 @@ public final class Moves {
     private static void write(PlayerModel<?> m, float[] f) {
         int i = 0;
         for (ModelPart p : parts(m)) { p.x = f[i++]; p.y = f[i++]; p.z = f[i++]; p.xRot = f[i++]; p.yRot = f[i++]; p.zRot = f[i++]; }
+        Gait.swell(m.head, f[i++]);
+        Gait.swell(m.body, f[i++]);
         System.arraycopy(f, i, Stance.JOINTS, 0, Stance.JOINTS.length);
     }
 
@@ -79,6 +88,12 @@ public final class Moves {
         return -0.25F * (1 - Ease.smooth(dt, 0.08F, 0.45F));
     }
 
+    /** Swings from 1 to -1 and back once in x = 1: held at both ends, quick in between. Better than a sine for everything that somebody does on purpose. */
+    public static float whip(float x) { return Gait.whip(x); }
+
+    /** The body gives in on every beat and comes up again. x counts beats: 1 at whole numbers, 0 half way, and it is up for longer than it is down. */
+    private static float dip(float x) { float c = Math.abs(Mth.cos(x * PI)); return c * Mth.sqrt(c); }
+
     // ---- the parts ----
 
     /** Radians. forward: 0 hangs down, PI/2 points ahead, PI straight up. out: away from the body. in: a raised arm turned towards the middle. */
@@ -90,17 +105,12 @@ public final class Moves {
         Stance.JOINTS[right ? 0 : 1] = Stance.JOINTS[right ? 4 : 5] = 0;
     }
 
-    /** After arm(): how far the lower arm is bent up. */
-    private static void elbows(float right, float left) { Stance.JOINTS[0] = right; Stance.JOINTS[1] = left; }
-    /** After legs(): how far the lower legs are bent back. */
-    private static void knees(float right, float left) { Stance.JOINTS[2] = Math.max(0, right); Stance.JOINTS[3] = Math.max(0, left); }
-
     private static void legs(PlayerModel<?> m, float right, float left, float out) {
         m.rightLeg.xRot = -right;
         m.leftLeg.xRot = -left;
         m.rightLeg.zRot = out;
         m.leftLeg.zRot = -out;
-        knees(0, 0);
+        Stance.JOINTS[2] = Stance.JOINTS[3] = 0;
     }
 
     /** Bends the upper body over the hips and takes head and arms along. bend: forward, turn: to its right, side: to its left. */
@@ -121,7 +131,41 @@ public final class Moves {
     /** The whole model, in sixteenths of a block. down: into the ground. */
     static void shift(PlayerModel<?> m, float down, float back) { for (ModelPart p : parts(m)) { p.y += down; p.z += back; } }
 
+    /** Turns the upper body a little further over the hips, together with everything on it. Angles as in torso(). */
+    static void lean(PlayerModel<?> m, float bend, float turn, float side) {
+        var by = new org.joml.Quaternionf().rotationZYX(side, turn, bend);
+        var hip = hip(m);
+        for (ModelPart p : new ModelPart[] {m.body, m.head, m.rightArm, m.leftArm}) {
+            var at = by.transform(new org.joml.Vector3f(p.x, p.y, p.z).sub(hip)).add(hip);
+            p.setPos(at.x, at.y, at.z);
+            if (p == m.head) continue;
+            var e = new org.joml.Quaternionf(by).rotateZYX(p.zRot, p.yRot, p.xRot).getEulerAnglesZYX(new org.joml.Vector3f());
+            p.setRotation(e.x, e.y, e.z);
+        }
+    }
+
+    private static org.joml.Vector3f hip(PlayerModel<?> m) { return new org.joml.Quaternionf().rotationZYX(m.body.zRot, m.body.yRot, m.body.xRot).transform(new org.joml.Vector3f(0, 12 * m.body.yScale, 0)).add(m.body.x, m.body.y, m.body.z); }
+
+    /** Squashes (below 1) or stretches the chest, and half as much the head. Shoulders and head go up and down with it. */
+    static void squeeze(PlayerModel<?> m, float tall) {
+        var up = new org.joml.Quaternionf().rotationZYX(m.body.zRot, m.body.yRot, m.body.xRot).transform(new org.joml.Vector3f(0, -12 * m.body.yScale * (tall - 1), 0));
+        for (ModelPart p : new ModelPart[] {m.body, m.head, m.rightArm, m.leftArm}) { p.x += up.x; p.y += up.y; p.z += up.z; }
+        Gait.swell(m.body, m.body.yScale * tall);
+        Gait.swell(m.head, m.head.yScale * (1 + (tall - 1) * 0.5F));
+    }
+
+    /** Everything but the legs sinks: they slide up into the body, the feet stay. */
+    static void sink(PlayerModel<?> m, float down) { m.body.y += down; m.head.y += down; m.rightArm.y += down; m.leftArm.y += down; }
+
+    /** Two feet side by side on the ground under hips that are somewhere else. */
+    private static void feet(PlayerModel<?> m, float hip, float left, float apart) {
+        Gait.sole(m, true, 0, apart, 0, hip, left, 0, 0);
+        Gait.sole(m, false, 0, apart, 0, hip, left, 0, 0);
+    }
+
     static void clear(PlayerModel<?> m) {
+        Gait.swell(m.head, 1);
+        Gait.swell(m.body, 1);
         arm(m, true, 0, 0, 0);
         arm(m, false, 0, 0, 0);
         m.rightLeg.setPos(-1.9F, 12, 0);
@@ -136,41 +180,91 @@ public final class Moves {
     /** Stands straight like a tin soldier. */
     public static Consumer<PlayerModel<?>> rest() { return Moves::clear; }
 
-    /** Stands and breathes, shifting its weight. A different seed for everybody, so they don't breathe in step. */
+    /**
+     * Stands, but is never still: the weight goes from one leg to the other and rests there, the head looks somewhere and the shoulders follow, the chest breathes.
+     * A different seed for everybody. It also chooses between four characters: calm, hands on the hips now and then, bouncing with the music, arms swinging.
+     */
     public static Consumer<PlayerModel<?>> idle(float t, float seed) {
-        float s = Mth.sin(t * 2.1F + seed * 2.3F), slow = Mth.sin(t * 0.8F + seed);
+        int who = Math.round(seed * 10), kind = (int) (4 * Ease.noise(who, 5));
+        float slow = 1.05F + 0.3F * Ease.noise(who, 6), at = t * slow + seed * 2.3F;
+        // Held on one side, then over to the other within half a second.
+        float w = (float) Math.tanh(3 * Mth.sin(at)), late = (float) Math.tanh(3 * Mth.sin(at - 0.22F)), move = 1 - w * w, b = Mth.sin(t * 2.2F + seed * 2.3F);
+        float beat = kind == 2 ? dip(t / BEAT) : 0, look = glance(t * 0.42F * slow + seed, who), follow = glance((t - 0.16F) * 0.42F * slow + seed, who), turning = Math.abs(look - follow) * 1.6F;
+        float rest = kind == 1 ? Ease.smooth((Mth.sin(at * 0.5F) - 0.1F) * 3) : 0, swing = kind == 3 ? Mth.sin(at * 2.4F) * (0.4F + 0.6F * move) : 0;
         return m -> {
             clear(m);
-            arm(m, true, 0.04F * slow, 0.09F + 0.035F * s, 0);
-            arm(m, false, -0.04F * slow, 0.09F + 0.035F * s, 0);
-            elbows(0.2F + 0.03F * s, 0.2F - 0.03F * s);
-            legs(m, 0.03F, -0.03F, 0.045F);
-            torso(m, 0.015F + 0.02F * s, 0.05F * slow, 0.025F * slow);
+            float hip = 11.7F - 0.9F * move - 0.8F * beat, left = 1.7F * w;
+            var q = Gait.trunk(m, hip, left, 0, 0.02F + 0.015F * b + 0.05F * beat + 0.03F * move, 0.08F * late + 0.45F * follow, -0.11F * late, 1 + 0.018F * b - 0.035F * beat, 0.25F * b, 1 - 0.02F * beat - 0.02F * move);
+            feet(m, hip, left, 0.1F + 0.5F * (kind & 1));
+            Gait.arm(m, true, 0.05F * (w - late) + 0.03F * b + 0.42F * swing, 0.1F + 0.03F * b + 0.05F * move + 0.06F * beat, 0, q);
+            Gait.arm(m, false, 0.05F * (late - w) - 0.03F * b - 0.42F * swing, 0.1F + 0.03F * b + 0.05F * move + 0.06F * beat, 0, q);
+            if (rest > 0) mix(x -> { }, x -> { arm(x, true, -0.42F, 0.62F, -0.5F); arm(x, false, -0.42F, 0.62F, -0.5F); }, rest).accept(m);
+            m.head.yRot += 0.55F * look;
+            m.head.xRot += 0.14F * turning + 0.09F * beat;
+            m.head.zRot += 0.05F * late;
         };
     }
 
-    /** way: blocks walked so far (then the feet don't slide). pace: 0 stands, 1 walks briskly. */
-    public static Consumer<PlayerModel<?>> walk(float way, float pace) { return stride(way * 2 * PI / 2.3F, 0.62F * pace, 0.7F * pace, 0.04F * pace, 0.1F * pace, 0.6F * pace, 0.95F * pace, 0.15F + 0.2F * pace); }
+    /** Looks at one place, then quickly at the next: -1 to 1. One place per 1 of x. */
+    private static float glance(float x, int who) {
+        int i = Mth.floor(x);
+        return Mth.lerp(Ease.smooth((x - i) / 0.16F), place(i - 1, who), place(i, who));
+    }
 
-    /** The same, faster: big steps, leaning forward, in the air between two steps. */
-    public static Consumer<PlayerModel<?>> run(float way) { return stride(way * 2 * PI / 3.7F, 0.98F, 0.95F, 0.36F, 0.2F, 2.4F, 1.75F, 1.45F); }
+    /** Every other time straight ahead. */
+    private static float place(int i, int who) { return (i & 1) == 0 ? 0 : 2 * Ease.noise(i, who + 77) - 1; }
 
-    private static Consumer<PlayerModel<?>> stride(float phase, float leg, float arm, float bend, float turn, float hop, float knee, float elbow) {
-        float c = Mth.cos(phase), s = Mth.sin(phase), late = Mth.cos(phase - 0.35F);
+    /** way: blocks walked so far, always as much as the actor really moves. pace: how lively, about 0.4 to 1.1. For somebody who walks into the picture and out of it; who starts or stops in it: steps(). */
+    public static Consumer<PlayerModel<?>> walk(float way, float pace) { return Gait.walk(way, pace); }
+
+    /** Walks from a stand to a stand, see Gait.steps. */
+    public static Consumer<PlayerModel<?>> steps(float way, float all, float toward, Consumer<PlayerModel<?>> stand) { return Gait.steps(way, all, toward, stand); }
+
+    /** One step at a time while the hands work: at every whole number of steps (blocks) both feet stand, one in front of the other. */
+    public static Consumer<PlayerModel<?>> tread(float way, float step, float pace) { return Gait.tread(way, step, pace); }
+
+    /** Turns on the spot without sliding, see Gait.turn. */
+    public static Consumer<PlayerModel<?>> turn(float done, float all, Consumer<PlayerModel<?>> stand) { return Gait.turn(done, all, stand); }
+
+    /** For steps(): the way to b, seen by somebody who stands at a and looks along yaw. */
+    public static float toward(net.minecraft.world.phys.Vec3 a, net.minecraft.world.phys.Vec3 b, float yaw) { return Mth.wrapDegrees(yaw - Mark.towards(a, b)); }
+
+    /** Draws itself up (lift 1) and comes down with its whole weight (thump, see wobble), over any other move. The feet stay. */
+    public static Consumer<PlayerModel<?>> stamp(float lift, float thump) { return m -> { squeeze(m, 1 + 0.06F * lift - 0.11F * thump); sink(m, -0.4F * lift + 1.9F * Math.max(0, thump)); lean(m, 0.16F * thump - 0.07F * lift, 0, 0); m.head.xRot += 0.2F * thump - 0.08F * lift; }; }
+
+    /** Bends over the work, over any other move. Radians: forward, turned to its right. */
+    public static Consumer<PlayerModel<?>> stoop(float bend, float turn) { return m -> { lean(m, bend, turn, 0); m.head.xRot += 0.3F * bend; }; }
+
+    /** The same, faster: leaning forward, in the air between two steps. The body bends by itself: no Actor.tilt, it would lift the feet off the ground. */
+    public static Consumer<PlayerModel<?>> run(float way) { return Gait.run(way, 0.17F); }
+
+    /**
+     * A whole jump off both feet. dt: seconds since it left the ground, air: how long it is up there, at is how high (see hop). Down with the arms back before it,
+     * legs and arms thrown apart in the air, deep down at the landing and up again. Together with Actor.put(at + hop). Before -0.35 and after air + 0.6 it stands.
+     */
+    public static Consumer<PlayerModel<?>> leap(float dt, float air) {
+        float before = Ease.smooth(dt, -0.34F, -0.1F) * (1 - Ease.span(dt, -0.07F, 0)), up = Ease.smooth(dt, -0.05F, 0.1F) * (1 - Ease.smooth(dt, air - 0.13F, air)), k = Ease.clamp(dt / air);
+        float hit = dt < air ? 0 : wobble(dt - air), low = 2.6F * before + 3.4F * Math.max(0, hit);
         return m -> {
             clear(m);
-            // The arms come a little later than the legs, that looks looser.
-            arm(m, true, -late * arm, 0.08F + hop * 0.05F, 0);
-            arm(m, false, late * arm, 0.08F + hop * 0.05F, 0);
-            elbows(elbow, elbow);
-            // The leg that swings forward is bent, the one on the ground is straight.
-            legs(m, c * leg + 0.3F * knee * Math.max(0, -s), -c * leg + 0.3F * knee * Math.max(0, s), 0);
-            knees(knee * Math.max(0, -s) + 0.12F * knee, knee * Math.max(0, s) + 0.12F * knee);
-            torso(m, bend, -c * turn, s * turn * 0.35F);
-            // With the legs apart the feet would hang in the air, so the body sinks; between two steps it hops.
-            shift(m, 12 * (1 - Mth.cos(c * leg)) * 0.85F - s * s * hop, 0);
+            float hip = 12 - low - 0.5F * Math.min(0, hit), kick = Mth.sin(k * 2 * PI) * 0.12F;
+            var q = Gait.trunk(m, hip, 0, 0, 0.42F * before - 0.1F * up + 0.4F * hit, 0, 0, 1 - 0.09F * before + 0.07F * up * Math.abs(1 - 2 * k) - 0.13F * hit, -0.6F * hit, 1 - 0.05F * before - 0.07F * hit);
+            feet(m, hip, 0, 0.6F);
+            float arms = 0.75F * before + 0.3F * Math.max(0, hit);
+            Gait.arm(m, true, arms - 0.25F * up, 0.2F + 2.0F * up + 0.5F * Math.abs(hit), 0, q);
+            Gait.arm(m, false, arms - 0.25F * up, 0.2F + 2.0F * up + 0.5F * Math.abs(hit), 0, q);
+            if (up > 0) mix(x -> { }, x -> {
+                x.rightLeg.setPos(-1.9F, 11.2F, -1.2F);
+                x.leftLeg.setPos(1.9F, 11.2F, 0.6F);
+                x.rightLeg.setRotation(-0.85F + kick, 0, 0.1F);
+                x.leftLeg.setRotation(0.95F + kick, 0, -0.1F);
+            }, up).accept(m);
+            m.head.xRot += 0.3F * before - 0.22F * up + 0.3F * hit;
         };
     }
+
+    /** The height of a jump that is up for air seconds, in blocks. */
+    public static float hop(float dt, float air, float high) { return dt <= 0 || dt >= air ? 0 : high * arc(dt / air); }
 
     /** Ducks: k 0 stands, 1 is as low as sneaking. */
     public static Consumer<PlayerModel<?>> duck(float k) {
@@ -188,140 +282,180 @@ public final class Moves {
         };
     }
 
-    /** In the air: arms and legs row about. */
+    /** In the air: the arms go round like the sails of a windmill, the legs run on nothing. */
     public static Consumer<PlayerModel<?>> fall(float t) {
-        float a = Mth.sin(t * 19), b = Mth.cos(t * 17);
+        float a = t * 15, run = whip(t * 2.6F);
         return m -> {
             clear(m);
-            arm(m, true, 0.25F * b, 2.25F + 0.45F * a, 0);
-            arm(m, false, -0.25F * b, 2.25F - 0.45F * a, 0);
-            elbows(0.5F + 0.3F * b, 0.5F - 0.3F * b);
-            legs(m, 0.3F + 0.55F * b, 0.3F - 0.55F * b, 0.18F);
-            knees(0.7F - 0.4F * b, 0.7F + 0.4F * b);
-            torso(m, 0.05F * a, 0, 0.06F * b);
+            var q = Gait.trunk(m, 12, 0, 0, 0.06F * Mth.sin(a), 0.12F * run, 0.08F * Mth.cos(a), 1.05F, 0.4F, 1.03F);
+            Gait.arm(m, true, -a, 0.75F, 0, q);
+            Gait.arm(m, false, -a + 2.2F, 0.75F, 0, q);
+            legs(m, 0.1F + 0.75F * run, 0.1F - 0.75F * run, 0.1F);
+            m.head.xRot -= 0.12F;
         };
     }
 
-    /** Knees to the chest, for a somersault (Actor.turn). k 0 to 1. */
+    /** As small as possible, for a somersault (Actor.turn): legs up in front, hands on them. k 0 to 1. */
     public static Consumer<PlayerModel<?>> tuck(float k) {
         return mix(rest(), m -> {
             clear(m);
-            legs(m, 1.95F, 1.85F, 0.05F);
-            knees(1.9F, 1.8F);
-            m.rightLeg.z = m.leftLeg.z = -2;
-            arm(m, true, 1.25F, 0.05F, 0.35F);
-            arm(m, false, 1.25F, 0.05F, 0.35F);
-            elbows(0.6F, 0.6F);
-            torso(m, 0.55F, 0, 0);
-            m.head.xRot += 0.5F;
+            var q = Gait.trunk(m, 12, 0, 0, 0.75F, 0, 0, 0.9F, -0.5F, 0.96F);
+            legs(m, 1.75F, 1.6F, 0.05F);
+            // Drawn in: the upper ends are inside the body.
+            m.rightLeg.setPos(-1.9F, 10.5F, 2.6F);
+            m.leftLeg.setPos(1.9F, 10.5F, 2.6F);
+            Gait.arm(m, true, -0.85F, -0.12F, 0, q);
+            Gait.arm(m, false, -0.85F, -0.12F, 0, q);
+            m.head.xRot += 0.6F;
         }, k);
     }
 
-    /** Sits with the legs forward. The place given to put() is the seat itself. hang: how far the feet hang down, 0 on flat ground, about 0.5 on a slab. */
+    /** Sits with the legs forward and looks about. The place given to put() is the seat itself. hang: how far the feet hang down, 0 on flat ground, about 0.5 on a slab. */
     public static Consumer<PlayerModel<?>> sit(float t, float hang) {
-        float s = Mth.sin(t * 2);
+        float s = Mth.sin(t * 2), w = (float) Math.tanh(2.5 * Mth.sin(t * 0.9F)), foot = Math.max(0, whip(t / BEAT / 2)) * 0.13F;
         return m -> {
             clear(m);
-            // On a seat the thighs lie on it and the lower legs hang down.
-            float fold = Ease.clamp(hang * 2);
-            legs(m, 1.5F - hang * (1 - fold), 1.44F - hang * (1 - fold), 0);
-            knees(1.35F * fold, 1.25F * fold);
+            var q = Gait.trunk(m, 12, 0, 0, -0.12F + 0.03F * s, 0.1F * w, 0.05F * w, 1 + 0.02F * s, 0.2F * s, 1);
+            legs(m, 1.5F - 0.75F * hang + foot, 1.44F - 0.75F * hang - 0.6F * foot, 0);
             m.rightLeg.yRot = 0.2F;
             m.leftLeg.yRot = -0.16F;
-            arm(m, true, -0.35F, 0.28F, 0);
-            arm(m, false, -0.35F, 0.28F, 0);
-            torso(m, -0.1F + 0.02F * s, 0, 0);
+            Gait.arm(m, true, 0.5F, 0.3F, 0, q);
+            Gait.arm(m, false, 0.5F, 0.3F, 0, q);
+            m.head.yRot += 0.15F * w;
             shift(m, 10.2F, 1);
         };
     }
 
     /** In the saddle. bounce -1 to 1: up and down with the horse. */
-    public static Consumer<PlayerModel<?>> ride(float bounce) {
+    public static Consumer<PlayerModel<?>> ride(float bounce) { return ride(bounce, 0); }
+
+    /** bounce as above, throw -1 to 1: 1 while the animal goes up and presses the rider down, -1 while it falls away from under him. */
+    public static Consumer<PlayerModel<?>> ride(float bounce, float push) {
         return m -> {
             clear(m);
+            // Out of the saddle at the top, deep into it at the bottom.
+            var q = Gait.trunk(m, 12 + 1.3F * bounce, 0, 0, 0.2F + 0.17F * push - 0.06F * bounce, 0, 0, 1 - 0.075F * push, 0.5F * bounce, 1 - 0.05F * push);
             // One on each side of the animal. In the middle, where they usually hang, they would be inside it.
-            legs(m, 0.5F, 0.5F, 0.26F);
+            legs(m, 0.5F - 0.12F * push, 0.5F - 0.12F * push, 0.26F + 0.1F * Math.max(0, bounce));
             m.rightLeg.x = -6.3F;
             m.leftLeg.x = 6.3F;
-            arm(m, true, 0.7F + 0.12F * bounce, 0, 0.22F);
-            arm(m, false, 0.7F + 0.12F * bounce, 0, 0.22F);
-            elbows(0.55F, 0.55F);
-            torso(m, 0.16F - 0.07F * bounce, 0, 0);
-            shift(m, 10 - 0.6F * bounce, 0);
+            // The reins: forward as the neck goes down, pulled in as it comes up.
+            Gait.arm(m, true, -1.0F + 0.32F * push, 0, 0.3F, q);
+            Gait.arm(m, false, -1.0F + 0.32F * push, 0, 0.3F, q);
+            // The head stays level.
+            m.head.xRot += 0.1F * push;
+            shift(m, 10, 0);
         };
     }
 
     /** Lies on its back, together with Actor.tilt(-90, 0): hands behind the head, one foot tapping with the music. */
     public static Consumer<PlayerModel<?>> lie(float t, float seed) {
-        float tap = Math.max(0, Mth.sin(t * 2 * PI / BEAT / 2 + seed));
+        float tap = Math.max(0, whip(t / BEAT / 2 + seed / 2 / PI)), b = Mth.sin(t * 1.9F + seed);
         return m -> {
             clear(m);
+            squeeze(m, 1 + 0.015F * b);
             arm(m, true, 2.75F, -0.45F, -0.35F);
             arm(m, false, 2.75F, -0.45F, -0.35F);
-            legs(m, 0.08F + 0.3F * tap, 0.02F, 0.08F + 0.05F * Mth.sin(seed));
+            legs(m, 0.05F + 0.3F * tap, 0.02F, 0.08F + 0.05F * Mth.sin(seed));
+            m.head.zRot += 0.1F * whip(t / BEAT / 4 + seed);
         };
     }
 
-    /** Four ways to dance in time with the music (style 0 to 3). t counts from a beat. */
+    /** Four ways to dance in time with the music (style 0 to 3). t counts from a beat. The poses are on the beat and are held, the feet stay or are lifted. */
     public static Consumer<PlayerModel<?>> dance(float t, int style) {
-        float beat = t / BEAT, down = Math.abs(Mth.cos(beat * PI)), sway = Mth.sin(beat * PI), slow = Mth.sin(beat * PI / 2);
+        float beat = t / BEAT, down = dip(beat), sway = whip(beat / 2), late = whip(beat / 2 - 0.05F), slow = whip(beat / 4);
         return switch (style & 3) {
             // Hips left, hips right, the arms in the air follow.
             case 0 -> m -> {
                 clear(m);
-                arm(m, true, 0.1F, 2.55F + 0.35F * sway, 0);
-                arm(m, false, 0.1F, 2.55F - 0.35F * sway, 0);
-                legs(m, 0, 0, 0.12F);
-                torso(m, 0.05F, 0.25F * sway, 0.24F * sway);
-                m.head.zRot -= 0.35F * sway;
-                shift(m, 1.2F * down, 0);
+                float hip = 10.6F + 1.2F * (1 - down), left = 2.1F * sway;
+                var q = Gait.trunk(m, hip, left, 0, 0.05F, 0.2F * sway, -0.24F * late, 1.03F - 0.09F * down, 0.4F, 1 - 0.05F * down);
+                feet(m, hip, left, 1);
+                Gait.arm(m, true, -0.2F, 2.3F - 0.42F * late, 0, q);
+                Gait.arm(m, false, -0.2F, 2.3F + 0.42F * late, 0, q);
+                m.head.zRot += 0.2F * late;
+                m.head.xRot += 0.12F * down;
             };
-            // Both arms swing across, the legs kick.
+            // Kicks to the front, the arms swing across.
             case 1 -> m -> {
                 clear(m);
-                arm(m, true, 0.9F + 0.5F * slow, 0.5F * sway, 0.5F * sway);
-                arm(m, false, 0.9F - 0.5F * slow, -0.5F * sway, -0.5F * sway);
-                legs(m, Math.max(0, sway) * 0.95F, Math.max(0, -sway) * 0.95F, 0.05F);
-                torso(m, 0.1F, 0.4F * sway, 0.08F * sway);
-                shift(m, 1.4F * down, 0);
+                float r = Math.max(0, sway), l = Math.max(0, -sway), hip = 11.7F - 1.3F * (1 - Math.abs(sway));
+                var q = Gait.trunk(m, hip, 0.8F * sway, 0, 0.12F - 0.24F * Math.abs(sway), 0.35F * late, -0.08F * late, 1 + 0.06F * (Math.abs(sway) - 0.5F), 0.3F, 1 + 0.04F * (Math.abs(sway) - 0.5F));
+                Gait.sole(m, true, 9.5F * r, 0.2F, 5.5F * r, hip, 0.8F * sway, 0, 0);
+                Gait.sole(m, false, 9.5F * l, 0.2F, 5.5F * l, hip, 0.8F * sway, 0, 0);
+                Gait.arm(m, true, -0.35F + 0.95F * late, 0.35F, 0, q);
+                Gait.arm(m, false, -0.35F - 0.95F * late, 0.35F, 0, q);
             };
             // Pumps one fist, nods.
             case 2 -> m -> {
                 clear(m);
-                arm(m, true, 2.6F + 0.5F * (down - 0.5F), 0.15F, 0.2F);
-                arm(m, false, 0.7F + 0.45F * down, 0.1F, 0.45F);
-                legs(m, 0.12F, -0.12F, 0.08F);
-                torso(m, 0.12F + 0.16F * down, 0.12F * slow, 0.1F * slow);
-                m.head.xRot += 0.35F * down;
-                shift(m, 1.3F * down, 0);
+                float hip = 10.4F + 1.4F * (1 - down), left = 1.2F * slow;
+                var q = Gait.trunk(m, hip, left, 0, 0.05F + 0.2F * down, 0.25F * slow, -0.09F * slow, 1.04F - 0.1F * down, 0.3F, 1 - 0.05F * down);
+                feet(m, hip, left, 0.8F);
+                boolean right = slow > 0;
+                float to = Math.abs(slow);
+                arm(m, right, 1.1F + to * (1.75F - 0.75F * down), -0.2F * to, 0.1F * (1 - to));
+                arm(m, !right, 1.1F - to * 0.5F + 0.35F * down, 0.1F, 0.45F);
+                m.head.xRot += 0.32F * down;
             };
             // Up and down on the spot as fast as the shift key goes.
-            default -> m -> duck(0.5F - 0.5F * Mth.cos(beat * 4 * PI)).accept(m);
+            default -> m -> { float k = 0.5F - 0.5F * whip(beat * 2); duck(k).accept(m); m.head.xRot -= 0.15F * k; };
         };
     }
 
     // ---- the arms ----
 
-    /** Waves with the right hand. */
-    public static Consumer<PlayerModel<?>> wave(float t) {
-        float s = Mth.sin(t * 11);
-        return m -> { arm(m, true, 0.15F, 2.6F + 0.38F * s, 0); m.head.zRot += 0.07F + 0.03F * s; };
-    }
+    /** Waves with the right hand: from one side to the other with a short stop at each, the body leans away from it. */
+    public static Consumer<PlayerModel<?>> wave(float t) { return waves(t, true); }
 
     /** Waves with the left hand. */
-    public static Consumer<PlayerModel<?>> waveLeft(float t) {
-        float s = Mth.sin(t * 11);
-        return m -> { arm(m, false, 0.15F, 2.6F + 0.38F * s, 0); m.head.zRot -= 0.07F + 0.03F * s; };
+    public static Consumer<PlayerModel<?>> waveLeft(float t) { return waves(t, false); }
+
+    private static Consumer<PlayerModel<?>> waves(float t, boolean right) {
+        float s = whip(t * 1.7F), late = whip(t * 1.7F - 0.12F);
+        int to = right ? 1 : -1;
+        return m -> {
+            arm(m, right, 0.12F, 2.3F + 0.42F * s, 0);
+            (right ? m.rightArm : m.leftArm).y -= 0.9F;
+            lean(m, -0.02F, 0, to * (0.1F + 0.035F * late));
+            m.head.zRot -= to * (0.03F + 0.05F * late);
+            m.head.xRot -= 0.05F;
+        };
     }
 
-    /** Both arms up. */
+    /** Both arms up, pumping: the chest stretches with them. The feet stay where they are, for jumps see leap(). */
     public static Consumer<PlayerModel<?>> cheer(float t) {
-        float s = Mth.sin(t * 13);
-        return m -> { arm(m, true, 0.1F, 2.65F + 0.22F * s, 0); arm(m, false, 0.1F, 2.65F - 0.22F * s, 0); m.head.xRot -= 0.12F; };
+        float s = whip(t * 2.05F), late = whip(t * 2.05F - 0.07F);
+        return m -> {
+            arm(m, true, 0.2F - 0.12F * s, 2.34F + 0.36F * s, 0);
+            arm(m, false, 0.2F - 0.12F * late, 2.34F + 0.36F * late, 0);
+            m.rightArm.y -= 0.8F + 0.7F * s;
+            m.leftArm.y -= 0.8F + 0.7F * late;
+            squeeze(m, 1.01F + 0.045F * s);
+            lean(m, -0.05F - 0.05F * s, 0, 0.03F * (s - late));
+            m.head.xRot -= 0.16F + 0.08F * late;
+        };
     }
 
-    /** Shows the way with the right arm, a little to the side. */
-    public static Consumer<PlayerModel<?>> point(float high) { return m -> arm(m, true, high, 0, -0.28F); }
+    /** Claps on every beat and in between: wide apart, then together quickly, the chest goes with it. */
+    public static Consumer<PlayerModel<?>> clap(float t) {
+        float open = Math.abs(Mth.sin(t * 2 * PI / BEAT));
+        return m -> {
+            for (int i = 0; i < 2; i++) { var a = i == 0 ? m.rightArm : m.leftArm; a.setRotation(-1.5F + 0.1F * open, (i == 0 ? -1 : 1) * (0.6F - 0.8F * open), 0); a.z -= 0.8F * (1 - open); }
+            squeeze(m, 0.98F + 0.04F * open);
+            lean(m, 0.05F - 0.07F * open, 0, 0);
+            m.head.xRot += 0.05F * (1 - open);
+        };
+    }
+
+    /** Jumps (see leap and hop) at each of these times, over whatever they do before and after. */
+    public static Consumer<PlayerModel<?>> leaps(Consumer<PlayerModel<?>> does, float t, float air, float... at) {
+        for (float a : at) does = mix(does, leap(t - a, air), Ease.window(t - a, -0.34F, -0.2F, air + 0.3F, air + 0.55F));
+        return does;
+    }
+
+    /** Shows the way with the right arm, a little to the side. The shoulder goes along. */
+    public static Consumer<PlayerModel<?>> point(float high) { return m -> { arm(m, true, high, 0, -0.1F); lean(m, 0.05F, -0.2F, 0); }; }
 
     /** Hands on the hips. */
     public static Consumer<PlayerModel<?>> hips() {
@@ -340,23 +474,53 @@ public final class Moves {
     }
 
     /** Holds up what is in the right hand, for everybody to see. */
-    public static Consumer<PlayerModel<?>> raise() { return m -> arm(m, true, 2.75F, 0.2F, 0); }
+    public static Consumer<PlayerModel<?>> raise() { return m -> { arm(m, true, 2.8F, -0.14F, 0); m.rightArm.y -= 0.8F; lean(m, -0.03F, 0, 0.07F); }; }
 
     /** Carries something big over the head with both hands. */
     public static Consumer<PlayerModel<?>> carry() { return m -> { arm(m, true, 3.0F, -0.06F, 0); arm(m, false, 3.0F, -0.06F, 0); }; }
 
-    /** With both hands from above, like with a hammer or a hoe. raised: see blow(). */
+    /** Throws what it carries over the head (see carry) at dt = 0: down with it, then everything goes up and after it. */
+    public static Consumer<PlayerModel<?>> toss(float dt) {
+        float wind = Ease.smooth(dt, -0.5F, -0.16F) * (1 - Ease.span(dt, -0.12F, 0)), away = Ease.in(Ease.span(dt, -0.12F, 0.02F)) * (1 - Ease.smooth(dt, 0.35F, 0.8F));
+        return m -> {
+            arm(m, true, 3.0F + 0.35F * wind - 1.35F * away, -0.06F, 0);
+            arm(m, false, 3.0F + 0.35F * wind - 1.35F * away, -0.06F, 0);
+            squeeze(m, 1 - 0.1F * wind + 0.09F * away);
+            sink(m, 2.2F * wind - 0.6F * away);
+            lean(m, -0.24F * wind + 0.3F * away, 0, 0);
+        };
+    }
+
+    /** With both hands from above, like with a hammer or a hoe: the whole body rears up and comes down with it. raised: see blow(). */
     public static Consumer<PlayerModel<?>> hammer(float raised) {
-        return m -> { arm(m, true, 0.95F + 1.85F * raised, 0, 0.22F); arm(m, false, 0.85F + 1.7F * raised, 0, 0.48F); elbows(0.15F + 0.6F * Math.max(0, raised), 0.15F + 0.6F * Math.max(0, raised)); };
+        float up = Math.max(0, raised), hit = Math.max(0, -raised) * 4;
+        return m -> {
+            // Overhead the arms go up beside the head, not through it.
+            arm(m, true, 0.9F + 1.95F * raised, -0.14F * up, 0.24F * (1 - up));
+            arm(m, false, 0.82F + 1.95F * raised, -0.14F * up, 0.42F * (1 - up));
+            squeeze(m, 1 + 0.07F * up - 0.09F * hit);
+            sink(m, 1.7F * hit + 0.5F * up);
+            lean(m, 0.14F - 0.32F * up + 0.34F * hit, 0.12F * up, 0);
+            m.head.xRot += 0.14F * hit;
+        };
     }
 
-    /** With a sword in the right hand, from above and across. raised: see blow(). */
+    /** With a sword in the right hand, from above and across: the shoulder winds up and is thrown after it. raised: see blow(). */
     public static Consumer<PlayerModel<?>> slash(float raised) {
-        return m -> arm(m, true, 1.05F + 1.75F * raised, 0.35F * raised, 0.35F - 0.6F * raised);
+        float up = Math.max(0, raised), hit = Math.max(0, -raised) * 4;
+        return m -> {
+            arm(m, true, 1.05F + 1.7F * raised, -0.28F * up, 0.35F - 0.45F * raised);
+            squeeze(m, 1 + 0.05F * up - 0.06F * hit);
+            sink(m, 1.1F * hit);
+            lean(m, 0.05F - 0.14F * up + 0.2F * hit, 0.42F * up - 0.5F * hit, 0.05F * up);
+        };
     }
 
-    /** A straight thrust with the right hand. raised: see blow(). */
-    public static Consumer<PlayerModel<?>> thrust(float raised) { return m -> arm(m, true, 1.2F - 1.0F * raised, 0.1F, 0.12F - 0.2F * raised); }
+    /** A straight thrust with the right hand, out of the shoulder. raised: see blow(). */
+    public static Consumer<PlayerModel<?>> thrust(float raised) {
+        float up = Math.max(0, raised), hit = Math.max(0, -raised) * 4;
+        return m -> { arm(m, true, 1.25F - 1.05F * raised, 0.1F, 0.12F - 0.2F * raised); sink(m, 0.8F * hit); lean(m, 0.05F + 0.16F * hit - 0.06F * up, 0.4F * up - 0.5F * hit, 0); };
+    }
 
     /** Aims with a bow in the right hand at what the head looks at. pull 0 to 1: how far the string is drawn. */
     public static Consumer<PlayerModel<?>> bow(float pull) {
@@ -374,7 +538,8 @@ public final class Moves {
     public static Consumer<PlayerModel<?>> fish(float pull) { return m -> { arm(m, true, 1.05F + 0.95F * pull, 0, 0.18F); arm(m, false, 0.95F + 0.9F * pull, 0, 0.55F); }; }
 
     /** The arm with a walking staff or a pole. forward: like arm(), about 0.45 to 1. */
-    public static Consumer<PlayerModel<?>> staff(float forward) { return m -> arm(m, true, forward, 0.27F, 0); }
+    public static Consumer<PlayerModel<?>> staff(float forward) { return staff(forward, 0.27F); }
+    public static Consumer<PlayerModel<?>> staff(float forward, float out) { return m -> arm(m, true, forward, out, 0); }
 
     /** The left hand carries a light in front, a little to the side. */
     public static Consumer<PlayerModel<?>> light(float high) { return m -> arm(m, false, high, 0.22F, 0); }

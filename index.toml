@@ -32,315 +32,27 @@ hash = "b1e2998e62c0484c25653c9be83d503940549e2af64ee945dc2ac811d35d367a"
 
 [[files]]
 file = "config/drippyloadingscreen/options.txt"
-hash = "dcc0467d5d8af7094b10cedaea7fff6b81394718dd2d23c01f8c54ea79a4442d"
+hash = "04f130573130b8d590756f5515ee873c1d5d8c2b407e9dbe9432e16685151f12"
 
 [[files]]
 file = "config/fancymenu/assets/skm4/bar_fill.png"
-hash = "589e4e5009b0cb6ffe9b4d8af82f3af5ab7efee4b58e5931a92651f830f8774b"
+hash = "4f141a338aa5671f623ff352fbd77c70a8228465fc7b19296daa66e6e3ca53e9"
 
 [[files]]
 file = "config/fancymenu/assets/skm4/bar_frame.png"
-hash = "7fee34cc83a94754b2c7a7e3c51c457c1c36682c771930c1112bd34b9f24f362"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/bell.apng"
-hash = "4b9839e2eb7a4aa53bee27058b1e694ad3032045b43d81fe2cbc67f7b723b897"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/btn_credits.png"
-hash = "cde30c1a103e1978c815de05000009f95092bd685966c7753c7a7a9dbf6517da"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/btn_credits_hover.png"
-hash = "241e8f7dece1351dc41012a70b073ac8236ac81094e64ee41e28753e18224958"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/btn_join.png"
-hash = "768a7dc1b9ca1ec81b66623e75dd580f90844a658f59ff686285ae090c066114"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/btn_join_hover.png"
-hash = "9b594c29d8e0f48f679b239c1e88cf888349c594d255b36a340bd175d40b570d"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/btn_join_shut.png"
-hash = "8b7081c8410a14740d27aefcd35b7cca76a44714b6305f63c1583398a416c705"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/btn_join_shut_hover.png"
-hash = "7a89a8bd8f5c845d9bc66f5bd77e9b0ec299166d9a1dda9250e486783b30ed34"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/btn_leave.png"
-hash = "def87a212d88b7ea113036502ddc4bee355512a11c914195e09ecb6c38948b3e"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/btn_leave_hover.png"
-hash = "4fc9b78b782a248ad6692cb1258c77fa324bb609502601508b6b8543ac68c1ec"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/btn_mods.png"
-hash = "d82952fb83370865e101c8e602bfec55bca390f961ae91c18fca9dadae0b3938"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/btn_mods_hover.png"
-hash = "afa4c8d3b6602dcda8e24f79565569bf214ec231dfc6216f88ac9699158f730d"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/btn_multi.png"
-hash = "fc1c83aa52a65134ac122ab1c46266f6194bc1804ba924e05b763c5912ea4930"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/btn_multi_hover.png"
-hash = "db4359c19dc3904ef21376cd975bdc6418b95b3059fad191a5c3b1793408e2cc"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/btn_now.png"
-hash = "c174dde347c5fc323aac58088949db6e699bc8363940f5609fd7b0c804947f56"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/btn_now_hover.png"
-hash = "29b36069de3af8b18e9465f26f3264f7377a6017b58a393ecd0e773741eac76e"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/btn_options.png"
-hash = "4b5a247b16a75890eeade91a01c70f68ad1d1c84758a2bce06ff064d86a4d561"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/btn_options_hover.png"
-hash = "f320d3932145142f705e123a976abf6e54a87267e43f5d3eb6dd49da42653d09"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/btn_quit.png"
-hash = "fb3260380fb0d11d0e22264cdd7cfbc322f3110df2eb55e27202f496c7c06ec8"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/btn_quit_hover.png"
-hash = "57d46e546f57988c81a5b18242a5c75a66a48514647846ecb920f67bcaad0a65"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/btn_retry.png"
-hash = "e0c7659bf9826f5fc9c504abad486cf54a42c4782305b9b9e037d125ebe33b67"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/btn_retry_hover.png"
-hash = "05e709b7b57b2f1c8f0db610512eca81a8292e1936a15984441f84e55167b15f"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/btn_single.png"
-hash = "f49e6784952181a36af494e5f5e664bc6c55cd225c49ce01aa3c9b50e02bb57d"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/btn_single_hover.png"
-hash = "39f28aa84b835ca29ddc9775d132122abfe288b8da4c08215a8edc157ff920a9"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/cap_loading.png"
-hash = "43ce62ea6d45d13be30a46956ff5ed23eacd1d288e6d0fe40e2521de23374ff8"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/cap_version.png"
-hash = "99a0eb2b63a717ec8eabedacd5cd3b002267bff840c27af807af1a38d9cb3299"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/dark.png"
-hash = "9dc2eaac59197556acf3b8db2c9652d0d9a79ebb0b28e628be5b603b82b8482c"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/face.png"
-hash = "c73a4c0dd5380063f909019ad7497d0732d8c83d9417acd1328acc45ed814d61"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/face_hover.png"
-hash = "b4333d9a0fe208e7b10a7fb96004603d6802d8bbf06ff3b0b216cd113bab9bd6"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/face_off.png"
-hash = "92fdd2c51ad76f9e6fbdf27efdb388e61053815f2cb62291b48da1ef451407ce"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/hall.apng"
-hash = "5c24d0ea1dcb7864d13d33da69f998d71cf97163eb11d711d5cc11f59e997c11"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/head_mods.png"
-hash = "9f65146edde23f27f267f33e19b9f3be44891172bc470682a35b9180388dbc8d"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/head_multi.png"
-hash = "a593f74ed2e4de0db74be5f790467510aad1c8890dc029be8595be6c456a7959"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/head_options.png"
-hash = "6377961f029031cf95729d749436fe7cacf35e36b8ad16f6a07dabaef8ca23d0"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/head_single.png"
-hash = "22ff26eab99af0fbe39667f8d4264e4f83e710d7a5d735da4d0f13535081ee8a"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/join.apng"
-hash = "3a982012d52e79a72ca16083bb18296e3255a1005eef276241e97262e876466d"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/kick.apng"
-hash = "7c56f348a4addd49911a4ffce7cc14cfe28f646952abf0c87b165957f589aa37"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/knob.png"
-hash = "1006dfe44e6e8835a231da30fd4206b4ba4fa46eff4160010d5132fe76b4fe82"
+hash = "b0a0ccf5b831780a2bc036085fd7a10b6ff13a94c9791deaca1fe3c24a1313db"
 
 [[files]]
 file = "config/fancymenu/assets/skm4/loading.apng"
-hash = "61116639c228ecadd07024e13c1d837fc98f8498be7baad80bbd5a4943b55aad"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/menu.apng"
-hash = "59ac127e05bd49b56e60cc32ca727d71c5159a97380b382c5c60debb2d2e1976"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/mods.apng"
-hash = "1b098d7e4010057c5241cf0140943ba812775c4c0a13e3c77e2da7119a83ca61"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/multi.apng"
-hash = "6eee3b3110ae71541b7472740ca43b2555cc5d9720280b73bc0c5060e0e59382"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/note_full.png"
-hash = "9e712725d426a2c39c479b4b99c26021ab0bd92d316c98c1478f05f49c903176"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/note_lost.png"
-hash = "649cee69535af6994735724c166a9f67ed57dc0a793765e16b94829ad049b0e0"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/note_mods.png"
-hash = "92f5ddb329e61dc0ee5d4d7042877a99dc00824a34f367cf99f7f9b5a101e5d3"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/note_offline.png"
-hash = "e455c3dfe2f6292566e77e5c69a41b99349b59f0b06efa1bdfcc62912fff427d"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/note_open.png"
-hash = "e1487bc4512dbaab4d830732ef6eba7544bda84d2d7b959e8c81579ba2a8e1b1"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/note_other.png"
-hash = "5f04c05c05467841eca28de4747b60d543d378425ea950d22daca22e85352e2b"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/note_timeout.png"
-hash = "74c8c7e12514dc2e0f4c231e592818993887d559dc76741d4156324dee51f579"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/open.apng"
-hash = "0afea160cdddaa90f86c2686e02f6fae44a426c6e6e4110ff1de012a388fab0d"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/options.apng"
-hash = "237ee6d7e5b3d8c194005ca096391059095794fe66badaa63996a7f8a81bf9b6"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/panel.png"
-hash = "abf0bd83eba33ad9bc6e33465fd75a5fb62a6db0a478f063d31f6692df118900"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/run.apng"
-hash = "5a78f6af898727aca611aa2ddab7af935d5e0b99b99617e8381daa89c2a0ab60"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/shut.apng"
-hash = "a4720ba86030a2b8fcf1fcd0c8a4e1df110ed3b0b6faaedec22512768d6ebd0c"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/single.apng"
-hash = "844fbe4957526106183215c43f3bb97da1d896c25013be54f22ababa73285bd8"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/steel.png"
-hash = "c70bc9645b7b99b2f736982129d5e21c07d845aeb905a17d0de38a888526f773"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/steel_hover.png"
-hash = "82b556e5992cf11c717cc0a236e689a29137e905f08c8b69b07c0c0a0a087731"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/steel_off.png"
-hash = "f0fc8ad163609bca678bf0be7047760c6483cab689ddf3b1a5c0d3c2a1276ebf"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/wait_0.png"
-hash = "a2b46c5f68682fe5524864e7ebcd767011c3de4d77f4de07b7e2ed4cc77f5e50"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/wait_10a.png"
-hash = "c17a43fd228395ed94bef00670448785fbb77586efc44fca992e965bfcdea5ff"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/wait_10b.png"
-hash = "40eb8d4a5e34a88924848e14311521e726fe8941edde24db9d8ddeb8181276ad"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/wait_30a.png"
-hash = "941ddfd213cef6ad407e4fb4e449e78ead97c0e1de7269f40acaa39a09240fa8"
-
-[[files]]
-file = "config/fancymenu/assets/skm4/wait_30b.png"
-hash = "c49eaa0c803a115e7749ebcdaba90c028f10e8322b14a7cb35c930ecb59deae6"
+hash = "4c74f621642de32618ce3dca246342ee4248602c8ddfc49c443b417be61205d4"
 
 [[files]]
 file = "config/fancymenu/customizablemenus.txt"
 hash = "04bd0ddfecfd26eb7da8a2162c2239141a1361d8604100ae0b5ef99ff27cfa32"
 
 [[files]]
-file = "config/fancymenu/customization/skm4_closed.txt"
-hash = "542f7e374ef00ba2eff6834d7824ba03342924721537e842104cccc1a40c94ca"
-
-[[files]]
-file = "config/fancymenu/customization/skm4_connect.txt"
-hash = "5dc3914e8ca020f6f598409fb7bd7e295b470250aaa8f536dbff2cadccfa54ef"
-
-[[files]]
-file = "config/fancymenu/customization/skm4_kicked.txt"
-hash = "0d03e6b8cc2e88f3b10a63d99c739d06e280827dd7ff5b9b82eae69aafcfd464"
-
-[[files]]
-file = "config/fancymenu/customization/skm4_loading.txt"
-hash = "f48ecd2e3e3cab0a8301b87562cc207749157fc803e9184f957a265477719cb5"
-
-[[files]]
-file = "config/fancymenu/customization/skm4_mods.txt"
-hash = "b9f54fa25b538c80423a660d56440c6195d422368a747e2a211918f387505ce4"
-
-[[files]]
-file = "config/fancymenu/customization/skm4_multi.txt"
-hash = "93bf3a47f2553d8dcfa7cb1bc1a0156101264b7e113f63a6c903e41bdfce9cf3"
-
-[[files]]
-file = "config/fancymenu/customization/skm4_options.txt"
-hash = "aa5fbdc5c20de31b7c6b72fa74b8c15f28e410e16be1c9ec7007bcc7c4170a8f"
-
-[[files]]
-file = "config/fancymenu/customization/skm4_receiving.txt"
-hash = "e6df9a65e18577e2b841dbd8f89fd08abd6f2cd0113f22a0533ef9b69f24e51b"
-
-[[files]]
-file = "config/fancymenu/customization/skm4_single.txt"
-hash = "cac4e1d7ed9de3cc479d0073161f7f706be98b9f2ab11111d5f19e3bedf8fefd"
-
-[[files]]
-file = "config/fancymenu/customization/skm4_title.txt"
-hash = "d264441bea41f8c609def6209a5d6093459d5874f647932e9118176611d6aa4e"
-
-[[files]]
-file = "config/fancymenu/customization/skm4_world.txt"
-hash = "362b37bbb6bf9664eb92e76d5f56fabdad373fc5f3f8ad36aae6b13257f198bd"
-
-[[files]]
 file = "config/fancymenu/options.txt"
-hash = "404d6c7e02dabe69cbb865531bbc528871e54d7d5f31d826173251b83ee5f336"
+hash = "dc5d3815a64db29d94e9102d1857562214c332935469909b1d4ea794c171116e"
 
 [[files]]
 file = "config/iceandfire/iaf-common.json"
@@ -365,6 +77,10 @@ hash = "90b0a6f1707d8e411f06199777db96dfb9a1fa951d1defac74ee9a1b2b37ad65"
 [[files]]
 file = "config/skm4core/mob_overrides.json"
 hash = "4634efccaa1c54328835ba5eef8ac8019cd221a45eae3b2cac842f634bd96956"
+
+[[files]]
+file = "config/skm4menu.txt"
+hash = "59de9d384f646289b976f87b7f12829c7b5bf73e1c707a3759c4e4ed91fecc54"
 
 [[files]]
 file = "config/xaero/minimap/server_profiles/default.cfg.pw.toml"
@@ -1410,7 +1126,7 @@ hash = "0f754d1c14d2efe01bc988ba3f71b682e7f9394a50acc1fc88ba69c5141bcc33"
 
 [[files]]
 file = "mods/skm4core-1.21.1-1.0.0.jar"
-hash = "3240cf2d0ddd000c04649e0c54766684d484d90738d783225914ccea07ffd356"
+hash = "aadd83f56ad4183da8d93b3558fb4eb9074e3de76b56690de328bf68b59a8e8f"
 
 [[files]]
 file = "mods/skm4fair-1.21.1-1.0.0.jar"
@@ -1421,12 +1137,16 @@ file = "mods/skm4flow-1.21.1-1.5.1.jar"
 hash = "dcf4c3612e5a048031a3f3191530abb28e52f25f582312f75a32a093748c2300"
 
 [[files]]
-file = "mods/skm4intro-1.21.1-1.0.3.jar"
-hash = "f1cc36f1d847981af902b28f5a46a6f683c47adae23b732d1c9379f2d02952fc"
+file = "mods/skm4intro-1.21.1-1.1.0.jar"
+hash = "065bed2a4da459e8c0c1eed469d3ccdee2371c95c5eb65ef84acda3714877d09"
 
 [[files]]
 file = "mods/skm4light-1.21.1-1.0.0.jar"
 hash = "fa27353ffab36e2b0d3997c6a9bf1638e73aae351035e435c1948773d2e0644f"
+
+[[files]]
+file = "mods/skm4menu-1.21.1-1.0.0.jar"
+hash = "c47a4541978e056306d18c81abfe206cfb9749919e7b837781edb0478b6ba089"
 
 [[files]]
 file = "mods/skm4peek-1.21.1-1.0.0.jar"
@@ -1435,6 +1155,10 @@ hash = "992b4d51db4f819ea09b5a60dce03ae2689cc6ebad1d7bd9873b78ad792fbf34"
 [[files]]
 file = "mods/skm4props-1.21.1-1.0.1.jar"
 hash = "91fcf5ad1871ff86f8d4894105d92d42d94f645ea55c2e2bd54a544fc2471fe8"
+
+[[files]]
+file = "mods/skm4quick-1.21.1-1.0.0.jar"
+hash = "52ec4ca3c466fb6a33faf28192d3b713cc3763922c350759967936040bec8d15"
 
 [[files]]
 file = "mods/slice-and-dice.pw.toml"

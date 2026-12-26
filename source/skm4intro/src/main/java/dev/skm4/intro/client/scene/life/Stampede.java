@@ -128,7 +128,7 @@ public final class Stampede extends Part {
         for (int i = 0; i < HERD.length; i++) {
             boolean flag = flag(i), cheers = !flag && (i % 5 == 1 || i == 0 && n == 3);
             ride(horses[i], riders[i], lane(i, s), place(i, s), SADDLE, i, t, cheers);
-            if (flag) riders[i].gesture(Moves.both(Moves.ride(Mth.sin(phase(place(i, s), i) - 0.7F)), Moves.staff(1.25F)));
+            if (flag) riders[i].gesture(Moves.both(Moves.ride(Mth.sin(phase(place(i, s), i) - 0.7F), Mth.cos(phase(place(i, s), i) - 0.4F)), Moves.staff(0.95F, 0.62F)));
         }
         if (n == 4) last(p.hakim, t, since(s)); else p.hakim.away();
         for (Actor a : new Actor[] {p.aiman, p.balqis, p.chong, p.devi, p.ezra, p.farah}) a.away();
@@ -155,7 +155,8 @@ public final class Stampede extends Part {
         float a = pitch * Mth.DEG_TO_RAD, light = flying ? 0.3F * Moves.arc((k - 0.15F) / 0.95F) : 0.04F + 0.04F * Mth.sin(leap - 0.7F);
         double seat = saddle * tall - 0.9 + light, back = -0.12;
         who.put(feet.add(0, 0.9 + seat * Mth.cos(a) - back * Mth.sin(a), -(back * Mth.cos(a) + seat * Mth.sin(a))), 180).hold(null, null);
-        var seated = Moves.ride(flying ? 0.4F : Mth.sin(leap - 0.7F));
+        // Pressed into the saddle as the horse goes up, nearly thrown out of it as it comes down; at the landing everything goes down at once.
+        var seated = Moves.ride(flying ? 0.2F + 1.3F * Moves.arc(k) : Mth.sin(leap - 0.7F) - 1.2F * Math.max(0, hit), flying ? 1.1F - 1.9F * Ease.smooth(k) : Mth.cos(leap - 0.4F) + 1.4F * hit);
         who.gesture(cheers ? Moves.mix(seated, Moves.both(seated, i == 0 ? Moves.raise() : Moves.cheer(t + i)), i == 0 ? Ease.window(k, 0.05F, 0.3F, 0.8F, 1.1F) : 0.9F) : seated);
         // Bent forward over the neck.
         who.turn(pitch * 0.8F + (flying ? 4 : 11), 0, 0, 0).squash(1 + (flying ? 0.05F : -0.1F * hit));
@@ -176,7 +177,7 @@ public final class Stampede extends Part {
         float a = pitch * Mth.DEG_TO_RAD, light = u < DOWN ? 0.42F * k : 0.42F * Math.max(0, 1 - (u - DOWN) * 9);
         double seat = PIG * tall - 0.45 + light;
         who.put(feet.add(Mth.sin(yaw * Mth.DEG_TO_RAD) * -0.02, 0.45 + seat * Mth.cos(a), -seat * Mth.sin(a)), yaw).hold(new ItemStack(Items.CARROT_ON_A_STICK), null);
-        var seated = Moves.ride(0.3F * hit);
+        var seated = Moves.ride(u < DOWN ? 1.2F * k : -0.8F * hit, u < DOWN ? -0.8F * k : 1.6F * hit);
         who.gesture(Moves.mix(Moves.both(seated, Moves.cheer(t * 2)), Moves.both(seated, Moves.waveLeft(t)), Ease.smooth(u, DOWN, STOP + 0.3F))).turn(pitch * 0.8F, 0, 0, 0).squash(1 - 0.2F * hit);
         who.look(yaw + 4 * turn, u < DOWN ? 20 : -2);
     }

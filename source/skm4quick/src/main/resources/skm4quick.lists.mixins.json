@@ -1,0 +1,3 @@
+{ "required": false, "package": "dev.skm4.quick.lists.mixin", "plugin": "dev.skm4.quick.Switches", "compatibilityLevel": "JAVA_21",
+  "client": ["BakeryRepeatsMixin", "BlockStateLoaderMixin", "kibe.KibeModelsMixin", "pfm.PfmListMixin"],
+  "injectors": { "defaultRequire": 0 } }

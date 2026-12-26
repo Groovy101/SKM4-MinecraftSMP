@@ -1,0 +1,3 @@
+{ "required": false, "package": "dev.skm4.quick.culling.mixin", "plugin": "dev.skm4.quick.Switches", "compatibilityLevel": "JAVA_21",
+  "client": ["moreculling.ShapesLaterMixin", "moreculling.SpriteScanMixin"],
+  "injectors": { "defaultRequire": 0 } }

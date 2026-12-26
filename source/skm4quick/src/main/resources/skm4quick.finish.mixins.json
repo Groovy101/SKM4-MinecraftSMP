@@ -1,0 +1,3 @@
+{ "required": false, "package": "dev.skm4.quick.finish.mixin", "plugin": "dev.skm4.quick.Switches", "compatibilityLevel": "JAVA_21",
+  "client": ["BlockModelsMixin", "entity_model_features.EmfFilesMixin"],
+  "injectors": { "defaultRequire": 0 } }

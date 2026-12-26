@@ -21,6 +21,18 @@ git commit -am "..." && git push
 
 The check catches files whose committed bytes differ from what packwiz hashed (for example CRLF line endings), which would fail for every player. Then restart the server with server-kit/start.sh or start.bat so it pulls the same list. Players update on their next launch.
 
+## Faster start
+
+SKM4 Quick Start builds the models on all processor cores (source: `source/skm4quick`). Only players need it. On a Ryzen 5 5600 the way to the main menu went from 139 to 95 seconds. If a mod update breaks one of its parts, that part does nothing and the game loads the normal way. `-Dskm4quick.off=all` in the Java arguments switches it off. Give the game 10 GB of memory.
+
+## Tab screen, levels and tickets
+
+Part of SKM4 Core, needed on the server and on every client. Hold Tab for players, ping, money, services, tickets and the introduction. 60 levels and 13 ranks for time really played and for bosses; the numbers are in `config/skm4core/levels.json` on the server. Admins read tickets in `/admin`, page Tickets.
+
+## Main menu and loading screen
+
+SKM4 Menu draws the school of the loading screen, main menu and joining scenes live from the blocks of the pack. Only players need it. Before the opening, write the address of the server into `config/skm4menu.txt` (`server = ...`), so that JOIN SKM4 connects at once; without it the button looks for an entry with SKM4 in its name in the player's server list. `enabled = false` in the same file brings the normal menu of the game back. Source and notes: `source/skm4menu/README.md`.
+
 ## Introduction for new players
 
 SKM4 Intro shows a film of two and a half minutes the first time somebody joins (or makes a world of their own). Only that player sees it. It begins with a left click. Hold left click for three seconds to skip it, `/intro` plays it again. Restart the server after the update, so it can remember who has seen it and protect new players while they watch. Whoever has seen it does not get it again after an update; `/intro reset <player>` shows it to them once more. How to make a new film when the school stands: `source/skm4intro/README.md`.

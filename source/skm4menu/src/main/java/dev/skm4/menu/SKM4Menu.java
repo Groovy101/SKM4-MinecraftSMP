@@ -1,0 +1,25 @@
+package dev.skm4.menu;
+
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+@Mod(value = "skm4menu", dist = Dist.CLIENT)
+public final class SKM4Menu {
+    public static final Logger LOG = LoggerFactory.getLogger("SKM4 Menu");
+
+    public SKM4Menu() {
+        Settings.load();
+        Menu.prepare();
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (ScreenEvent.Opening e) -> Menu.opening(e));
+        NeoForge.EVENT_BUS.addListener((ScreenEvent.Closing e) -> Joining.closing(e.getScreen()));
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (ScreenEvent.Init.Post e) -> Menu.afterInit(e));
+        NeoForge.EVENT_BUS.addListener((ScreenEvent.KeyPressed.Pre e) -> Menu.key(e));
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> Menu.tick());
+    }
+}

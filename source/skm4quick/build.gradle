@@ -1,0 +1,24 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.151'
+}
+version = mod_version
+group = 'dev.skm4.quick'
+base { archivesName = 'skm4quick-1.21.1' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+sourceSets { probe { compileClasspath += main.output } }     // test helper, a jar of its own
+
+neoForge {
+    version = '21.1.268'          // same as the pack
+    addModdingDependenciesTo sourceSets.probe
+    mods { skm4quick { sourceSet sourceSets.main } }
+}
+
+// compile only: taken from the pack, never shipped in this jar
+dependencies { compileOnly fileTree('libs') { include '*.jar' } }
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 21 }
+processResources { inputs.property 'version', version; filesMatching('META-INF/neoforge.mods.toml') { expand version: version } }
+jar { manifest { attributes 'Implementation-Version': version } }
+tasks.register("probeJar", Jar) { from sourceSets.probe.output; archiveBaseName = "skm4quickprobe" }

@@ -52,8 +52,8 @@ public final class Sparring extends Part {
         var he = p.ezra.put(m.along(x, z).add(0, b < 1.1F ? hop : 0, 0), m.face(90 - 128 * around)).hold(IRON, SHIELD);
         float cut = b < 2 ? Moves.blow(hit1) : b < 3.3F ? Moves.blow(hit2) : Moves.blow(hit3);
         float tipsy = dizzy * (1 - Ease.smooth(b, BONK + 1.4F, 8.4F));
-        var walk = Moves.walk(x, 1.1F * Math.min(1, 4 * Math.abs(his(b + 0.05F) - his(b - 0.05F))));
-        he.gesture(Moves.mix(Moves.both(Moves.both(Moves.both(Moves.idle(t * 2, 0), walk), b < 2 ? Moves.thrust(cut) : Moves.slash(cut)), Moves.guard(b < 1.2F ? 0.8F : 0.2F)),
+        var walk = Moves.tread(x, 0.55F, 0.8F);
+        he.gesture(Moves.mix(Moves.both(Moves.both(walk, b < 2 ? Moves.thrust(cut) : Moves.slash(cut)), Moves.guard(b < 1.2F ? 0.8F : 0.2F)),
                 Moves.both(Moves.idle(t, 0), Moves.wave(t * 0.7F)), Ease.smooth(b, BONK + 0.8F, BONK + 1.5F)));
         he.squash(1 - 0.42F * Moves.wobble(dt) - 0.05F * Math.max(0, cut));
         he.tilt((b < 3 ? 9 * (cut < 0 ? 1 : -cut) : 14 * Moves.arc(Ease.span(b, 3.8F, 5.2F))), tipsy * 9 * Mth.sin(b * 5));
@@ -69,7 +69,7 @@ public final class Sparring extends Part {
         float tap = Moves.blow(dt);
         she.guard(b > ONE - 0.7F && b < TWO + 0.4F);
         boolean flying = b > UP && b < DOWN;
-        var stand = Moves.both(Moves.both(Moves.idle(t * 2, 3), Moves.walk(hers(b), b > DOWN && b < BONK ? 0.7F : 0)), b < LOSE ? Moves.both(Moves.guard(block), Moves.slash(tap)) : Moves.slash(tap));
+        var stand = Moves.both(Moves.tread(-hers(b), 0.55F, 0.8F), b < LOSE ? Moves.both(Moves.guard(block), Moves.slash(tap)) : Moves.slash(tap));
         var won = Moves.both(Moves.idle(t, 3), Moves.raise());
         she.gesture(flying ? Moves.mix(stand, Moves.tuck(1), Ease.window(leap, 0.05F, 0.3F, 0.7F, 0.97F)) : Moves.mix(stand, won, Ease.pop(Ease.span(b, BONK + 0.9F, BONK + 1.5F))));
         if (flying) she.turn(360 * Ease.smooth(leap, 0.08F, 0.92F), 0, 180 * Ease.smooth(leap, 0.45F, 1), 0.95F);

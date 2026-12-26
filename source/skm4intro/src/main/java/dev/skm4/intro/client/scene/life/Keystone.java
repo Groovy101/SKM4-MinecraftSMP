@@ -86,8 +86,10 @@ public final class Keystone extends Part {
         // He puts it into gear with a wrench, then he sends it up.
         float dt = (s - BLOW) * SONG, step = Ease.smooth(s, 1.5F, 2.3F);
         p.aiman.put(him(s), -62 - 18 * step).hold(wrench, null);
-        p.aiman.gesture(Moves.mix(Moves.both(Moves.idle(t, 1), Moves.hammer(Moves.blow(dt))), Moves.both(Moves.idle(t, 1), Moves.waveLeft(t)), Ease.smooth(s, 1.8F, 2.4F)));
-        p.aiman.tilt(-8 * Math.max(0, Moves.blow(dt)) * (1 - step), 0).look(-70, 14 - 60 * Ease.smooth(s, 1.5F, 3.2F));
+        Vec3 before = him(0), then = him(9);
+        var aside = Moves.steps((float) him(s).distanceTo(before), (float) then.distanceTo(before), Moves.toward(before, then, -71), Moves.idle(t, 1));
+        p.aiman.gesture(Moves.mix(Moves.both(aside, Moves.hammer(Moves.blow(dt))), Moves.both(aside, Moves.waveLeft(t)), Ease.smooth(s, 1.8F, 2.4F)));
+        p.aiman.look(-70, 14 - 60 * Ease.smooth(s, 1.5F, 3.2F));
 
         // One rides up on it, with a hand on the rope.
         float hit = (s - SHUT) * SONG;
@@ -107,7 +109,7 @@ public final class Keystone extends Part {
             Actor a = crew[i].put(at, Mth.rotLerp(k * 0.8F, work, toward));
             float blow = 0.8F * Moves.blow((s + i * 0.4F - Math.round(s + i * 0.4F)) * SONG);
             switch ((int) c[3]) {
-                case 0 -> a.hold(PICK, null).gesture(Moves.mix(Moves.both(Moves.idle(t, i), Moves.hammer(blow)), Moves.idle(t, i), near)).tilt(5 * (1 - near), 0);
+                case 0 -> a.hold(PICK, null).gesture(Moves.mix(Moves.both(Moves.idle(t, i), Moves.hammer(blow)), Moves.idle(t, i), near));
                 case 1 -> a.hold(WATER, null).gesture(Moves.both(Moves.idle(t, i), Moves.fish(-0.3F + 0.15F * Mth.sin(s * 2))));
                 case 2 -> a.gesture(Moves.both(Moves.idle(t, i), Moves.wave(t + i)));
                 default -> a.gesture(Moves.mix(Moves.idle(t, i), Moves.hips(), 0.8F));
@@ -116,9 +118,9 @@ public final class Keystone extends Part {
         }
 
         // The first two on the new bridge.
-        float run = Ease.span(s, 10.9F, 13.3F), gone = 13 * run, meets = Ease.smooth(s, 13.1F, 13.5F);
-        p.devi.put(gorge.at(-13.8 + gone, 0, 1.4), -90).gesture(Moves.mix(run <= 0 ? Moves.idle(t, 2) : Moves.run(gone), Moves.both(Moves.idle(t, 2), Moves.raise()), meets)).tilt(run > 0 && run < 1 ? 8 : 0, 0);
-        p.balqis.put(gorge.at(13.8 - gone, 0, 1.4), 90).gesture(Moves.mix(run <= 0 ? Moves.idle(t, 6) : Moves.run(gone + 1), Moves.both(Moves.idle(t, 6), Moves.raise()), meets)).tilt(run > 0 && run < 1 ? 8 : 0, 0);
+        float run = Ease.span(s, 10.9F, 13.3F), gone = 13 * dash(run), stands = 1 - Ease.window(run, 0, 0.07F, 0.88F, 1), meets = Ease.smooth(s, 13.1F, 13.5F);
+        p.devi.put(gorge.at(-13.8 + gone, 0, 1.4), -90).gesture(Moves.mix(Moves.mix(Moves.run(gone), Moves.idle(t, 2), stands), Moves.both(Moves.idle(t, 2), Moves.raise()), meets));
+        p.balqis.put(gorge.at(13.8 - gone, 0, 1.4), 90).gesture(Moves.mix(Moves.mix(Moves.run(gone + 1), Moves.idle(t, 6), stands), Moves.both(Moves.idle(t, 6), Moves.raise()), meets));
         // More of them come along the road on the other side, with planks.
         for (int i = 0; i < far.length; i++) far[i].put(gorge.at(40 - 1.2 * t - i * 4.5, 0, 0.8 - i % 2), 90).gesture(Moves.both(Moves.walk(1.2F * t + i, 0.8F), Moves.carry()));
         for (Actor a : new Actor[] {p.farah, p.hakim}) a.away();
@@ -130,6 +132,9 @@ public final class Keystone extends Part {
     private final BlockState casing = Gears.block("andesite_casing", Blocks.STRIPPED_SPRUCE_WOOD.defaultBlockState()), pulley = Gears.block("rope_pulley", Blocks.IRON_BLOCK.defaultBlockState(), "axis", "x"),
             beam = Gears.block("metal_girder", Blocks.STRIPPED_DARK_OAK_WOOD.defaultBlockState(), "x", "true", "z", "false");
     private final ItemStack wrench = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "wrench")).orElse(Items.MACE));
+
+    /** Off quickly, and slower at the end. */
+    private static float dash(float k) { return k < 0.15F ? k * k / 0.255F : k < 0.75F ? 0.0882F + (k - 0.15F) * 1.1765F : 0.7941F + 0.2059F * (1 - (1 - k) * (1 - k) * 16); }
 
     private Vec3 him(float s) { float step = Ease.smooth(s, 1.5F, 2.3F); return gorge.at(-5.7 - 0.5 * step, Gorge.STAGE, 14.7 - 0.2 * step); }
     /** The middle of a block. */

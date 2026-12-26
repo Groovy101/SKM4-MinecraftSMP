@@ -98,16 +98,16 @@ public final class You extends Scene {
     @Override protected void pose(float t) {
         // Wakes up in the new world: a look over the shoulder, one to the other side, a deep breath, then up after the camera.
         float up = Ease.smooth(t, 1.75F, 2.9F), turn = (58 * Ease.window(t, 0, 0.55F, 0.7F, 1.25F) - 34 * Ease.window(t, 0.95F, 1.5F, 1.6F, 2.2F)) * (1 - up), breath = Ease.window(t, 1.1F, 1.9F, 2.1F, 3.2F);
-        me.put(at, ahead + 0.22F * turn).look(ahead + turn, 3 - 9 * breath - 48 * up);
-        me.gesture(Moves.both(Moves.idle(t * 1.15F, 1.3F), m -> {
-            // The chest opens, the arms go out and a little back.
-            m.rightArm.zRot += 0.16F * breath + 0.45F * up;
-            m.leftArm.zRot -= 0.16F * breath + 0.45F * up;
-            m.rightArm.xRot += 0.14F * breath + 0.1F * up;
-            m.leftArm.xRot += 0.14F * breath + 0.1F * up;
-            m.rightArm.y -= 0.5F * breath;
-            m.leftArm.y -= 0.5F * breath;
-        }));
+        me.put(at, ahead).look(ahead + turn, 3 - 9 * breath - 48 * up);
+        // The shoulders follow the head, late. The chest opens, the arms go out and a little back, and at last they are nearly on their toes.
+        float late = t - 0.14F, follow = (58 * Ease.window(late, 0, 0.55F, 0.7F, 1.25F) - 34 * Ease.window(late, 0.95F, 1.5F, 1.6F, 2.2F)) * (1 - up);
+        me.gesture(Moves.both(Moves.both(Moves.idle(t * 1.15F, 1.3F), m -> {
+            float out = 0.16F * breath + 0.45F * up, back = 0.14F * breath + 0.1F * up;
+            m.rightArm.zRot += out;
+            m.leftArm.zRot -= out;
+            m.rightArm.xRot += back;
+            m.leftArm.xRot += back;
+        }), Moves.both(Moves.stamp(1.1F * breath + 0.5F * up, 0), Moves.stoop(-0.07F * up, 0.3F * follow * Mth.DEG_TO_RAD))));
     }
 
     @Override protected View camera(float t) {

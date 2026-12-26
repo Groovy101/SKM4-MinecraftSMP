@@ -16,7 +16,7 @@ public final class Owners extends Scene {
     /** Mona's staff hits the ground together with the music, a few pictures after the cut. */
     private static final float HIT = 2.61F, MONA = HIT - 0.11F, MELLY = 3 * Film.BAR, ALL = 4 * Film.BAR;
     /** One whole cycle of walking, see Moves.walk. */
-    private static final float STRIDE = 2.3F;
+    private static final float STRIDE = Moves.STRIDE;
 
     /** staff, pole (the banner), light, jogs or nothing: what this one does with the arms. back, side: the place in the line behind the first two. x, z: the place at the lookout, reached after so many seconds of the last shot. */
     private record Hiker(String skin, boolean slim, String gear, double back, double side, double x, double z, float there, float seed, Warp.Prop pack) {}
@@ -169,8 +169,8 @@ public final class Owners extends Scene {
         // Up there they spread out a little.
         if (x > Ridge.CREST) side *= 1 + 0.16 * (x - Ridge.CREST);
         float far = (float) x + seed, yaw = Mark.towards(ridge.on(x, Ridge.bend(x)), ridge.on(x + 0.6, Ridge.bend(x + 0.6)));
-        var body = Moves.walk(far, 0.85F);
-        school[i].put(ridge.on(x, Ridge.bend(x) + side), yaw).gesture(Moves.both(body, banner(i) ? Moves.pole() : Moves.light(0.8F + 0.06F * Mth.sin(far * 5)))).tilt(4, 0);
+        var body = Moves.walk(far, 0.9F + 0.2F * Ease.noise(i, 53));
+        school[i].put(ridge.on(x, Ridge.bend(x) + side), yaw).gesture(Moves.both(body, banner(i) ? Moves.pole() : Moves.light(0.8F + 0.09F * Moves.whip(2 * far / STRIDE))));
         school[i].look(yaw + 14 * Mth.sin(seed * 2 + t * 0.4F), -6);
     }
 
@@ -215,10 +215,11 @@ public final class Owners extends Scene {
         float rest = EAST - (float) h.z * (i < 2 ? 3 : 5);
         a.put(ridge.on(p.x, p.z), way.far(u) >= way.rail.length - 0.01F ? rest : Mth.rotLerp(last ? 1 - going : 0, yaw, rest));
         boolean jogs = h.gear.equals("jogs") && t > ALL;
-        var body = Moves.mix(Moves.idle(t, h.seed), jogs ? Moves.run(far) : Moves.walk(far, Math.min(1, pace / 2)), going);
+        // They are in the middle of it when the shot begins, so there were some steps before.
+        var body = Moves.steps(way.far(u) + STRIDE, way.rail.length + STRIDE, 0, Moves.idle(t, h.seed));
+        if (jogs) body = Moves.mix(body, Moves.run(far), Ease.smooth(pace, 1.6F, 2.6F));
         a.gesture(arms(h, body, t, far, going, i == 0));
         a.back(i < 2 ? Bits.cape(t + i, 0.28F + 0.2F * going + 0.08F * Mth.sin(t * 1.7F + i)) : h.pack);
-        a.tilt(4 * going * (jogs ? 2 : 1), 0);
         // Over the land, each a little differently; some look at each other on the way.
         float to = i == 0 ? 8 : i == 1 ? -10 : 9 * Mth.sin(h.seed * 2.1F), side = 0;
         if (h.gear.equals("waves")) side = -45 * Ease.window(t, ALL + 0.6F, ALL + 0.9F, ALL + 2.0F, ALL + 2.4F);
@@ -231,7 +232,7 @@ public final class Owners extends Scene {
     private Consumer<PlayerModel<?>> arms(Hiker h, Consumer<PlayerModel<?>> body, float t, float far, float going, boolean first) {
         if (h.gear.equals("pole")) return Moves.both(body, Moves.pole());
         if (h.gear.contains("staff")) body = Moves.both(body, Moves.staff(reach(far, going)));
-        if (h.gear.contains("light")) body = Moves.both(body, Moves.light(0.75F + 0.06F * Mth.sin(far * 5)));
+        if (h.gear.contains("light")) body = Moves.both(body, Moves.light(0.75F + 0.09F * going * Moves.whip(2 * far / STRIDE)));
         // He stands like somebody who has arrived.
         if (first) body = Moves.mix(body, Moves.both(body, m -> { m.leftArm.xRot = 0.42F; m.leftArm.yRot = -0.5F; m.leftArm.zRot = -0.62F; }), 1 - going);
         if (h.gear.equals("waves")) body = Moves.mix(body, Moves.both(body, Moves.wave(t)), Ease.window(t, ALL + 0.6F, ALL + 0.95F, ALL + 1.9F, ALL + 2.3F));
@@ -256,7 +257,11 @@ public final class Owners extends Scene {
         float dt = t - HIT, lifted = dt < 0 ? 1 : 0, up = Ease.smooth(dt, 0.7F, 2.2F), look = t - MELLY;
         float z = t < MELLY ? 0.05F : 0.72F;
         a.put(ridge.on(-5, z), EAST + 7);
-        var stand = Moves.both(Moves.idle(t, 0), Moves.staff(0.95F + 0.35F * lifted * Ease.clamp(-dt / 0.11F)));
+        var stand = Moves.both(Moves.mix(Moves.rest(), Moves.idle(t, 0), 0.6F), Moves.staff(0.95F + 0.45F * lifted * Math.min(Ease.smooth(dt, -0.6F, -0.25F), Ease.clamp(-dt / 0.11F))));
+        // The whole body goes up with it and comes down on it.
+        float lift = Ease.window(dt, -0.6F, -0.25F, -0.1F, 0), thump = dt < 0 ? 0 : Moves.wobble(dt);
+        // Later a deep breath of the evening.
+        stand = Moves.both(stand, Moves.stamp(lift + 0.9F * Ease.window(dt, 2.4F, 3.3F, 3.5F, 4.6F), thump));
         a.gesture(Moves.both(stand, m -> { m.leftArm.xRot = 0.42F; m.leftArm.yRot = -0.5F; m.leftArm.zRot = -0.62F; }));
         a.back(Bits.cape(t, 0.42F + 0.1F * Mth.sin(t * 1.7F)));
         // From the ground up to the far hills, slowly along them; then to where Melly points.
@@ -271,10 +276,10 @@ public final class Owners extends Scene {
     /** Steps up beside him, looks through the spyglass, and shows the way. */
     private void melly(float t, float u) {
         Actor a = cast[1];
-        float k = Ease.clamp(u / 0.75F), far = 1.5F * (1 - (1 - k) * (1 - k)), going = 1 - k, spy = Ease.window(u, 0.4F, 0.72F, 1.1F, 1.4F), show = Ease.smooth(u, 1.15F, 1.6F);
+        float k = Ease.clamp(u / 0.75F), far = 1.5F * (1 - (1 - k) * (1 - k)), spy = Ease.window(u, 0.4F, 0.72F, 1.1F, 1.4F), show = Ease.smooth(u, 1.15F, 1.6F);
         a.put(ridge.on(-6.45 + far, -0.62), EAST - 4);
         a.look(EAST - 4 + 24 * Ease.window(u, 0.05F, 0.25F, 0.35F, 0.6F) - 7 * show, -4);
-        var body = Moves.both(Moves.mix(Moves.idle(t, 3), Moves.walk(far, 0.9F), going), Moves.light(0.7F));
+        var body = Moves.both(Moves.steps(far, 1.5F, 0, Moves.idle(t, 3)), Moves.light(0.7F));
         a.gesture(Moves.mix(Moves.mix(body, Moves.both(body, Moves.point(1.27F)), show), Moves.both(body, Moves.spy()), spy));
         a.back(Bits.cape(t + 1, 0.4F + 0.1F * Mth.sin(t * 1.7F + 1)));
     }

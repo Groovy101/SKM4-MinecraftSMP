@@ -315,19 +315,32 @@ public final class Compiler extends Scene {
         hero.gesture(m -> act(m, a, sit, t));
     }
 
+    /** Where his hands work: 1 on his left, -1 on his right. */
+    private static float aside(float t) { return Ease.window(t, TOYS - 0.2F, TOYS + 0.4F, 10.6F, 11.2F) - Ease.window(t, 11.2F, 11.8F, 12.7F, 13.3F) + 0.8F * Ease.window(t, TIP - 0.05F, TIP + 0.45F, TIP + 0.85F, CALL - 0.05F); }
+
     private static void act(PlayerModel<?> m, float[] a, float sit, float t) {
         m.rightArm.xRot = a[0]; m.rightArm.yRot = a[1]; m.rightArm.zRot = a[2];
         m.leftArm.xRot = a[3]; m.leftArm.yRot = a[4]; m.leftArm.zRot = a[5];
         // Shoulders go up with raised arms.
         m.rightArm.y = 2 - 1.2F * Ease.clamp((-a[0] - 1.6F) / 1.2F);
         m.leftArm.y = 2 - 1.2F * Ease.clamp((-a[3] - 1.6F) / 1.2F);
-        float dangle = 0.10F * Mth.sin(t * 1.9F), call = Ease.window(t, CALL, CALL + 0.4F, SNAP + 0.3F, SNAP + 0.6F);
-        m.rightLeg.xRot = Mth.lerp(sit, 0.12F + dangle + 0.35F * call, -1.45F);
-        m.leftLeg.xRot = Mth.lerp(sit, -0.04F - dangle - 0.15F * call, -1.45F);
+        // The chest goes with the hands, but the shoulders stay, or the hands would leave their work. The legs hang from it and come after.
+        float call = Ease.window(t, CALL, CALL + 0.4F, SNAP + 0.3F, SNAP + 0.6F), play = Ease.window(t, RISE, RISE + 0.6F, TOYS - 0.3F, TOYS + 0.3F), beat = (t - RISE) / 0.55556F, gather = Ease.window(t, CALL - 0.4F, CALL - 0.08F, CALL - 0.02F, CALL + 0.2F);
+        // To the tree, to the house, over the shoulder: the hips turn away under the shoulders, and the legs are late.
+        float to = aside(t), late = aside(t - 0.18F), lift = Ease.window(t, TOYS - 0.2F, TOYS + 0.4F, CALL - 0.6F, CALL - 0.2F) * Mth.sin(beat * Mth.HALF_PI);
+        float bend = 0.07F * lift + 0.1F * sit + 0.03F * Mth.sin(t * 1.7F) + 0.06F * play * Mth.sin(beat * Mth.PI) + 0.2F * gather - 0.2F * call, side = 0.09F * play * Mth.sin(beat * Mth.HALF_PI - 0.3F) + 0.3F * to;
+        m.body.xRot = bend;
+        m.body.yRot = side;
+        m.body.zRot = 0.6F * side;
+        float dangle = 0.10F * Mth.sin(t * 1.9F), after = 0.26F * play * Mth.sin(beat * Mth.HALF_PI - 1.1F) + 0.42F * late + 0.12F * lift, y = 12 * Mth.cos(bend), z = 12 * Mth.sin(bend), x = -12 * Mth.sin(0.6F * side);
+        m.rightLeg.setPos(-1.9F + x, y, z);
+        m.leftLeg.setPos(1.9F + x, y, z);
+        m.rightLeg.xRot = Mth.lerp(sit, 0.12F + dangle + 0.35F * call + 0.5F * gather + 0.5F * after, -1.45F);
+        m.leftLeg.xRot = Mth.lerp(sit, -0.04F - dangle - 0.15F * call + 0.35F * gather - 0.5F * after, -1.45F);
         m.rightLeg.yRot = Mth.lerp(sit, 0.05F, 0.42F);
         m.leftLeg.yRot = Mth.lerp(sit, -0.05F, -0.42F);
-        m.rightLeg.zRot = 0.06F * (1 - sit);
-        m.leftLeg.zRot = -0.06F * (1 - sit);
+        m.rightLeg.zRot = (0.06F + after) * (1 - sit);
+        m.leftLeg.zRot = (-0.06F + after) * (1 - sit);
     }
 
     // ---- the camera ----

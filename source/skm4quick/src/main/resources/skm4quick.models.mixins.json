@@ -1,0 +1,4 @@
+{ "required": false, "package": "dev.skm4.quick.models.mixin", "plugin": "dev.skm4.quick.Switches", "compatibilityLevel": "JAVA_21",
+  "client": ["BakeryMixin", "FaceBakeryMixin", "ModelBakerImplMixin", "ModelManagerMixin",
+    "athena.AthenaResourceLoaderMixin", "everyxhotpot.SimpleModelBakerMixin", "ferritecore.DeduplicatorClearMixin", "ferritecore.DeduplicatorMixin"],
+  "injectors": { "defaultRequire": 0 } }

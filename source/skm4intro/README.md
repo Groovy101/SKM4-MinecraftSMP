@@ -21,7 +21,7 @@ The five pictures of "Life" are on land of their own that is worked out while th
 - **Ride:** twenty-five riders leap over a ravine, and one pig.
 - **None of that:** five friends lie down in the real land around the spawn.
 
-People move like in the Actions & Stuff pack: every arm and leg stays one solid block and never bends. A pose may still ask for a bent knee or elbow; `client/Joints.java` then slants the block and slides it a little into the body, so that the foot stays where it stands.
+People move like in the Actions & Stuff pack: every arm and leg stays one solid block and never bends. `client/Gait.java` walks and runs them so that a foot that is down stays exactly where it is, `client/Moves.java` holds everything else they can do, and `client/Stance.java` the poses of the fight. A pose may still ask for a bent knee or elbow; `client/Joints.java` then slants the block and slides it a little into the body, so that the foot stays where it stands.
 
 The times are seconds of the film. Its clock runs up to seven percent faster or slower in each scene, so that every cut lands on a beat (84 a minute). The music is "The Great Sea" by Scott Buckley, and "Goliath" for the fight. It is one file, `assets/skm4intro/sounds/film.ogg`, cut to the scenes: 147.5 seconds, and some more to fade away. Without the dragon the scenes are others, and "Aria Math" by C418 plays, from the player's own copy of the game.
 
@@ -32,13 +32,14 @@ Another song: make a `film.ogg` that begins with the film and has its loudest mo
 - **Begin:** the black card with the turning petals asks for a left click as soon as the land has loaded. The film and its music wait for that.
 - **Music too quiet:** when the music and master volume together are below 25 percent, a note at the top of the black card says so. The mouse wheel turns the volume up right there, and it stays that way in the options.
 - **Skip:** hold left click for three seconds until the ring in the lower right corner is full, then answer the question. The film waits while the question is open.
-- **Watch it again:** `/intro`
+- **Watch it again:** `/intro`, or the button on SKM4 Core's Tab screen, which sends that command
 - **Never show it, or no film colours:** Mods > SKM4 Intro > Config
 
 ## For admins
 
 - When the mod is new on the server, everybody counts as new: old players see the film once too.
-- New players can't be hurt and mobs ignore them while they watch, for ten minutes at most (the film, and the time the card waits for the click) and only as long as they stand still. This is not the case for `/intro`: whoever gets hurt then is back in the game at once.
+- New players can't be hurt and mobs ignore them while they watch, for ten minutes at most (the film, and the time the card waits for the click) and only as long as they stand still. This is not the case for `/intro`, see below.
+- `/intro` is for everybody and changes nothing: no reward, no memory, and the body stays where it is. It says no, with the reason in the chat, to somebody who is dead, a spectator, arrested or in jail (SKM4 Core), in a fight (ten seconds after the last blow, given or taken, or while a mob is after them), riding, in bed, burning, under water, gliding or falling, and for fifteen seconds after the last film. While it runs, mobs do not start to hunt that player, but anything that hurts them ends the film at once.
 - `/intro reset <player>` (operators): that player sees it again at the next login.
 - The server remembers it in the player's own data. In singleplayer it is remembered on the computer, in `config/skm4intro/`.
 - The film waits until the player stands still: on a slow connection they first fall through a land that isn't there yet. They don't see that, a black card is in front of it for five seconds at most.
@@ -53,6 +54,20 @@ Another song: make a `film.ogg` that begins with the film and has its loudest mo
 3. Raise `EDITION` in `SKM4Intro.java`. Everybody sees the new film once, also those who know the old one.
 
 `tools/crew.sh commands.txt` films any moment on a computer without a screen, in fresh worlds, on a server or with the mods of the pack. The commands are in `src/dev/java/dev/skm4/introdev/Crew.java`; that part is never in the jar.
+
+## Another film, for example a monthly recap
+
+All films are in `Films.java`. `INTRO` is the first, `RECAP` is an empty place: it is not `ready`, so it has no command and nobody sees it. To fill it:
+
+1. Write its scenes in `client/scene/recap/`, each one a `Scene` like those in `client/scene/`. The people, moves, titles and light of the introduction can all be used.
+2. Put the running order into `Film.open` in `client/Film.java`: `new Film(set, null, scenes, beats)`. The first scene begins at 0 and every scene where the one before it ends.
+3. Its music: `assets/skm4intro/sounds/recap.ogg`, an entry `recap` in `sounds.json`, and in `Film.open` `Score.song = "recap"; Score.own = true;`. Add its credit here and to the pack's credits screen.
+4. Set `ready` to `true` in `Films.java`. Now there is a command `/recap` with the same rules as `/intro`, and SKM4 Core's Tab screen lists it by itself.
+5. A new recap every month replaces the scenes of the last one. For films side by side, add a line to `Films` for each. That gives each its command, but the Tab screen has a list of its own (`TabPanel.FILMS` in SKM4 Core, now `intro` and `recap`), so add the film there too.
+
+Only the introduction comes by itself for new players. Every other film is only shown to those who ask for it.
+
+`tools/lab.sh` draws any moment of the introduction in seconds, without starting the game: people, blocks and items, no sky and no light. It needs one `gradle build` before, and a class path file; the top of the script says how.
 
 ## Not ours
 

@@ -255,42 +255,42 @@ public final class BossFight extends Part {
 
     // Her, the sword in the right hand.
     private static final Stance
-            RAISED = Stance.of().hip(1.5F, 0).torso(0, -0.1F, 0).right(-4, 1.5F, 0).left(4, 1.5F, 0).rightArm(2.7F, 0.2F, 0, 0.1F, 0).leftArm(0.2F, 0.35F, 0, 0.5F, 0),
+            RAISED = Stance.of().chest(0.04F).hip(1.5F, 0).torso(0, -0.1F, 0).right(-4, 1.5F, 0).left(4, 1.5F, 0).rightArm(2.7F, 0.2F, 0, 0.1F, 0).leftArm(0.2F, 0.35F, 0, 0.5F, 0),
             READY = Stance.of().hip(3.4F, 0).torso(0.3F, -0.45F, 0).right(-7, 2, 0).left(6, 1, 0).rightArm(0.55F, 0.45F, 0, 0.9F, 0).leftArm(1.05F, 0.2F, 0.2F, 0.9F, 0.4F),
-            CROUCH = Stance.of().hip(5, 1).torso(0.75F, -0.3F, 0).right(-5, 1, 0).left(5, 1, 0).rightArm(-0.9F, 0.5F, 0, 0.3F, 0).leftArm(-0.6F, 0.4F, 0, 0.6F, 0),
+            CROUCH = Stance.of().chest(-0.1F).hip(5, 1).torso(0.75F, -0.3F, 0).right(-5, 1, 0).left(5, 1, 0).rightArm(-0.9F, 0.5F, 0, 0.3F, 0).leftArm(-0.6F, 0.4F, 0, 0.6F, 0),
             // In the air: the back an arch, both hands far behind the head, the heels up.
-            OVERHEAD = Stance.of().hip(0, 0).torso(-0.42F, 0, 0).right(-7, 1, 7).left(1, 1, 5).rightArm(3.05F, 0, 0.25F, 1.05F, 0).leftArm(2.9F, 0, 0.35F, 1.2F, 0),
-            STARTLED = Stance.of().hip(0, 0).torso(-0.3F, 0.35F, 0.12F).right(-5, 2, 4).left(4, 2, 6).rightArm(1.7F, 1.1F, 0, 0.6F, 0).leftArm(2.2F, 0.7F, 0, 0.9F, 0),
-            BLOWN = Stance.of().hip(0, 0).torso(0.75F, 0, 0).right(9, 2, 6).left(6, 2, 8).rightArm(1.7F, 0.5F, 0, 0.2F, 0).leftArm(1.9F, 0.7F, 0, 0.2F, 0),
-            TUCKED = Stance.of().hip(0, 0).torso(0.9F, 0, 0).right(5, 0.5F, 9).left(5, 0.5F, 9).rightArm(0.9F, 0.6F, 0, 0.5F, 0).leftArm(1.3F, 0, 0.3F, 0.9F, 0),
+            OVERHEAD = Stance.of().chest(0.09F).hip(0, 0).torso(-0.42F, 0, 0).right(-7, 1, 7).left(1, 1, 5).rightArm(3.05F, 0, 0.25F, 1.05F, 0).leftArm(2.9F, 0, 0.35F, 1.2F, 0),
+            STARTLED = Stance.of().chest(0.05F).hip(0, 0).torso(-0.3F, 0.35F, 0.12F).right(-5, 2, 4).left(4, 2, 6).rightArm(1.7F, 1.1F, 0, 0.6F, 0).leftArm(2.2F, 0.7F, 0, 0.9F, 0),
+            BLOWN = Stance.of().chest(0.05F).hip(0, 0).torso(0.75F, 0, 0).right(9, 2, 6).left(6, 2, 8).rightArm(1.7F, 0.5F, 0, 0.2F, 0).leftArm(1.9F, 0.7F, 0, 0.2F, 0),
+            TUCKED = Stance.of().chest(-0.07F).hip(0, 0).torso(0.9F, 0, 0).right(5, 0.5F, 9).left(5, 0.5F, 9).rightArm(0.9F, 0.6F, 0, 0.5F, 0).leftArm(1.3F, 0, 0.3F, 0.9F, 0),
             // On one knee and one hand, the blade swept back.
-            THREE = Stance.of().hip(7.6F, 0).torso(0.98F, -0.3F, 0).right(-9, 3, 0).left(5, 3.5F, 0).rightArm(-0.75F, 1.05F, 0, 0.15F, 0).leftArm(0.35F, 0.3F, 0, 0.05F, 0),
-            WOUND = Stance.of().hip(0.5F, 0).torso(-0.45F, 0.15F, 0).right(-6, 0.5F, 7).left(2, 0.5F, 5).rightArm(3.15F, 0, 0.2F, 1.0F, 0).leftArm(2.95F, 0, 0.35F, 1.15F, 0),
-            CUT = Stance.of().hip(0, 0).torso(0.75F, -0.25F, 0).right(5, 1.5F, 3).left(-6, 1, 4).rightArm(0.75F, 0, 0.25F, 0, 0).leftArm(0.95F, 0, 0.5F, 0.15F, 0),
+            THREE = Stance.of().chest(-0.08F).hip(7.6F, 0).torso(0.98F, -0.3F, 0).right(-9, 3, 0).left(5, 3.5F, 0).rightArm(-0.75F, 1.05F, 0, 0.15F, 0).leftArm(0.35F, 0.3F, 0, 0.05F, 0),
+            WOUND = Stance.of().chest(0.09F).hip(0.5F, 0).torso(-0.45F, 0.15F, 0).right(-6, 0.5F, 7).left(2, 0.5F, 5).rightArm(3.15F, 0, 0.2F, 1.0F, 0).leftArm(2.95F, 0, 0.35F, 1.15F, 0),
+            CUT = Stance.of().chest(-0.09F).hip(0, 0).torso(0.75F, -0.25F, 0).right(5, 1.5F, 3).left(-6, 1, 4).rightArm(0.75F, 0, 0.25F, 0, 0).leftArm(0.95F, 0, 0.5F, 0.15F, 0),
             // Her blade across, down on his shield.
-            CHOP = Stance.of().hip(0, 0).torso(0.35F, -0.15F, 0).right(-6, 1.5F, 5).left(3, 1, 7).rightArm(0.8F, 0, 0.25F, 0.05F, 0).leftArm(1.0F, 0, 0.5F, 0.1F, 0),
+            CHOP = Stance.of().chest(-0.09F).hip(0, 0).torso(0.35F, -0.15F, 0).right(-6, 1.5F, 5).left(3, 1, 7).rightArm(0.8F, 0, 0.25F, 0.05F, 0).leftArm(1.0F, 0, 0.5F, 0.1F, 0),
             BRACED = Stance.of().hip(4, -1).torso(0.42F, -0.35F, 0).right(-8, 2.5F, 0).left(6.5F, 1.5F, 0).rightArm(0.8F, 0.25F, 0.15F, 0.95F, 0).leftArm(0.95F, 0, 0.55F, 0.8F, 0.6F),
-            LEANING = Stance.of().hip(5.6F, -4).torso(0.7F, -0.2F, 0).right(-9, 3, 0).left(7, 2.5F, 0).rightArm(0.55F, 0.4F, 0, 0.9F, 0).leftArm(1.25F, 0.1F, 0.3F, 0.9F, 0.4F);
+            LEANING = Stance.of().chest(0.05F).hip(5.6F, -4).torso(0.7F, -0.2F, 0).right(-9, 3, 0).left(7, 2.5F, 0).rightArm(0.55F, 0.4F, 0, 0.9F, 0).leftArm(1.25F, 0.1F, 0.3F, 0.9F, 0.4F);
     // Him, the shield in the left hand. With the elbow it is again as steep as it has to be to stand upright.
     private static final Stance
             WALL = Stance.of().hip(3.6F, 0).torso(0.22F, -0.35F, 0).right(-7, 2, 0).left(6, 1.5F, 0).rightArm(0.35F, 0.35F, 0, 1.3F, 0).leftArm(0.3F, 0, 0.5F, 0.68F, 0),
-            RAM = Stance.of().hip(0, 0).torso(0.25F, -0.5F, 0).right(-7, 1, 7).left(5, 1, 6).rightArm(-0.7F, 0.7F, 0, 1.5F, 0).leftArm(0.5F, 0, 0.45F, 0.6F, 0),
-            BLOCKS = Stance.of().hip(1, 0).torso(-0.12F, -0.3F, 0).right(-6, 1.5F, 6).left(6, 1.5F, 6).rightArm(0.9F, 0.2F, 0.3F, 1.1F, 0).leftArm(0.75F, 0, 0.5F, 0.75F, 0),
-            LOOKUP = Stance.of().hip(0, 0).torso(-0.25F, 0.2F, -0.1F).right(-3, 2, 5).left(5, 2, 7).rightArm(2.0F, 0.9F, 0, 0.8F, 0).leftArm(0.9F, 0.3F, 0.3F, 0.75F, 0),
-            SKID = Stance.of().hip(6.6F, -3).torso(0.62F, -0.25F, 0).right(-8, 2.5F, 0).left(7, 2.5F, 0).rightArm(-0.3F, 0.9F, 0, 0.5F, 0).leftArm(0.35F, 0, 0.4F, 0.65F, 0),
+            RAM = Stance.of().chest(0.05F).hip(0, 0).torso(0.25F, -0.5F, 0).right(-7, 1, 7).left(5, 1, 6).rightArm(-0.7F, 0.7F, 0, 1.5F, 0).leftArm(0.5F, 0, 0.45F, 0.6F, 0),
+            BLOCKS = Stance.of().chest(-0.09F).hip(1, 0).torso(-0.12F, -0.3F, 0).right(-6, 1.5F, 6).left(6, 1.5F, 6).rightArm(0.9F, 0.2F, 0.3F, 1.1F, 0).leftArm(0.75F, 0, 0.5F, 0.75F, 0),
+            LOOKUP = Stance.of().chest(0.05F).hip(0, 0).torso(-0.25F, 0.2F, -0.1F).right(-3, 2, 5).left(5, 2, 7).rightArm(2.0F, 0.9F, 0, 0.8F, 0).leftArm(0.9F, 0.3F, 0.3F, 0.75F, 0),
+            SKID = Stance.of().chest(-0.05F).hip(6.6F, -3).torso(0.62F, -0.25F, 0).right(-8, 2.5F, 0).left(7, 2.5F, 0).rightArm(-0.3F, 0.9F, 0, 0.5F, 0).leftArm(0.35F, 0, 0.4F, 0.65F, 0),
             // The shield as a step for her: flat, over the knees.
-            STEPSTONE = Stance.of().hip(6.8F, 0).torso(0.35F, 0, 0).right(-6, 3, 0).left(6, 3, 0).rightArm(1.5F, 0, 0.35F, 1.0F, 0).leftArm(1.5F, 0, 0.3F, 1.0F, 0),
-            HEAVE = Stance.of().hip(-0.5F, 0).torso(-0.2F, 0, 0).right(-3, 3, 0).left(3, 3, 0).rightArm(2.6F, 0, 0.25F, 0.05F, 0).leftArm(2.5F, 0, 0.2F, 0.05F, 0),
+            STEPSTONE = Stance.of().chest(-0.08F).hip(6.8F, 0).torso(0.35F, 0, 0).right(-6, 3, 0).left(6, 3, 0).rightArm(1.5F, 0, 0.35F, 1.0F, 0).leftArm(1.5F, 0, 0.3F, 1.0F, 0),
+            HEAVE = Stance.of().chest(0.09F).hip(-0.5F, 0).torso(-0.2F, 0, 0).right(-3, 3, 0).left(3, 3, 0).rightArm(2.6F, 0, 0.25F, 0.05F, 0).leftArm(2.5F, 0, 0.2F, 0.05F, 0),
             HOLD = Stance.of().hip(4.6F, 0.5F).torso(0.3F, -0.3F, 0).right(-8.5F, 2, 0).left(6.5F, 2, 0).rightArm(0.75F, 0, 0.55F, 0.95F, 0.5F).leftArm(0.3F, 0, 0.5F, 0.68F, 0),
-            BURNING = Stance.of().hip(6.8F, 2).torso(0.58F, -0.2F, 0).right(-10, 2.5F, 0).left(5.5F, 2.5F, 0).rightArm(0.95F, 0, 0.6F, 0.95F, 0.5F).leftArm(0.45F, 0, 0.5F, 0.55F, 0);
+            BURNING = Stance.of().chest(-0.07F).hip(6.8F, 2).torso(0.58F, -0.2F, 0).right(-10, 2.5F, 0).left(5.5F, 2.5F, 0).rightArm(0.95F, 0, 0.6F, 0.95F, 0.5F).leftArm(0.45F, 0, 0.5F, 0.55F, 0);
     // The bow in the right hand, the string in the left.
     private static final Stance
             KNEE = Stance.of().hip(2.8F, 0).torso(0.02F, 0.55F, 0).right(7, 1.5F, 0).left(-6.5F, 1.5F, 0).rightArm(1.45F, 0, -0.5F, 0, 0).leftArm(1.35F, 0, 0.95F, 0.25F, 1.4F),
-            DRAWN = Stance.of().hip(3.0F, -1).torso(-0.04F, 0.8F, 0).right(7.5F, 1.5F, 0).left(-7, 1.5F, 0).rightArm(1.52F, 0, -0.78F, 0, 0).leftArm(1.5F, 0, -1.05F, 2.3F, 1.5F),
-            LET = Stance.of().hip(2.8F, 0).torso(0, 0.85F, 0).right(7.5F, 1.5F, 0).left(-7, 1.5F, 0).rightArm(1.45F, 0, -0.8F, 0, 0).leftArm(1.4F, 0, -1.35F, 0.6F, 1.5F),
+            DRAWN = Stance.of().chest(0.05F).hip(3.0F, -1).torso(-0.04F, 0.8F, 0).right(7.5F, 1.5F, 0).left(-7, 1.5F, 0).rightArm(1.52F, 0, -0.78F, 0, 0).leftArm(1.5F, 0, -1.05F, 2.3F, 1.5F),
+            LET = Stance.of().chest(-0.03F).hip(2.8F, 0).torso(0, 0.85F, 0).right(7.5F, 1.5F, 0).left(-7, 1.5F, 0).rightArm(1.45F, 0, -0.8F, 0, 0).leftArm(1.4F, 0, -1.35F, 0.6F, 1.5F),
             // Behind somebody's back, with all their weight.
-            SHOVE = Stance.of().hip(5, 4).torso(0.72F, 0, 0).right(-9.5F, 1.5F, 0).left(1.5F, 1.5F, 0).rightArm(1.35F, 0, 0.1F, 0.45F, 0).leftArm(1.35F, 0, 0.1F, 0.45F, 0),
-            SHOVE_SWORD = Stance.of().hip(5.6F, 4).torso(0.75F, 0.25F, 0).right(2, 1.5F, 0).left(-9.5F, 1.5F, 0).rightArm(0.7F, 0.5F, 0, 0.7F, 0).leftArm(1.45F, 0, 0.2F, 0.35F, 0);
+            SHOVE = Stance.of().chest(-0.05F).hip(5, 4).torso(0.72F, 0, 0).right(-9.5F, 1.5F, 0).left(1.5F, 1.5F, 0).rightArm(1.35F, 0, 0.1F, 0.45F, 0).leftArm(1.35F, 0, 0.1F, 0.45F, 0),
+            SHOVE_SWORD = Stance.of().chest(-0.05F).hip(5.6F, 4).torso(0.75F, 0.25F, 0).right(2, 1.5F, 0).left(-9.5F, 1.5F, 0).rightArm(0.7F, 0.5F, 0, 0.7F, 0).leftArm(1.45F, 0, 0.2F, 0.35F, 0);
 
     /** She is known here once she has been posed, for the light behind her blade. */
     private Actor her;
@@ -310,6 +310,12 @@ public final class BossFight extends Part {
         Vec3 his = shield(m, s), hers = sword(m, s), sky = m.air(6, 9, -1), skull = s >= SLAM ? dragon.middle("head_rot") : sky;
         float wind = roared(s), jolt = Moves.wobble((s - BURN) * SONG) + Moves.wobble((s - 19) * SONG) + Moves.wobble((s - 20) * SONG), breathe = 0.035F * Mth.sin(t * 5);
 
+        // How much they move where they stand: before the fire, and then against it.
+        float held = 1 + 0.7F * Ease.smooth(s, BURN + 0.3F, BURN + 0.8F);
+
+        // They hang there for a moment, but their legs do not know it.
+        float paddle = 2.6F * Moves.whip(s * 1.3F) * Ease.window(s, LEAP + 0.3F, LEAP + 0.5F, SLAM - 0.1F, SLAM + 0.08F);
+
         // The shield.
         var he = p.ezra;
         he.put(his, m.face(90)).hold(null, SHIELD).guard(true).lookAt(skull);
@@ -321,7 +327,7 @@ public final class BossFight extends Part {
             he.look(m.face(54 - 48 * turn - 96 * whip), 17 - 15 * Ease.smooth(s, 0.5F, 1.5F) + 3 * raise);
         } else if (s < SLAM + 0.08F) {
             Stance run = Stance.sprint((s - RUN) * 3.96F + 0.6F).leftArm(0.45F, 0, 0.45F, 0.55F, 0);
-            he.put(his, m.face(-90)).gesture(s < LEAP ? Stance.mix(run, SKID, 0.5F * Ease.smooth(s, LEAP - 0.22F, LEAP - 0.03F)) : Stance.track(s, new float[] {LEAP, LEAP + 0.25F, MEET, MEET + 0.08F, MEET + 0.42F, MEET + 0.62F}, SKID, RAM, RAM, BLOCKS, BLOCKS, LOOKUP));
+            he.put(his, m.face(-90)).gesture(s < LEAP ? Stance.mix(run, SKID, 0.5F * Ease.smooth(s, LEAP - 0.22F, LEAP - 0.03F)) : Stance.track(s, new float[] {LEAP, LEAP + 0.25F, MEET, MEET + 0.08F, MEET + 0.42F, MEET + 0.62F}, SKID, RAM, RAM, BLOCKS, BLOCKS, LOOKUP).kick(paddle, -paddle));
             he.squash(Moves.spring((s - LEAP) * SONG, 3));
             if (s < MEET + 0.4F) he.lookAt(hers.add(0, 1.5, 0)); else he.look(m.face(-20), -58);
         } else if (s < ARCHER) {
@@ -335,7 +341,7 @@ public final class BossFight extends Part {
             if (s < OFF) he.look(m.face(90), -12); else he.lookAt(hers.add(0, 0.8, 0));
         } else {
             Stance still = Stance.track(s, new float[] {BEHIND, BEHIND + 0.3F, BEHIND + 0.45F, BREATH, BREATH + 0.8F, STILL, BURN, BURN + 0.12F}, WALL, WALL, HOLD, HOLD, SKID, SKID, HOLD, BURNING);
-            he.gesture(shuffle(still, t, s < BURN ? 0.9F * (dig(s, 16) + dig(s, 16.5F)) : 1)).squash(1 + 0.4F * breathe * (s < BURN ? 1 : 0) - 0.1F * Moves.wobble((s - BEHIND - 0.42F) * SONG) - 0.1F * jolt).tilt(-6 * jolt, 0);
+            he.gesture(shuffle(still.live(t, held), t, s < BURN ? 0.9F * (dig(s, 16) + dig(s, 16.5F)) : 1)).squash(1 + 0.4F * breathe * (s < BURN ? 1 : 0) - 0.1F * Moves.wobble((s - BEHIND - 0.42F) * SONG) - 0.1F * jolt).tilt(-6 * jolt, 0);
         }
 
         // The sword.
@@ -346,7 +352,7 @@ public final class BossFight extends Part {
         } else if (s < SLAM + 0.08F) {
             // The blade trails behind her, low.
             Stance run = Stance.sprint((s - RUN) * 4.76F).rightArm(-0.85F, 0.55F, 0, 0.12F, 0);
-            she.gesture(s < LEAP ? Stance.mix(run, CROUCH, 0.7F * Ease.smooth(s, LEAP - 0.22F, LEAP - 0.03F)) : Stance.track(s, new float[] {LEAP, LEAP + 0.28F, MEET - 0.2F, MEET, MEET + 0.42F, MEET + 0.64F}, CROUCH, OVERHEAD, OVERHEAD, CHOP, CHOP, STARTLED));
+            she.gesture(s < LEAP ? Stance.mix(run, CROUCH, 0.7F * Ease.smooth(s, LEAP - 0.22F, LEAP - 0.03F)) : Stance.track(s, new float[] {LEAP, LEAP + 0.28F, MEET - 0.2F, MEET, MEET + 0.42F, MEET + 0.64F}, CROUCH, OVERHEAD, OVERHEAD, CHOP, CHOP, STARTLED).kick(-paddle, paddle));
             she.squash(Moves.spring((s - LEAP) * SONG, 3));
             if (s < MEET + 0.42F) she.lookAt(his.add(0, 1.4, 0)); else she.look(m.face(70), -58);
         } else if (s < ARCHER) {
@@ -357,14 +363,14 @@ public final class BossFight extends Part {
         } else if (s < LANDS) {
             float up = Ease.span(s, OFF, STRIKE), back = Ease.span(s, STRIKE + 0.2F, LANDS - 0.05F);
             Stance run = Stance.sprint((s - OPENING) * 9 + 1).rightArm(-0.7F, 0.5F, 0, 0.2F, 0);
-            she.gesture(s < STEP ? Stance.mix(run, CROUCH, Ease.smooth(s, STEP - 0.12F, STEP)) : Stance.track(s, new float[] {STEP, OFF, OFF + 0.14F, STRIKE - 0.16F, STRIKE - 0.02F, STRIKE + 0.24F, STRIKE + 0.4F, LANDS - 0.16F, LANDS}, CROUCH, CROUCH, WOUND, WOUND, CUT, CUT, TUCKED, TUCKED, THREE));
+            she.gesture(s < OPENING - 0.01F ? READY : s < STEP ? Stance.mix(run, CROUCH, Ease.smooth(s, STEP - 0.12F, STEP)) : Stance.track(s, new float[] {STEP, OFF, OFF + 0.14F, STRIKE - 0.16F, STRIKE - 0.02F, STRIKE + 0.24F, STRIKE + 0.4F, LANDS - 0.16F, LANDS}, CROUCH, CROUCH, WOUND, WOUND, CUT, CUT, TUCKED, TUCKED, THREE));
             // Once over the head on the way up, and the whole turn goes into the blow. Then backwards and down.
             if (s >= OFF && s < STRIKE) she.turn(360 * Ease.smooth(up, 0.08F, 0.86F), 0, 0, 0.9F);
             else if (s >= STRIKE) she.turn(-360 * Ease.smooth(back), 0, 0, 0.9F);
             if (s >= OFF && s < STRIKE) she.squash(1.08F);
         } else {
             Stance still = Stance.track(s, new float[] {LANDS, LANDS + 0.2F, BREATH, BREATH + 0.75F, STILL, BURN + 0.05F, BURN + 0.32F}, THREE, THREE, BRACED, LEANING, LEANING, BRACED, SHOVE_SWORD);
-            she.gesture(shuffle(still, t + 0.4F, 0.9F * (dig(s, 16.15F) + dig(s, 16.65F)) + Ease.smooth(s, BURN, BURN + 0.4F))).squash(1 - 0.24F * Moves.wobble((s - LANDS) * SONG) + breathe * (s < BURN ? 1 : 0) - 0.06F * jolt).tilt(-5 * jolt, 0);
+            she.gesture(shuffle(still.live(t + 0.5F, held), t + 0.4F, 0.9F * (dig(s, 16.15F) + dig(s, 16.65F)) + Ease.smooth(s, BURN, BURN + 0.4F))).squash(1 - 0.24F * Moves.wobble((s - LANDS) * SONG) + breathe * (s < BURN ? 1 : 0) - 0.06F * jolt).tilt(-5 * jolt, 0);
         }
 
         // The bow.
@@ -373,12 +379,12 @@ public final class BossFight extends Part {
         archer.put(bow(m, s), m.face(90)).hold(BOW, null).lookAt(s < FLY ? nose : skull);
         if (s < FLY) {
             float pull = Ease.smooth(s, ARCHER + 0.12F, LOOSE - 0.12F);
-            archer.bow(s < LOOSE ? Math.max(0.01F, pull) : 0).gesture(Stance.track(s, new float[] {ARCHER + 0.1F, LOOSE - 0.12F, LOOSE, LOOSE + 0.04F}, KNEE, DRAWN, DRAWN, LET));
+            archer.bow(s < LOOSE ? Math.max(0.01F, pull) : 0).gesture(Stance.track(s, new float[] {ARCHER + 0.1F, LOOSE - 0.12F, LOOSE, LOOSE + 0.04F}, KNEE, DRAWN, DRAWN, LET).live(t * 1.5F, 0.6F * (1 - Ease.span(s, LOOSE - 0.08F, LOOSE))));
             archer.tilt(-9 * (1 - Ease.smooth(s, ARCHER, ARCHER + 0.45F)), 0).squash(1 - 0.05F * Moves.wobble((s - LOOSE) * SONG));
         } else {
             float pull = Ease.smooth(s, BEHIND + 0.6F, 16.5F) * (1 - Ease.smooth(s, BURN + 0.05F, BURN + 0.12F));
             Stance still = Stance.track(s, new float[] {BEHIND + 0.6F, 16.5F, BURN + 0.08F, BURN + 0.38F}, KNEE, DRAWN, DRAWN, SHOVE);
-            archer.bow(pull).gesture(shuffle(still, t + 0.9F, Ease.smooth(s, BURN + 0.1F, BURN + 0.5F)));
+            archer.bow(pull).gesture(shuffle(still.live(t + 1.1F, 0.7F * held), t + 0.9F, Ease.smooth(s, BURN + 0.1F, BURN + 0.5F)));
             archer.tilt(-12 * (1 - Ease.smooth(s, BEHIND, BEHIND + 0.55F)) - 5 * jolt, 0).squash(1 + breathe * (s < BURN ? 1 : 0) - 0.05F * jolt);
         }
     }

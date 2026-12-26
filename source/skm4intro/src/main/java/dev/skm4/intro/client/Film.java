@@ -1,5 +1,6 @@
 package dev.skm4.intro.client;
 
+import dev.skm4.intro.Films;
 import dev.skm4.intro.client.scene.*;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
@@ -24,11 +25,22 @@ public final class Film {
     /** Cues up to here have been played. */
     private float played = -1;
 
-    Film(Set set) {
-        this.set = set;
-        life = Life.from(29.32F);
+    /** The running order of each film. beats: how many beats of its song each scene lasts. */
+    static Film open(Films film, Set set) {
+        return switch (film) {
+            case INTRO -> intro(set);
+            // Here goes the next one: new Film(set, null, scenes, beats), with Score.song = "recap" and Score.own = true for its own music.
+            case RECAP -> throw new IllegalStateException("there is no recap yet");
+        };
+    }
+
+    private static Film intro(Set set) {
+        Life life = Life.from(29.32F);
         float more = life.more();
-        scenes = List.of(
+        Score.later = more;
+        Score.own = life.dragon();
+        Score.song = Score.own ? "film" : "plain";
+        return new Film(set, life, List.of(
                 new Dawn(0, 15.26F),
                 new Land(15.26F, 29.32F),
                 life,
@@ -36,11 +48,16 @@ public final class Film {
                 new Compiler(64.88F + more, 81.41F + more),
                 new Vision(81.41F + more, 99.19F + more),
                 new Title(99.19F + more, 110.3F + more),
-                new You(110.3F + more, 116 + more));
-        beats = new int[] {20, 20, 30 + Math.round(more / (BAR / 3)), 18, 24, 24, 15, 8};
-        end = 116 + more;
-        Score.later = more;
-        Score.own = life.dragon();
+                new You(110.3F + more, 116 + more)), new int[] {20, 20, 30 + Math.round(more / (BAR / 3)), 18, 24, 24, 15, 8});
+    }
+
+    /** life: a scene with places of its own that go to the graphics card while the one before it runs, or null. */
+    private Film(Set set, Life life, List<Scene> scenes, int[] beats) {
+        this.set = set;
+        this.life = life;
+        this.scenes = scenes;
+        this.beats = beats;
+        end = scenes.getLast().from + scenes.getLast().length;
         for (Scene s : scenes) { s.set = set; s.prepare(); }
     }
 
@@ -96,7 +113,7 @@ public final class Film {
         Scene s = at(t);
         if (s != on) return;
         // The places of the next scene go to the graphics card bit by bit, not all at once when it begins.
-        if (s instanceof Land && w.solid()) life.warm();
+        if (life != null && s instanceof Land && w.solid()) life.warm();
         s.draw(w, t - s.from);
     }
 

@@ -7,6 +7,7 @@ import dev.skm4.intro.client.Cast;
 import dev.skm4.intro.client.Ease;
 import dev.skm4.intro.client.Fx;
 import dev.skm4.intro.client.Look;
+import dev.skm4.intro.client.Moves;
 import dev.skm4.intro.client.Rail;
 import dev.skm4.intro.client.Scene;
 import dev.skm4.intro.client.Stage;
@@ -145,25 +146,18 @@ public final class Dawn extends Scene {
             at = at.add(0, wave - 0.68, 0);
         }
         // Waits with the head up to the stars, sees the light, gathers, and throws the arms up for the sun.
-        float head = Mth.lerp(Ease.pop(Ease.span(t, 9.6F, 10.5F)), -34, 2), crouch = Ease.window(t, 12.9F, 13.4F, 13.45F, 13.7F), up = Ease.pop(Ease.span(t, 13.5F, 14.2F)),
-                shake = up * 0.09F * Mth.sin(t * 9) * Ease.span(t, 14.1F, 14.5F), breath = Mth.sin(t * 1.9F);
-        double hop = sits ? 0 : 0.42 * Math.max(0, Math.sin(Math.PI * Ease.span(t, 13.52F, 13.98F))) + 0.13 * Math.max(0, Math.sin(Math.PI * Ease.span(t, 13.98F, 14.2F)));
-        pupil.put(at.add(0, hop, 0), yaw).look(yaw + 9 * Mth.sin(t * 0.5F), head - 8 * up + 14 * crouch);
-        pupil.gesture(m -> {
-            m.rightArm.zRot = 0.07F + 0.03F * breath + 0.25F * crouch + 2.05F * up + shake;
-            m.leftArm.zRot = -m.rightArm.zRot + 2 * shake;
+        float off = t - 13.52F, up = Ease.pop(Ease.span(t, 13.5F, 14.2F)), crouch = sits ? Ease.window(t, 12.9F, 13.4F, 13.45F, 13.7F) : 0, head = Mth.lerp(Ease.pop(Ease.span(t, 9.6F, 10.5F)), -34, 2), sees = Ease.window(t, 9.6F, 10.1F, 10.3F, 11), sway = 0.09F * Moves.whip(t * 1.4F) * Ease.span(t, 14.1F, 14.5F);
+        pupil.put(at.add(0, sits ? 0 : Moves.hop(off, 0.46F, 0.42F), 0), yaw).look(yaw + 9 * Mth.sin(t * 0.5F), head - 8 * up + 14 * crouch);
+        java.util.function.Consumer<net.minecraft.client.model.PlayerModel<?>> glad = m -> {
             m.rightArm.xRot = m.leftArm.xRot = 0.55F * crouch;
             m.rightArm.yRot = m.leftArm.yRot = 0;
-            if (sits) {
-                m.rightLeg.xRot = m.leftLeg.xRot = -1.41F;
-                m.rightLeg.yRot = 0.31F;
-                m.leftLeg.yRot = -0.31F;
-            } else {
-                float tuck = (float) Math.min(1, hop * 2);
-                m.rightLeg.zRot = 0.03F + 0.22F * tuck;
-                m.leftLeg.zRot = -0.03F - 0.22F * tuck;
-            }
-        });
+            m.rightArm.zRot = 0.07F + 0.25F * crouch + 2.05F * up + sway;
+            m.leftArm.zRot = -m.rightArm.zRot + 2 * sway;
+        };
+        var waits = Moves.both(sits ? Moves.sit(t, 0) : Moves.idle(t, 0.4F), Moves.stamp(0.7F * sees + 0.6F * up, 0));
+        // The arms go up in the jump and stay there, whatever the landing does to the rest.
+        var jumps = sits ? waits : Moves.leaps(waits, off, 0.46F, 0);
+        pupil.gesture(Moves.mix(jumps, Moves.both(jumps, Moves.both(glad, Moves.stoop(-0.1F * up, 0))), Math.max(up, crouch)));
     }
 
     // ---- drawing ----

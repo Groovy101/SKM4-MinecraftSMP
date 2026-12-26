@@ -7,6 +7,7 @@ import dev.skm4.intro.client.Cast;
 import dev.skm4.intro.client.Ease;
 import dev.skm4.intro.client.Fx;
 import dev.skm4.intro.client.Look;
+import dev.skm4.intro.client.Moves;
 import dev.skm4.intro.client.Rail;
 import dev.skm4.intro.client.Scene;
 import dev.skm4.intro.client.Stage;
@@ -408,9 +409,9 @@ public final class Land extends Scene {
         double roll = Math.atan2(flat.cross(up).dot(way), flat.dot(up));
         // Exactly straight would make the game divide itself into nothing.
         if (Math.abs(roll) < 0.02) roll = 0.02;
-        roll = Mth.clamp(roll, -3.12, 3.12);
+        double tipped = Mth.clamp(roll, -3.12, 3.12);
         Vec3 view = who.getViewVector(1);
-        double c = Math.cos(roll), s = Math.sin(roll), n = 0.1 / Math.max(1.0e-4, Math.hypot(view.x, view.z));
+        double c = Math.cos(tipped), s = Math.sin(tipped), n = 0.1 / Math.max(1.0e-4, Math.hypot(view.x, view.z));
         who.setDeltaMovement((view.x * c + view.z * s) * n, 0, (view.z * c - view.x * s) * n);
         float u = t - CUT, flex = Mth.sin(t * 7 + i * 2) * 0.05F, pull = Mth.sin(turned(i, u) * Mth.PI), joy = Ease.window(u, 5.2F, 5.6F, 6.5F, 7), hello = i == 0 ? hello(u) : 0;
         // The head turns to the camera to say hello, and stays upright while the body lies in the air.
@@ -421,6 +422,7 @@ public final class Land extends Scene {
         who.elytraRotX = wing(0.35F + 0.25F * pull + flex, 0.349F);
         who.elytraRotY = 0;
         who.elytraRotZ = wing(-1.45F + 0.35F * pull + flex, -1.571F);
+        float lean = Mth.clamp((float) tipped * 0.5F, -0.4F, 0.4F) + 0.12F * Mth.sin(t * 1.4F + i * 2);
         who.gesture(m -> {
             float flutter = Mth.sin(t * 11 + i) * 0.06F;
             m.head.xRot = Mth.lerp(hello, -0.95F + 0.25F * pull, -Mth.HALF_PI - nod);
@@ -439,10 +441,20 @@ public final class Land extends Scene {
                 arm.xRot = Mth.lerp(hello, arm.xRot, -1.75F + 0.4F * Mth.sin(t * 9));
                 arm.zRot = Mth.lerp(hello, arm.zRot, near ? 0.45F : -0.45F);
             }
-            m.rightLeg.xRot = 0.08F + flutter * 2 + 0.2F * pull;
-            m.leftLeg.xRot = 0.08F - flutter * 2 + 0.2F * pull;
-            m.rightLeg.zRot = 0.08F;
-            m.leftLeg.zRot = -0.08F;
+            // The legs trail behind like a tail: after every bend, and one after the other.
+            float trail = 0.16F * Mth.sin(t * 2.6F + i * 2), paddle = 0.2F * Moves.whip(t * 1.1F + i * 0.4F) * (1 - pull);
+            m.rightLeg.xRot = 0.1F + paddle + 0.3F * pull + flutter;
+            m.leftLeg.xRot = 0.1F - paddle + 0.3F * pull - flutter;
+            m.rightLeg.zRot = 0.08F + trail - 0.05F * pull;
+            m.leftLeg.zRot = -0.08F + trail + 0.05F * pull;
+            // The back is never a board: hollow in the glide, round in the bend. The hips go with it, and the legs with them.
+            float arch = (0.2F + 0.1F * Mth.sin(t * 2.6F + i * 2 + 0.8F)) * (1 - pull) - 0.16F * pull, hips = 0.14F * Mth.sin(t * 2.6F + i * 2 + 0.6F);
+            m.body.xRot = arch;
+            m.body.zRot = hips;
+            for (var leg : new net.minecraft.client.model.geom.ModelPart[] {m.rightLeg, m.leftLeg}) leg.setPos((leg == m.rightLeg ? -1.9F : 1.9F) - 12 * Mth.sin(hips), 12 * Mth.cos(arch), 12 * Mth.sin(arch));
+            // Into the bend the arm on the inside goes in, the other one out.
+            m.rightArm.zRot += lean * (1 - hello) * (1 - joy);
+            m.leftArm.zRot += lean * (1 - hello) * (1 - joy);
         });
     }
 

@@ -53,6 +53,36 @@ final class Joints {
         return grip.setTranslation(grip.m30() / 16, grip.m31() / 16, grip.m32() / 16);
     }
 
+    /** How far the top of a leg may be in front of or behind the middle of the body before it is drawn in, in sixteenths. */
+    private static final float LOOSE = 1.3F;
+
+    /**
+     * The last word on every pose: a body that bends over takes the tops of the legs along, so that no corner of the hips looks out of its back.
+     * The soles stay where they are, only the slant of the legs changes.
+     */
+    static void sockets(PlayerModel<?> m) {
+        Quaternionf q = new Quaternionf().rotationZYX(m.body.zRot, m.body.yRot, m.body.xRot);
+        Vector3f neck = new Vector3f(m.body.x, m.body.y, m.body.z), front = q.transform(new Vector3f(0, 0, 1));
+        for (int i = 0; i < 2; i++) {
+            ModelPart leg = i == 0 ? m.rightLeg : m.leftLeg;
+            Quaternionf l = new Quaternionf().rotationZYX(leg.zRot, leg.yRot, leg.xRot);
+            Vector3f top = new Vector3f(leg.x, leg.y, leg.z), down = l.transform(new Vector3f(0, 1, 0)), sole = new Vector3f(down).mul(12).add(top), way = new Vector3f(down);
+            float off = new Vector3f(top).sub(neck).dot(front), kept = LOOSE * (float) Math.tanh(off / LOOSE);
+            if (Math.abs(off - kept) < 0.02F) continue;
+            // Drawn in, the top comes to lie elsewhere along the body, so once is not enough.
+            for (int n = 0; n < 3; n++) {
+                top.sub(new Vector3f(front).mul(new Vector3f(top).sub(neck).dot(front) - kept));
+                way = new Vector3f(sole).sub(top).normalize();
+                top = new Vector3f(way).mul(-12).add(sole);
+            }
+            // A block that slants more stands on its edge.
+            float edge = 2 * (Mth.sqrt(Math.max(0, 1 - way.y * way.y)) - Mth.sqrt(Math.max(0, 1 - down.y * down.y)));
+            Vector3f e = new Quaternionf().rotationTo(down, way).mul(l).getEulerAnglesZYX(new Vector3f());
+            leg.setPos(top.x, top.y - edge, top.z);
+            leg.setRotation(e.x, e.y, e.z);
+        }
+    }
+
     static void hand(HumanoidArm arm, Matrix4f[] grips, PoseStack p) {
         Matrix4f grip = grips[arm == HumanoidArm.RIGHT ? 0 : 1];
         if (grip != null) p.mulPose(grip);

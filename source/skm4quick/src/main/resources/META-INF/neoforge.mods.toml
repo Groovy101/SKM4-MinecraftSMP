@@ -1,0 +1,31 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="skm4quick"
+version="${version}"
+displayName="SKM4 Quick Start"
+authors="SKM4 server team"
+description='''
+Makes the game start faster. Work that the game and some mods do on one processor core is spread over all of them, and work done many times is done once.
+Nothing in the game looks or plays differently.
+'''
+
+[[mixins]]
+config="skm4quick.models.mixins.json"
+[[mixins]]
+config="skm4quick.lists.mixins.json"
+[[mixins]]
+config="skm4quick.mods.mixins.json"
+[[mixins]]
+config="skm4quick.culling.mixins.json"
+[[mixins]]
+config="skm4quick.finish.mixins.json"
+
+[[dependencies.skm4quick]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="CLIENT"
