@@ -85,6 +85,13 @@ SKM4 Flow does the way in and out: your character on the field of the title scre
 
 Operators press F4 to fly a camera through walls while their body stays where it is. F4 again brings them back. For everyone else F4 does nothing. The server log notes every use (`[SKM4 cam]`). Details: `source/skm4cam/README.md`.
 
+## Admins, builders and capes
+
+- **Admins** are the operators. `/admin`, page of a player, "Admin: give..." and "Admin: take..." give and take the rights (operator level 3 or higher). Whoever loses them also loses Creative mode, `/fly`, `/god` and the claim bypass.
+- **Builders** may build in the protected area around the spawn and nowhere else that is protected. `/admin`, "Make builder...", or `/role builder <player> <1h|4h|1d|7d|forever>`, `/role remove <player>`, `/role list`. The time runs on while the server is off.
+- The Tab screen shows both first and in frames of their own. Both get a cape and an animation when the role begins and when it ends; `/capes show admin|builder [player] [demote]` plays it without changing anything.
+- **Own capes** of Minecraft accounts are drawn again, whatever resource packs are on. `/wardrobe` switches between the cape of the role, the own one and none.
+
 ## Fair play (admins)
 
 The server checks every player's game for x-ray, from a mod or a resource pack. Admins get a chat message when somebody is flagged and see who and why in `/admin`, page "Fair play" (or `/fairplay`). Nobody is punished automatically. Both sides need the same version, so restart the server right after it goes live. Details and limits: `source/skm4fair/README.md`.
