@@ -92,6 +92,15 @@ Operators press F4 to fly a camera through walls while their body stays where it
 - The Tab screen shows both first and in frames of their own. Both get a cape and an animation when the role begins and when it ends; `/capes show admin|builder [player] [demote]` plays it without changing anything.
 - **Own capes** of Minecraft accounts are drawn again, whatever resource packs are on. `/wardrobe` switches between the cape of the role, the own one and none.
 
+## Perhimpunan (school assembly)
+
+- **Admins:** `/admin`, page "Server tools", "Perhimpunan...", or `/perhimpunan`. "Turn on, call everybody" rings the bell and asks every player to attend; the students take their seats and Pak Suharto stands at the entrance. "Start the programme" closes the doors after 10 seconds. "End perhimpunan" opens them again.
+- **Players:** "Attend" brings them to a seat at the front; the first 20 seats stay free for players. Whoever comes from far away can go back afterwards.
+- While the programme runs nobody gets in, and whoever leaves is brought back. After more than 5 attempts they are taped to the chair until the end; a click on the name in the window takes the tape off or lets a player go.
+- Gerak, Hahamove and letters leave whoever attends alone; an open call ends free of charge.
+- Admins come and go freely unless the window says "sit like everybody else". It ends by itself after 60 minutes, or 5 minutes after the last admin has left. Numbers and lines: `config/skm4core/perhimpunan.json` on the server.
+- A new world needs the hall once: `/perhimpunan info` shows what is missing.
+
 ## Fair play (admins)
 
 The server checks every player's game for x-ray, from a mod or a resource pack. Admins get a chat message when somebody is flagged and see who and why in `/admin`, page "Fair play" (or `/fairplay`). Nobody is punished automatically. Both sides need the same version, so restart the server right after it goes live. Details and limits: `source/skm4fair/README.md`.
