@@ -1,0 +1,27 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved; the music of the trailer is by Scott Buckley, CC-BY 4.0, see LICENSE-music.txt in the jar"
+
+[[mods]]
+modId="skm4tv"
+version="${version}"
+displayName="SKM4 TV"
+authors="SKM4 server team"
+credits="Music of the trailer: \"The Great Sea\" and \"Goliath\" by Scott Buckley, CC-BY 4.0, www.scottbuckley.com.au"
+description='''
+Two TVs: channel 1 plays the SKM4 trailer, channel 2 leads to a YouTube video and channel 3 to a Twitch channel.
+'''
+
+[[dependencies.skm4tv]]
+modId="neoforge"
+type="required"
+versionRange="[21.1,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.skm4tv]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"

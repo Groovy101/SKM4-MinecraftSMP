@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "skm4tv:big_tv"
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "skm4tv:big_tv",
+          "properties": {
+            "part": "1"
+          }
+        }
+      ]
+    }
+  ],
+  "random_sequence": "skm4tv:blocks/big_tv"
+}

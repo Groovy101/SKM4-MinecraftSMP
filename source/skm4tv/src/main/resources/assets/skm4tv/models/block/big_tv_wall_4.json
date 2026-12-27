@@ -1,0 +1,94 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "particle": "skm4tv:block/tv_wood",
+    "big_tv_front": "skm4tv:block/big_tv_front",
+    "tv_dark": "skm4tv:block/tv_dark",
+    "tv_wood": "skm4tv:block/tv_wood"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        13
+      ],
+      "to": [
+        16,
+        15,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            0.25,
+            8,
+            4
+          ],
+          "texture": "#big_tv_front"
+        },
+        "south": {
+          "uv": [
+            0,
+            1,
+            16,
+            16
+          ],
+          "texture": "#tv_dark",
+          "cullface": "south"
+        },
+        "up": {
+          "uv": [
+            0,
+            13,
+            16,
+            16
+          ],
+          "texture": "#tv_wood"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        14,
+        12.5
+      ],
+      "to": [
+        16,
+        15,
+        13
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            0.25,
+            8,
+            0.5
+          ],
+          "texture": "#big_tv_front"
+        },
+        "up": {
+          "uv": [
+            0,
+            12.5,
+            16,
+            13
+          ],
+          "texture": "#tv_wood"
+        },
+        "down": {
+          "uv": [
+            0,
+            3,
+            16,
+            3.5
+          ],
+          "texture": "#tv_wood"
+        }
+      }
+    }
+  ]
+}

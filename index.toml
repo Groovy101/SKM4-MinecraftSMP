@@ -43,6 +43,10 @@ file = "config/dustydecorations-client.toml"
 hash = "afa9239cb398ea84156cff797a94179cdd0f7bffe688b371bd2ec74d67bf39b8"
 
 [[files]]
+file = "config/easy_npc/speech_bubble_client.cfg"
+hash = "51639cf7b4cca403b8bbb8a8afb7e099d1291be5f85401a30e775aa29d83eeec"
+
+[[files]]
 file = "config/emotecraft.json"
 hash = "75b412025980bbf524cb2ecba3cb1bfe4bdcf2b1e14dc0d4ba7a70044f3610db"
 preserve = true
@@ -1171,7 +1175,7 @@ hash = "0f754d1c14d2efe01bc988ba3f71b682e7f9394a50acc1fc88ba69c5141bcc33"
 
 [[files]]
 file = "mods/skm4core-1.21.1-1.0.0.jar"
-hash = "79af18f7176f36d737392280a0caeb68cf43eb29982a76fea9701010eb178bee"
+hash = "6dd56b4c5ae6f94890129e4b2b8cc9d4c187773c1556ac75c712d966b35b4495"
 
 [[files]]
 file = "mods/skm4fair-1.21.1-1.0.0.jar"
@@ -1212,6 +1216,10 @@ hash = "ab14ab41842ca8e8ade4e96cc095a6a4dfde1699b19c53311a52b2b72985ec4b"
 [[files]]
 file = "mods/skm4quick-1.21.1-1.0.0.jar"
 hash = "52ec4ca3c466fb6a33faf28192d3b713cc3763922c350759967936040bec8d15"
+
+[[files]]
+file = "mods/skm4tv-1.21.1-1.0.0.jar"
+hash = "258d2a325b1e3cf408da8635420d34fde7b65144d8c082b7c98d542df5eef2c5"
 
 [[files]]
 file = "mods/slice-and-dice.pw.toml"

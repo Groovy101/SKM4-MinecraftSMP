@@ -40,7 +40,7 @@ Part of SKM4 Core, needed on the server and on every client. Hold Tab for player
 
 ## Starter pack, streak money and Pak Suharto
 
-Part of SKM4 Core, once per player, also for players who were there before. They get a wallet, a plain backpack, RM50, wooden tools, food, torches, a bed, a crafting table and a compass. Another player from the same internet address gets the RM50 after 30 minutes of playing (`laterMinutes` in `config/skm4core/starter.json` on the server, 0 = at once). A new player looks the way `/setworldspawn` says. Every third day of a day streak pays RM10 for each day of the streak, at most RM300. Pak Suharto brings the school rules to a new player on the first day, and comes back only when an admin publishes changed rules or an announcement (`/admin`, Server tools, "Pak Suharto's letters").
+Part of SKM4 Core. An admin hands it out, once per player: `/starter box` (or `/admin`, Server tools) gives the Starter Pack Box, a right-click on a player with it does the rest; `/starter give <player>` gives it again. `atJoin: true` in `config/skm4core/starter.json` on the server brings back the old way at the first join. Players get a wallet, a plain backpack, RM50, wooden tools, food, torches, a bed, a crafting table and a compass. Another player from the same internet address gets the RM50 after 30 minutes of playing (`laterMinutes` in `config/skm4core/starter.json` on the server, 0 = at once). A new player looks the way `/setworldspawn` says. Every third day of a day streak pays RM10 for each day of the streak, at most RM300. Pak Suharto brings the school rules to a new player on the first day, and comes back only when an admin publishes changed rules or an announcement (`/admin`, Server tools, "Pak Suharto's letters").
 
 ## Gerak
 
@@ -52,7 +52,7 @@ Escape menu, "Change skin", or the shirt on the own card of the Tab screen: a PN
 
 ## Notices and the daily closing
 
-A school board swings in at the top of the screen for news, events, updates and closings: `/admin`, Server tools, "Send a notice...", or `/notice`. The server closes every day at 7.30 pm and opens at 8 pm, Malaysian time. Two schedules in the hosting panel do that; `config/skm4core/closing.json` on the server only holds the times that are announced, so change both.
+A school board swings in at the top of the screen for news, events, updates and closings: `/admin`, Server tools, "Send a notice...", or `/notice`. The server closes every day at 6.50 pm and opens at 8 pm, Malaysian time. Two schedules in the hosting panel do that; `config/skm4core/closing.json` on the server only holds the times that are announced, so change both.
 
 ## Main menu and loading screen
 
@@ -96,7 +96,7 @@ Operators press F4 to fly a camera through walls while their body stays where it
 
 - **Admins:** `/admin`, page "Server tools", "Perhimpunan...", or `/perhimpunan`. "Turn on, call everybody" rings the bell and asks every player to attend; the students take their seats and Pak Suharto stands at the entrance. "Start the programme" closes the doors after 10 seconds. "End perhimpunan" opens them again.
 - **Players:** "Attend" brings them to a seat at the front; the first 20 seats stay free for players. Whoever comes from far away can go back afterwards.
-- While the programme runs nobody gets in, and whoever leaves is brought back. After more than 5 attempts they are taped to the chair until the end; a click on the name in the window takes the tape off or lets a player go.
+- While the programme runs nobody gets in, and whoever leaves is brought back. At the third attempt they are taped to the chair until the end; a click on the name in the window takes the tape off or lets a player go.
 - Gerak, Hahamove and letters leave whoever attends alone; an open call ends free of charge.
 - Admins come and go freely unless the window says "sit like everybody else". It ends by itself after 60 minutes, or 5 minutes after the last admin has left. Numbers and lines: `config/skm4core/perhimpunan.json` on the server.
 - A new world needs the hall once: `/perhimpunan info` shows what is missing.
@@ -104,6 +104,33 @@ Operators press F4 to fly a camera through walls while their body stays where it
 ## Fair play (admins)
 
 The server checks every player's game for x-ray, from a mod or a resource pack. Admins get a chat message when somebody is flagged and see who and why in `/admin`, page "Fair play" (or `/fairplay`). Nobody is punished automatically. Both sides need the same version, so restart the server right after it goes live. Details and limits: `source/skm4fair/README.md`.
+
+## Guards and the lock-up
+
+- Pak Suharto stands at the gate. Two more guards (Pak Guard) come to a fight between players anywhere in the area `sekolah`: a warning first, then the lock-up. Fighting is free in the arena under the school. Whoever kills a player in the school goes to jail, also without a warning before.
+- Hitting one of the students brings a warning. Words only.
+- `/guard areas` shows and changes the areas, `/guard jail set` the cell (from the console: `execute positioned <x> <y> <z> rotated <yaw> 0 run guard jail set`), `/guard jail put|release|list`. Without a cell the guards only warn. Lines and numbers: `config/skm4core/guard.json` on the server.
+
+## Mailbox
+
+- Red mailbox (2 iron, 1 chest, 1 red dye, 1 planks), one for each player. Right-click it, put in up to 2 stacks, choose a player, post it: RM5 from the wallet, 20 minutes on the way, also while the server is off. The sender sees what is on the way.
+- A flag, a letter and an envelope over the box show that mail is there.
+- Breaking a mailbox never loses mail. A parcel for somebody without a mailbox waits 3 days for a new one, then it goes back to the sender.
+- The free post of MrCrayfish's furniture mod is closed: no more recipes, the post box does not open. Its old mailboxes can still be emptied.
+- `/post` shows the own mailbox, `/post forget` gives up one that cannot be reached. Numbers: `config/skm4core/post.json` on the server, then `/post reload`.
+
+## TV
+
+SKM4 TV (`source/skm4tv/README.md`): a small TV and a big one. Channel 1 plays the SKM4 trailer, channel 2 shows a YouTube video and channel 3 a Twitch channel; those two open in the player's own browser. Players and server need the mod.
+
+## Opening day
+
+- The grand opening: `/launch` hangs a rolled cloth in the DEWAN, the remote lets it fall with fireworks. `/launch rehearse` shows it to the admin alone, `/launch reset` rolls it up again.
+
+## Away and password
+
+- Whoever does nothing for 20 minutes leaves the server, with a sign one minute before (`config/skm4core/afk.json`, then `/notice reload`). Not for operators and not while sitting in a perhimpunan.
+- The password screen waits 20 minutes (`login_timeout_minutes` in `config/mixauth-server.toml` on the server). SKM4 Core repairs MixAuth 1.4.0 there: without it the server crashed when that time ran out.
 
 ## Map rules (Xaero)
 

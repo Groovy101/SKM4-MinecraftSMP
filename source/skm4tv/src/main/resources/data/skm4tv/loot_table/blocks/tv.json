@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "skm4tv:tv"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "skm4tv:blocks/tv"
+}

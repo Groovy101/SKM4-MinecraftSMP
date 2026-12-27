@@ -1,0 +1,184 @@
+{
+  "variants": {
+    "facing=north,part=0,stands=false": {
+      "model": "skm4tv:block/big_tv_wall_0"
+    },
+    "facing=east,part=0,stands=false": {
+      "model": "skm4tv:block/big_tv_wall_0",
+      "y": 90
+    },
+    "facing=south,part=0,stands=false": {
+      "model": "skm4tv:block/big_tv_wall_0",
+      "y": 180
+    },
+    "facing=west,part=0,stands=false": {
+      "model": "skm4tv:block/big_tv_wall_0",
+      "y": 270
+    },
+    "facing=north,part=1,stands=false": {
+      "model": "skm4tv:block/big_tv_wall_1"
+    },
+    "facing=east,part=1,stands=false": {
+      "model": "skm4tv:block/big_tv_wall_1",
+      "y": 90
+    },
+    "facing=south,part=1,stands=false": {
+      "model": "skm4tv:block/big_tv_wall_1",
+      "y": 180
+    },
+    "facing=west,part=1,stands=false": {
+      "model": "skm4tv:block/big_tv_wall_1",
+      "y": 270
+    },
+    "facing=north,part=2,stands=false": {
+      "model": "skm4tv:block/big_tv_wall_2"
+    },
+    "facing=east,part=2,stands=false": {
+      "model": "skm4tv:block/big_tv_wall_2",
+      "y": 90
+    },
+    "facing=south,part=2,stands=false": {
+      "model": "skm4tv:block/big_tv_wall_2",
+      "y": 180
+    },
+    "facing=west,part=2,stands=false": {
+      "model": "skm4tv:block/big_tv_wall_2",
+      "y": 270
+    },
+    "facing=north,part=3,stands=false": {
+      "model": "skm4tv:block/big_tv_wall_3"
+    },
+    "facing=east,part=3,stands=false": {
+      "model": "skm4tv:block/big_tv_wall_3",
+      "y": 90
+    },
+    "facing=south,part=3,stands=false": {
+      "model": "skm4tv:block/big_tv_wall_3",
+      "y": 180
+    },
+    "facing=west,part=3,stands=false": {
+      "model": "skm4tv:block/big_tv_wall_3",
+      "y": 270
+    },
+    "facing=north,part=4,stands=false": {
+      "model": "skm4tv:block/big_tv_wall_4"
+    },
+    "facing=east,part=4,stands=false": {
+      "model": "skm4tv:block/big_tv_wall_4",
+      "y": 90
+    },
+    "facing=south,part=4,stands=false": {
+      "model": "skm4tv:block/big_tv_wall_4",
+      "y": 180
+    },
+    "facing=west,part=4,stands=false": {
+      "model": "skm4tv:block/big_tv_wall_4",
+      "y": 270
+    },
+    "facing=north,part=5,stands=false": {
+      "model": "skm4tv:block/big_tv_wall_5"
+    },
+    "facing=east,part=5,stands=false": {
+      "model": "skm4tv:block/big_tv_wall_5",
+      "y": 90
+    },
+    "facing=south,part=5,stands=false": {
+      "model": "skm4tv:block/big_tv_wall_5",
+      "y": 180
+    },
+    "facing=west,part=5,stands=false": {
+      "model": "skm4tv:block/big_tv_wall_5",
+      "y": 270
+    },
+    "facing=north,part=0,stands=true": {
+      "model": "skm4tv:block/big_tv_stand_0"
+    },
+    "facing=east,part=0,stands=true": {
+      "model": "skm4tv:block/big_tv_stand_0",
+      "y": 90
+    },
+    "facing=south,part=0,stands=true": {
+      "model": "skm4tv:block/big_tv_stand_0",
+      "y": 180
+    },
+    "facing=west,part=0,stands=true": {
+      "model": "skm4tv:block/big_tv_stand_0",
+      "y": 270
+    },
+    "facing=north,part=1,stands=true": {
+      "model": "skm4tv:block/big_tv_stand_1"
+    },
+    "facing=east,part=1,stands=true": {
+      "model": "skm4tv:block/big_tv_stand_1",
+      "y": 90
+    },
+    "facing=south,part=1,stands=true": {
+      "model": "skm4tv:block/big_tv_stand_1",
+      "y": 180
+    },
+    "facing=west,part=1,stands=true": {
+      "model": "skm4tv:block/big_tv_stand_1",
+      "y": 270
+    },
+    "facing=north,part=2,stands=true": {
+      "model": "skm4tv:block/big_tv_stand_2"
+    },
+    "facing=east,part=2,stands=true": {
+      "model": "skm4tv:block/big_tv_stand_2",
+      "y": 90
+    },
+    "facing=south,part=2,stands=true": {
+      "model": "skm4tv:block/big_tv_stand_2",
+      "y": 180
+    },
+    "facing=west,part=2,stands=true": {
+      "model": "skm4tv:block/big_tv_stand_2",
+      "y": 270
+    },
+    "facing=north,part=3,stands=true": {
+      "model": "skm4tv:block/big_tv_stand_3"
+    },
+    "facing=east,part=3,stands=true": {
+      "model": "skm4tv:block/big_tv_stand_3",
+      "y": 90
+    },
+    "facing=south,part=3,stands=true": {
+      "model": "skm4tv:block/big_tv_stand_3",
+      "y": 180
+    },
+    "facing=west,part=3,stands=true": {
+      "model": "skm4tv:block/big_tv_stand_3",
+      "y": 270
+    },
+    "facing=north,part=4,stands=true": {
+      "model": "skm4tv:block/big_tv_stand_4"
+    },
+    "facing=east,part=4,stands=true": {
+      "model": "skm4tv:block/big_tv_stand_4",
+      "y": 90
+    },
+    "facing=south,part=4,stands=true": {
+      "model": "skm4tv:block/big_tv_stand_4",
+      "y": 180
+    },
+    "facing=west,part=4,stands=true": {
+      "model": "skm4tv:block/big_tv_stand_4",
+      "y": 270
+    },
+    "facing=north,part=5,stands=true": {
+      "model": "skm4tv:block/big_tv_stand_5"
+    },
+    "facing=east,part=5,stands=true": {
+      "model": "skm4tv:block/big_tv_stand_5",
+      "y": 90
+    },
+    "facing=south,part=5,stands=true": {
+      "model": "skm4tv:block/big_tv_stand_5",
+      "y": 180
+    },
+    "facing=west,part=5,stands=true": {
+      "model": "skm4tv:block/big_tv_stand_5",
+      "y": 270
+    }
+  }
+}

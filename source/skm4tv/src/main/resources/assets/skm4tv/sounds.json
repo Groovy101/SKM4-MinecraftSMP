@@ -1,0 +1,12 @@
+{
+  "trailer": {
+    "subtitle": "subtitles.skm4tv.trailer",
+    "sounds": [
+      {
+        "name": "skm4tv:trailer",
+        "stream": true,
+        "attenuation_distance": 16
+      }
+    ]
+  }
+}

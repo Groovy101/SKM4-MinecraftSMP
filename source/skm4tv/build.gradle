@@ -1,0 +1,25 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.151'
+}
+version = mod_version
+group = 'dev.skm4.tv'
+base { archivesName = 'skm4tv-1.21.1' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = '21.1.268'          // same as the pack
+    runs {
+        client { client(); programArguments.addAll '--username', 'Tester', '--width', '1280', '--height', '720'; jvmArgument '-Xmx2500M'; if (project.hasProperty('join')) programArguments.addAll '--quickPlayMultiplayer', project.join }
+        server { server(); programArgument '--nogui'; gameDirectory = file('run-server'); jvmArgument '-Xmx2G' }
+    }
+    mods { skm4tv { sourceSet sourceSets.main } }
+}
+
+// Only needed to compile the hooks into these mods; the TV also runs without them. Same versions as the pack (copied from its mods).
+dependencies { compileOnly fileTree('libs') }
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 21 }
+processResources { inputs.property 'version', version; filesMatching('META-INF/neoforge.mods.toml') { expand version: version } }
+jar { manifest { attributes 'Implementation-Version': version }; from 'LICENSE-music.txt' }
+
