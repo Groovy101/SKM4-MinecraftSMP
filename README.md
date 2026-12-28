@@ -133,7 +133,7 @@ The server checks every player's game for x-ray, from a mod or a resource pack. 
 
 ## Weekend trader
 
-- Syeikh Jamal camps in front of the school from Friday 9 pm to Sunday 2 am, Malaysian time. At night in the game he puts up his tent and sells rare things for cash or barter; by day only the wagon, the camel and the sign CLOSED are there. Every visit brings ten other things.
+- Syeikh Jamal camps in front of the school from Friday 9 pm to Sunday 2 am, Malaysian time. At night in the game he puts up his tent and sells rare things for cash or barter; by day only the wagon, the camel and the sign CLOSED are there. His camp glows at night, also without shaders. Every visit brings ten other things.
 - **He needs a place once:** stand where the middle of his tent should be, look the way its front should look, `/trader place`. Flat ground, 11 blocks across and 6 deep, 5 blocks of air above.
 - `/trader start` and `/trader open` show it at any time, `/trader auto` goes back to the real clock. Times, goods and what he says: `config/skm4core/trader.json` on the server, then `/trader reload`.
 
