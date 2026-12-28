@@ -24,8 +24,15 @@ final class PlayCard {
     private static final double HOME = 0.24;
     /** A click or key that was meant for something before the card doesn't count. */
     private static final double DEAF = 0.35;
+    /**
+     * So many ticks the card is up before it asks for the click. On a slow connection or a slow computer the server's wish for a password comes after the card,
+     * and a click before it would be spent on the wrong one.
+     */
+    private static final int SETTLE = 20;
     /** A real spectator doesn't get the card. So many ticks for the server to say that they are none. */
     private static final int WATCHER = 100;
+    /** So many ticks the card waits for the server to ask for the password on it. */
+    private static final int PATIENT = 400;
 
     /** The card is still to come, or there. */
     private static boolean pending;
@@ -35,7 +42,9 @@ final class PlayCard {
     /** When it was first seen, last opened, and clicked. Below 0: not yet. */
     private static double since, opened, clicked;
     private static boolean armed;
-    private static int late;
+    private static int late, settled;
+    /** When the card began to ask for the click. Below 0: not yet. */
+    private static double calls;
     /** The password was right just now. */
     private static boolean typed;
     /** The film for somebody new comes next. It begins with the same flower, so this one doesn't burst. */
@@ -60,9 +69,23 @@ final class PlayCard {
     static void clear() {
         pending = blind = armed = typed = film = leaving = false;
         screen = null;
-        since = opened = clicked = -1;
-        late = 0;
+        since = opened = clicked = calls = -1;
+        late = settled = 0;
         leanX = leanY = spin = 0;
+    }
+
+    /** The server wants a password. If the player has already clicked, or the card is just going, it is a new card. */
+    static void ask() {
+        if (clicked < 0 && !leaving) return;
+        SKM4Intro.LOG.info("[SKM4 Intro] The password is asked for after the click, so the card is there again");
+        unclick();
+    }
+
+    private static void unclick() {
+        clicked = calls = -1;
+        settled = 0;
+        armed = typed = film = leaving = false;
+        since = opened = drawn = now();
     }
 
     static boolean pending() { return pending && !leaving || Password.needed(); }
@@ -106,10 +129,18 @@ final class PlayCard {
         if (!mc.player.isAlive() || mc.player.hurtTime > 0) { give("the player is needed in the game"); return; }
         if (mc.player.isSpectator()) {
             blind |= mc.player.hasEffect(MobEffects.BLINDNESS);
+            if (blind && up()) {
+                // The server's word that this card is wanted waits behind all that is sent at a login, up to ten seconds on a slow computer. The flower stays until then.
+                if (clicked >= 0) unclick();
+                calls = -1;
+                // Or the password is typed in the chat, and the card is in the way.
+                if (!asksHere(mc) || ++late > PATIENT) { since = -1; mc.setScreen(null); }
+            }
             if (!blind && ++late > WATCHER) give("a spectator");
             return;
         }
         if (clicked >= 0) { if (now() - clicked >= OPENING + (typed && !film ? HOME : 0)) enter(mc); return; }
+        if (up() && ++settled >= SETTLE && calls < 0) calls = now();
         // Anything else that opens goes first, and the card is there again afterwards.
         if (up() || !ready(mc)) return;
         // Out of the blindness: that picture breaks away. After the loading screen it already does, and after a menu nothing should fly about.
@@ -137,6 +168,8 @@ final class PlayCard {
         if (!film) { tell(IntroServer.WAITING); tell(IntroServer.ENTERED); }
         Score.sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F, 0.8F);
     }
+
+    private static boolean asksHere(Minecraft mc) { return IntroConfig.login() && mc.getConnection() != null && IntroNet.asksHere(mc.getConnection()); }
 
     /** No card after all. */
     private static void give(String why) {
@@ -172,12 +205,13 @@ final class PlayCard {
         drawn = now;
         leanX += (Mth.clamp(mx, -1, 1) - leanX) * k;
         leanY += (Mth.clamp(my, -1, 1) - leanY) * k;
-        if (!armed && opened >= 0 && now - opened > DEAF && !PlayScreen.held()) armed = true;
+        if (!armed && calls >= 0 && opened >= 0 && now - opened > DEAF && !PlayScreen.held()) armed = true;
         if (Password.checking()) spin += step * 7;
         String name = Minecraft.getInstance().player.getGameProfile().getName();
         float t = since < 0 ? 0 : (float) (now - since), out = clicked < 0 ? -1 : (float) (now - clicked);
         boolean words = !typed && !Password.needed();
-        Overlay.play(g, name, t, spin, film ? 0 : out - (typed ? (float) HOME : 0), out, words, 0.09F * Password.pulse(), leanX, leanY, width, height);
+        float call = words && calls >= 0 ? Ease.smooth((float) (now - calls), 0, 0.4F) : 0;
+        Overlay.play(g, name, t, spin, film ? 0 : out - (typed ? (float) HOME : 0), out, call, 0.09F * Password.pulse(), leanX, leanY, width, height);
         if (!words) Password.draw(g, Ease.smooth(t, 0.1F, 0.6F), out, mouseX, mouseY, width, height);
     }
 

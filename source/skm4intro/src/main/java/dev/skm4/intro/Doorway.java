@@ -70,7 +70,9 @@ final class Doorway {
         // A server with passwords keeps players as blind spectators until they have typed theirs. Their time begins after that.
         boolean blind = p.isSpectator() && p.hasEffect(MobEffects.BLINDNESS);
         if (blind || ASKED.containsKey(p.getUUID())) ask(p);
-        if (blind) FRESH.computeIfPresent(p.getUUID(), (id, since) -> System.currentTimeMillis());
+        // Also for somebody who clicked the card before the password was asked for: they get it once more.
+        if (blind && ASKED.containsKey(p.getUUID())) FRESH.put(p.getUUID(), System.currentTimeMillis());
+        else if (blind) FRESH.computeIfPresent(p.getUUID(), (id, since) -> System.currentTimeMillis());
         Stay s = STAYS.get(p.getUUID());
         if (s != null && (System.currentTimeMillis() > s.until || Math.hypot(p.getX() - s.at.x, p.getZ() - s.at.z) > s.reach)) STAYS.remove(p.getUUID());
     }

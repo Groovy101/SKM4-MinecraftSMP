@@ -65,6 +65,7 @@ final class Password {
         forget();
         stage = wanted;
         min = least;
+        PlayCard.ask();
     }
 
     /** Waiting for the server's answer. */
