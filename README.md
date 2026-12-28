@@ -128,8 +128,11 @@ The server checks every player's game for x-ray, from a mod or a resource pack. 
 
 ## Quests of the day
 
-- On most days Pak Suharto or a student needs help: a golden "!" over the head and a line in the chat. Whoever takes it first has 24 hours; for everybody else it is gone. What nobody takes by 7.30 pm is gone for ever. Money into the bank account, XP and an item. `/quest` shows the own one.
-- Admins say once where students stand: `/quest spot add`, looking the way they should look. Quests and numbers: `config/skm4core/quests.json` on the server, then `/quest reload`. `/quest new` for a test.
+- Every day a few people at the school need help, students or Pak Suharto at the gate: a golden "!" over the head and a line in the chat. How many depends on how many different players have been on that day: one with 1 to 3 players, two with 4 to 7, three with 8 or more, and with 12 or more sometimes a fourth.
+- They come one after the other: the first 5 to 35 minutes after the server opens, the second after 9 pm, the third after 10 pm, the fourth after 2 pm on the next day for those who can only play in the afternoon.
+- Whoever comes first takes the quest and has 24 hours; for everybody else it is gone. Given up on the same day: it is free for others again. What nobody has taken when the server closes is gone for ever. Money into the bank account, XP and an item. `/quest` shows the own one. One a day for each player.
+- Who had a quest lately lets the others go first: 42 minutes after somebody new has come if it was yesterday, 24 if it was a week ago, and after two weeks not at all. The "!" is silver for them until then, the one who asks tells them how long it still takes, and a line in the chat says when it is their turn. When nobody is on who may go sooner, they do not have to wait.
+- Admins say once where students stand, 6 to 8 places: `/quest spot add`, looking the way they should look. `/quest plan` shows how the day goes, `/quest end <player>` takes a quest from somebody who will not do it, `/quest new` is for a test. Quests and numbers: `config/skm4core/quests.json` on the server, then `/quest reload`.
 
 ## Weekend trader
 
