@@ -117,7 +117,25 @@ The server checks every player's game for x-ray, from a mod or a resource pack. 
 - A flag, a letter and an envelope over the box show that mail is there.
 - Breaking a mailbox never loses mail. A parcel for somebody without a mailbox waits 3 days for a new one, then it goes back to the sender.
 - The free post of MrCrayfish's furniture mod is closed: no more recipes, the post box does not open. Its old mailboxes can still be emptied.
+- "Change look" in its window: nine shapes (red box, pillar box, school bus, birdhouse, books, school locker, hot-air balloon, steam machine, mushroom), 16 colours, and a plate with the own name or a house number. Free (`lookPriceRM` in `post.json`), and it goes along to the next mailbox. Mailboxes that stand already stay as they are.
 - `/post` shows the own mailbox, `/post forget` gives up one that cannot be reached. Numbers: `config/skm4core/post.json` on the server, then `/post reload`.
+
+## SKeMa PC
+
+- A computer of one block with SKeMa OS 4.0. It is built from a SKeMa Board, a SKeMa Screen and Create parts, see EMI. Right-click: sit down. Sneak and click with an empty hand: on or off. Everybody near sees the screen live, and it stays as it was left.
+- Mail: the same post as at the mailbox. People: everybody who was ever here, with level, frame and figure, asleep when they are offline. Games: Blocks, Snake, Mines, 2048. Notes, Today, Settings.
+- SKeMart: machine parts and resources, paid from the bank account and brought to the mailbox in 5 minutes. Very dear on purpose: a price is days of playtime pay, so it follows `pay.json`. `config/skm4core/skemart.json` on the server (`priceFactor` for all prices at once), then `/skema reload`.
+
+## Quests of the day
+
+- On most days Pak Suharto or a student needs help: a golden "!" over the head and a line in the chat. Whoever takes it first has 24 hours; for everybody else it is gone. What nobody takes by 7.30 pm is gone for ever. Money into the bank account, XP and an item. `/quest` shows the own one.
+- Admins say once where students stand: `/quest spot add`, looking the way they should look. Quests and numbers: `config/skm4core/quests.json` on the server, then `/quest reload`. `/quest new` for a test.
+
+## Weekend trader
+
+- Syeikh Jamal camps in front of the school from Friday 9 pm to Sunday 2 am, Malaysian time. At night in the game he puts up his tent and sells rare things for cash or barter; by day only the wagon, the camel and the sign CLOSED are there. Every visit brings ten other things.
+- **He needs a place once:** stand where the middle of his tent should be, look the way its front should look, `/trader place`. Flat ground, 11 blocks across and 6 deep, 5 blocks of air above.
+- `/trader start` and `/trader open` show it at any time, `/trader auto` goes back to the real clock. Times, goods and what he says: `config/skm4core/trader.json` on the server, then `/trader reload`.
 
 ## TV
 
