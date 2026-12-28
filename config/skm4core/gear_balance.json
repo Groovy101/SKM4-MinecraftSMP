@@ -62,7 +62,8 @@
     "legendary_monsters:annihilator_boots",
     "kibe:angel_ring",
     "artifacts:crystal_heart",
-    "artifacts:cross_necklace"
+    "artifacts:cross_necklace",
+    "iceandfire:gorgon_head"
   ],
   "shop": [
     "jewelry:*"

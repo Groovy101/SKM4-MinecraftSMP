@@ -92,7 +92,7 @@ antsStealFromChests = true
 [easterBunny]
 	#If false, Easter Bunnies stop laying spawn eggs.
 	#Blacklist tag: data/antarchy/tags/item/easter_bunny_spawn_egg_blacklist.json
-	enabled = true
+	enabled = false
 	#Percent chance a naturally spawned rabbit is replaced by an Easter Bunny.
 	#Only applies to natural and chunk-generation spawns. Easter Bunnies cannot be bred.
 	# Default: 1

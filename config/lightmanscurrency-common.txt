@@ -23,7 +23,7 @@ debugLevel=0
 	#Whether Tax Blocks can be crafted.
 	#Disabling will not remove any existing Tax Blocks from the world, nor prevent their use.
 	#Default: true
-	canCraftTaxCollector=true
+	canCraftTaxCollector=false
 	#Whether ATM Cards can be crafted.
 	#Disabling will not remove any existing ATM Cards from the world, nor prevent their use.
 	#Default: false

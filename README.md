@@ -40,7 +40,7 @@ Part of SKM4 Core, needed on the server and on every client. Hold Tab for player
 
 ## Starter pack, streak money and Pak Suharto
 
-Part of SKM4 Core. An admin hands it out, once per player: `/starter box` (or `/admin`, Server tools) gives the Starter Pack Box, a right-click on a player with it does the rest; `/starter give <player>` gives it again. `atJoin: true` in `config/skm4core/starter.json` on the server brings back the old way at the first join. Players get a wallet, a plain backpack, RM50, wooden tools, food, torches, a bed, a crafting table and a compass. Another player from the same internet address gets the RM50 after 30 minutes of playing (`laterMinutes` in `config/skm4core/starter.json` on the server, 0 = at once). A new player looks the way `/setworldspawn` says. Every third day of a day streak pays RM10 for each day of the streak, at most RM300. Pak Suharto brings the school rules to a new player on the first day, and comes back only when an admin publishes changed rules or an announcement (`/admin`, Server tools, "Pak Suharto's letters").
+Part of SKM4 Core. An admin hands it out, once per player: `/starter box` (or `/admin`, Server tools) gives the Starter Pack Box, a right-click on a player with it does the rest; `/starter give <player>` gives it again. `atJoin: true` in `config/skm4core/starter.json` on the server brings back the old way at the first join. Players get a wallet, a plain backpack, RM50, wooden tools, food, torches, a bed, a crafting table and a compass. Another player from the same internet address gets the RM50 after 30 minutes of playing (`laterMinutes` in `config/skm4core/starter.json` on the server, 0 = at once). A new player looks the way `/setworldspawn` says. Every third day of a day streak pays RM5 for each day of the streak, at most RM90 (`streakPaySenPerDay` and `streakPayMaxSen` in `config/skm4core/levels.json` on the server). Pak Suharto brings the school rules to a new player on the first day, and comes back only when an admin publishes changed rules or an announcement (`/admin`, Server tools, "Pak Suharto's letters").
 
 ## Gerak
 
@@ -117,7 +117,52 @@ The server checks every player's game for x-ray, from a mod or a resource pack. 
 - A flag, a letter and an envelope over the box show that mail is there.
 - Breaking a mailbox never loses mail. A parcel for somebody without a mailbox waits 3 days for a new one, then it goes back to the sender.
 - The free post of MrCrayfish's furniture mod is closed: no more recipes, the post box does not open. Its old mailboxes can still be emptied.
+- "Change look" in its window: nine shapes (red box, pillar box, school bus, birdhouse, books, school locker, hot-air balloon, steam machine, mushroom), 16 colours, and a plate with the own name or a house number. Free (`lookPriceRM` in `post.json`), and it goes along to the next mailbox. Mailboxes that stand already stay as they are.
 - `/post` shows the own mailbox, `/post forget` gives up one that cannot be reached. Numbers: `config/skm4core/post.json` on the server, then `/post reload`.
+
+## SKeMa PC
+
+- A computer of one block with SKeMa OS 4.0. It is built from a SKeMa Board, a SKeMa Screen and Create parts, see EMI. Right-click: sit down. Sneak and click with an empty hand: on or off. Everybody near sees the screen live, and it stays as it was left.
+- Mail: the same post as at the mailbox. People: everybody who was ever here, with level, frame and figure, asleep when they are offline. Games: Blocks, Snake, Mines, 2048. Notes, Today, Settings.
+- SKeMart: machine parts and resources, paid from the bank account and brought to the mailbox in 5 minutes. Very dear on purpose: a price is days of playtime pay, so it follows `pay.json`. `config/skm4core/skemart.json` on the server (`priceFactor` for all prices at once), then `/skema reload`.
+
+## Quests of the day
+
+- Every day a few people at the school need help, students or Pak Suharto at the gate: a golden "!" over the head and a line in the chat. How many depends on how many different players have been on that day: one with 1 to 3 players, two with 4 to 7, three with 8 or more, with 12 or more sometimes a fourth, and with 26 or more another one.
+- They come one after the other: the first 5 to 35 minutes after the server opens, the second after 9 pm, the third after 10 pm, the fourth after 2 pm on the next day for those who can only play in the afternoon.
+- Whoever comes first takes the quest and has 24 hours; for everybody else it is gone. Given up on the same day: it is free for others again. What nobody has taken when the server closes is gone for ever. Money into the bank account, XP and an item. `/quest` shows the own one. One a day for each player, and only one for all who play from the same home (see below).
+- Who had a quest lately lets the others go first: 42 minutes after somebody new has come if it was yesterday, 24 if it was a week ago, and after two weeks not at all. The "!" is silver for them until then, the one who asks tells them how long it still takes, and a line in the chat says when it is their turn. When nobody is on who may go sooner, they do not have to wait.
+- A second account at the same home does not help: players who came over the same internet connection on two different evenings share their turn and their one quest a day. For real brothers and sisters an admin types `/quest own <player>` once for each of them, then they have a turn of their own; typed again, it is off.
+- Who has played less than an hour altogether cannot take a quest yet and does not count for the number of quests; standing around is not playing. After that they start at the end of the line. On a new server this begins when the first player has played for an hour, until then everybody can take one.
+- Admins say once where students stand, 6 to 8 places: `/quest spot add`, looking the way they should look. `/quest plan` shows how the day goes, `/quest end <player>` takes a quest from somebody who will not do it, `/quest new` is for a test. Quests and numbers: `config/skm4core/quests.json` on the server, then `/quest reload`.
+
+## Weekend trader
+
+- Syeikh Jamal camps in front of the school from Friday 9 pm to Sunday 2 am, Malaysian time. At night in the game he puts up his tent and sells rare things for cash or barter; by day only the wagon, the camel and the sign CLOSED are there. His camp glows at night, also without shaders. Every visit brings sixteen other things. Two are legendary (gold), five mythical (purple), the others rare (blue); four or more are enchanted books for cash only.
+- He comes riding on his camel, with the wagon behind, and rides off when his time is over. While he is away a sign stands on his place, with the time until he is back floating over it.
+- One home can take three different things of a visit, from Saturday 9 pm on what is left is for everybody. Who has played less than an hour cannot buy yet. `/quest own <player>` gives real brothers and sisters a turn of their own, here too.
+- **He needs a place once:** stand where the middle of his tent should be, look the way its front should look, `/trader place`. Flat ground, 11 blocks across and 6 deep, 5 blocks of air above.
+- `/trader start` lets him ride in at any time, `/trader open` opens his shop by day, `/trader stop` sends him away, `/trader auto` goes back to the real clock. Times, goods and what he says: `config/skm4core/trader.json` on the server, then `/trader reload`.
+
+## What villagers may not sell
+
+- No villager and no wandering trader sells Mending, Infinity, Silk Touch, Fortune, Looting, Swift Sneak, Soul Speed, Wind Burst, Vein Mining or Money Mending, neither as a book nor on gear. Other enchanted books go up to level 2. So a caught librarian is no book farm. The strong books come from loot, fishing, the enchanting table (not Mending) and the weekend trader.
+- The cashier, a villager of Lightman's Currency who sold books and diamond gear for a few ringgit, sells nothing any more.
+- Villagers from before follow the next time somebody talks to them. Villagers without AI and Easy NPCs are left alone, only admins can make those. `config/skm4core/villagers.json` on the server, then `/villagers reload`.
+
+## Clock at the minimap
+
+- A small wooden sign under the minimap shows the time in the game, on square and on round maps. On and off: pause menu, "Clock".
+
+## Fair play for everybody
+
+- `/home`, `/sethome`, `/tpa`, `/back`, `/rtp`, `/spawn`, `/playerspawn` and `/nickname` are only for operators. Players travel with waystones and `/gerak`. More or fewer: `config/skm4core/commands.json` on the server, then `/logins reload`.
+- At the first start SKM4 Core sets safer values in settings files of other mods on the server, each one once: land (100 chunks for each player, 300 for a team), chunk loaders (one, only while its owner is online), backups (12 are kept instead of 5), passwords (8 characters) and others. Every change is a line in the log with "SKM4 settings". What an admin changes afterwards stays. `config/skm4core/server_settings_done.txt` lists what is done.
+- Nobody can throw a player out of the game by typing the same name. Wrong passwords block only the address they come from. `/logins allow <name>` lets in somebody whose name is too close to another one.
+- Jackpot 1.0.9 and Carry On 2.2.8. Only the owner changes a Jackpot machine, and only on own land it is linked to a chest.
+- Bounty boards can't be crafted and pay no mending, trident, totem or netherite armour. Off are the duplicator tree, the eggs of the Easter Bunny, tax blocks, wither skulls from blackstone, netherite from nether bricks and hearts of the sea from coral. Called Glimmer Kings and Queens drop less. Gorgons drop no head.
+- Weaker: the blood crystal set, the power glove, Big Bertha's paralysis, freezing by ice dragonsteel.
+- A server that already ran the pack keeps its own `config/quark-common.toml` and `config/antarchy/antarchy_misc.toml`. SKM4 Core puts the two values the pack needs in there itself: pistons can't push postboxes, and the duplicator tree is off.
 
 ## TV
 
@@ -134,10 +179,12 @@ SKM4 TV (`source/skm4tv/README.md`): a small TV and a big one. Channel 1 plays t
 
 ## Map rules (Xaero)
 
-The server turns off cave view on the full-screen map (M), so players can't look for hidden caves and rooms. The minimap still shows caves while a player is underground, but nobody can pick a depth by hand.
+The full-screen map (M) shows caves only in the Nether, and there the layer one stands on, so players still have to explore. In the overworld it shows no caves. The minimap shows caves while a player is underground. Nobody but operators can pick a depth by hand; SKM4 Core sees to that in the players' games.
 
 - The two rules are in `download/server-config/`. The `.pw.toml` files in `config/xaero/` put them on the server only, so singleplayer isn't affected.
-- They load when the server starts. To check one, open the map in game: the cave button is grey and says "not allowed".
+- They are downloaded from the address of the live pack (branch `main`). A test server that takes the pack from another branch or folder needs those two files copied by hand into `config/xaero/<map>/server_profiles/default.cfg`.
+- XaeroPlus is not in the pack any more: it showed the whole Nether whatever the server said, and it can look for other people's bases.
+- They load when the server starts. To check one, open the map in the Nether as a normal player: it says "Top Y" near your own height, and the cave button is grey.
 - Operators can change them live in Xaero's settings (server profile "Default"). Later pack updates keep those changes, unless the `.pw.toml` file changes.
 - Don't keep backup `.cfg` files in the server's `config/xaero/*/server_profiles/` folders. A second `default.*.cfg` stops the server from starting.
 - Don't add `preserve = true` to these entries in `index.toml`, or the server will never get them.

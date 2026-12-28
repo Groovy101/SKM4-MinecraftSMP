@@ -11,16 +11,21 @@ hash = "bcf7d1c261c642ae92f13446c3c34c1e14acbacbfc3f0d18a9fb91406430b303"
 preserve = true
 
 [[files]]
+file = "config/antarchy/antarchy_misc.toml"
+hash = "562a5e85b266ab11b5d801ea802edcd6efdfda06cd740dde04495dd4084c6931"
+preserve = true
+
+[[files]]
 file = "config/antarchy/antarchy_mobs.toml"
-hash = "6341709bac1f56917017b90ac317ba12d9cc07d6851cacc1d5b58dd7cf324eca"
+hash = "93c755ded2fe6144536843fc5a5921cf3b2f880ac61bb6f4e62f92ecb20bf39c"
 
 [[files]]
 file = "config/antarchy/antarchy_tools.toml"
-hash = "53987b1d012bcea21f2db17859b79030ee5f1e5d7924d651893d76916ecefdd0"
+hash = "42a760c4384115061c838364485f538929bf595a5964c0bbf1926155749b05d6"
 
 [[files]]
 file = "config/artifacts/items.toml"
-hash = "536dc0399232726ad5411ee7b89299964f79352651c32a8b458d108a9937300c"
+hash = "9c4e3d011966ed2cb2a8946a1a290d88f4ce456840afc932497fc065d2e022c5"
 
 [[files]]
 file = "config/bettercombat/server.json5"
@@ -73,7 +78,7 @@ hash = "dc5d3815a64db29d94e9102d1857562214c332935469909b1d4ea794c171116e"
 
 [[files]]
 file = "config/iceandfire/iaf-common.json"
-hash = "b135030cd2c98c66edf4de38470e0ffd0e482cb2f0ae825a7d9ba8f0bc8cc4af"
+hash = "be39ea3f576fbed7acb2485c13fca6ec072a55e59293880b2f8327941be62268"
 
 [[files]]
 file = "config/inventory/InventoryBackups.toml"
@@ -94,7 +99,7 @@ hash = "364b37738032a28a72829f4d2192b70bd9353c9ee8dddfc5b70c2785f995d6ac"
 
 [[files]]
 file = "config/lightmanscurrency-common.txt"
-hash = "ff9d3ec4fdbcf156e7d7d7acd70f96d13bfb705bb3adf93a06a7ad4f1aa17f85"
+hash = "16b995a4dd8f52cbc1d65a48709f61296f682f65c47bc3ed83c360720ff54533"
 
 [[files]]
 file = "config/lightmanscurrency/MasterCoinList.json"
@@ -106,12 +111,12 @@ hash = "762fcce94873cf2c9cd09716c4f3e4cb9ea99a2c43cc0447bb0029ee8944e346"
 
 [[files]]
 file = "config/quark-common.toml"
-hash = "16fe796aa9a38e307f73333365a9450e573d431c455bfa9f683229ac86e91cf4"
+hash = "96eed92776bbe97f529896c7ca037ac4ca55b6e304de2f4feffffc963214bd9f"
 preserve = true
 
 [[files]]
 file = "config/skm4core/gear_balance.json"
-hash = "c327999541ae4972dea79eb951e0be6fd59aedd67d6e17dac68b7148a89ea39d"
+hash = "e0b21a81a726a36f8a35ad2fbf4e32771aaf410088ac601f8a8f04dce2f0d19e"
 
 [[files]]
 file = "config/skm4core/mob_overrides.json"
@@ -128,12 +133,12 @@ preserve = true
 
 [[files]]
 file = "config/xaero/minimap/server_profiles/default.cfg.pw.toml"
-hash = "cf3ea1bcbf3c4d23e33d070e3dd04edaa212717770c70d9379d144c6323b6215"
+hash = "620c98781d4c3bdc09d487e31289a2d415d6a87a914100c582067a4a4c106993"
 metafile = true
 
 [[files]]
 file = "config/xaero/world-map/server_profiles/default.cfg.pw.toml"
-hash = "28d58cbaebcf4abc655258ba904921c312021e827d2696109c271122186787eb"
+hash = "855cd5ce345b0ad1ce008a237e281ec449b8ce86462c09959b99e5f828e6a214"
 metafile = true
 
 [[files]]
@@ -326,7 +331,7 @@ metafile = true
 
 [[files]]
 file = "mods/carry-on.pw.toml"
-hash = "838dbcb90c93bab58691e82c95045bd97c3e096e3a2680a00cf063e56ce35ce3"
+hash = "047e87498c7b59186788d70211ab2e9951d0bf15231f7929715db3d646850f2b"
 metafile = true
 
 [[files]]
@@ -776,7 +781,7 @@ metafile = true
 
 [[files]]
 file = "mods/jackpot.pw.toml"
-hash = "4e05e1227717e20f2df7035d9ad6b4fa5b8a1cd48292deedb539e9d6d1155f53"
+hash = "550f1121511fe5603dd031a3595017de314d4f9dcb11ab61a4cc172889cf3a21"
 metafile = true
 
 [[files]]
@@ -1175,7 +1180,7 @@ hash = "0f754d1c14d2efe01bc988ba3f71b682e7f9394a50acc1fc88ba69c5141bcc33"
 
 [[files]]
 file = "mods/skm4core-1.21.1-1.0.0.jar"
-hash = "6dd56b4c5ae6f94890129e4b2b8cc9d4c187773c1556ac75c712d966b35b4495"
+hash = "ee897bae0c7bd44311863f5597bcbf25de501127513a93984c15bc84261d736e"
 
 [[files]]
 file = "mods/skm4fair-1.21.1-1.0.0.jar"
@@ -1332,11 +1337,6 @@ hash = "de999f6cc4c2f344e324b4f331fa9767844c31463c6e8066fcd67b613338ab8c"
 metafile = true
 
 [[files]]
-file = "mods/xaeroplus.pw.toml"
-hash = "d52da7ec6f20229f9ded75499973c26d0c8159d89e58ad90ab4b779032caaa49"
-metafile = true
-
-[[files]]
 file = "mods/xaeros-minimap.pw.toml"
 hash = "e97cb865d7a8c8310905d9140899fa55ea23c3fff2e23a17255ce2c162322ad7"
 metafile = true
@@ -1413,7 +1413,7 @@ metafile = true
 
 [[files]]
 file = "moonlight-global-datapacks/skm4-fixes.zip"
-hash = "a2b89e3f91526cca65343dbc23496367cbc8c57187d8ed0503b0720671cda3bd"
+hash = "4b54f18c8574964bce58b554e2db17b4740dcbd2f561443055ce0d965267073e"
 
 [[files]]
 file = "options.txt"

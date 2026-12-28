@@ -341,7 +341,7 @@
 [power_glove]
 	#The amount of extra damage that is dealt by melee attacks from players wearing the Power Glove
 	#Range: -Infinity ~ Infinity
-	attackDamageBonus = 4.0
+	attackDamageBonus = 2.0
 	#Whether this item can be found in structures or drop from entities
 	#Allowed Values: true, false
 	generateAsLoot = true

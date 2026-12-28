@@ -1,8 +1,8 @@
-name = "Server rule: no cave mode on Xaero's full-screen map"
+name = "Server rule: Xaero's full-screen map shows caves only in the Nether"
 filename = "default.cfg"
 side = "server"
 
 [download]
 url = "https://groovy101.github.io/SKM4-MinecraftSMP/download/server-config/world-map/default.cfg"
 hash-format = "sha256"
-hash = "672f18bd6260c4645b448afbb942dec792303b111c12c8b311f4ebb443a253c0"
+hash = "ddd7afa26d77d275983736d0b5e8de28baeec5bc0f401ba58ecc5ff5242e41e0"

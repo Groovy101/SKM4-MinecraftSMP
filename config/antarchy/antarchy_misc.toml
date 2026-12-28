@@ -1,0 +1,3 @@
+[world]
+	#Off on SKM4: only the tree itself stays. Antarchy fills in the rest of this file by itself.
+	duplicatorTreeEnabled = false

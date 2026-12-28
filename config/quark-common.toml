@@ -1,3 +1,9 @@
 [general]
 	#No "Configure Quark Here!" bubble in the pause menu. Quark fills in the rest of this file by itself.
 	"Enable Onboarding" = false
+
+[automation]
+
+	[automation.pistons_move_tile_entities]
+		#Quark's own list, and the postboxes of Create.
+		"Movement Blacklist" = ["minecraft:spawner", "minecraft:trial_spawner", "minecraft:vault", "integrateddynamics:cable", "randomthings:blockbreaker", "minecraft:ender_chest", "minecraft:enchanting_table", "#minecraft:ceiling_hanging_signs", "#c:chests/trapped", "endergetic:bolloom_bud", "#create:postboxes"]

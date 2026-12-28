@@ -370,7 +370,7 @@
 	#Paralyze duration used by Basilisk mode.
 	# Default: 80
 	# Range: 0 ~ 20000
-	basiliskParalyzeDurationTicks = 80
+	basiliskParalyzeDurationTicks = 20
 	#Slow duration used by Kraken mode.
 	# Default: 80
 	# Range: 0 ~ 20000
@@ -494,11 +494,11 @@
 	#Extra entity interaction range in blocks while held in main hand. Lets a swing reach (and dash toward) a target you are looking at from farther away.
 	# Default: 4.0
 	# Range: 0.0 ~ 32.0
-	reachBonus = 4.0
+	reachBonus = 1.5
 	#Full-immunity window granted after a full-strength swing dash, in ticks (0 disables).
 	# Default: 8
 	# Range: 0 ~ 200
-	invulnTicks = 8
+	invulnTicks = 0
 	#Minimum ticks between katana dashes.
 	# Default: 4
 	# Range: 0 ~ 200
@@ -592,7 +592,7 @@
 	#Ticks (20/s) for each armor Bloodglass Shield to recharge after shattering. Default: 600 (30s).
 	# Default: 600
 	# Range: 1 ~ 72000
-	armorShieldRechargeTicks = 600
+	armorShieldRechargeTicks = 1200
 	#Number of Bloodglass Shields granted by a Blood Crystal Apple (Bloodglass Ward level). Default: 2.
 	# Default: 2
 	# Range: 1 ~ 8
@@ -608,7 +608,7 @@
 	#Hard cap on total Bloodglass Shields from all sources combined. Default: 8.
 	# Default: 8
 	# Range: 1 ~ 20
-	hardMaxShields = 8
+	hardMaxShields = 3
 	#Armor defense value for Blood Crystal Helmet. Default: 2 (iron).
 	# Default: 2
 	# Range: 0 ~ 30
