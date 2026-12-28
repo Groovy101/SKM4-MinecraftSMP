@@ -138,9 +138,15 @@ The server checks every player's game for x-ray, from a mod or a resource pack. 
 
 ## Weekend trader
 
-- Syeikh Jamal camps in front of the school from Friday 9 pm to Sunday 2 am, Malaysian time. At night in the game he puts up his tent and sells rare things for cash or barter; by day only the wagon, the camel and the sign CLOSED are there. His camp glows at night, also without shaders. Every visit brings ten other things.
+- Syeikh Jamal camps in front of the school from Friday 9 pm to Sunday 2 am, Malaysian time. At night in the game he puts up his tent and sells rare things for cash or barter; by day only the wagon, the camel and the sign CLOSED are there. His camp glows at night, also without shaders. Every visit brings ten other things, two of them enchanted books for cash only.
 - **He needs a place once:** stand where the middle of his tent should be, look the way its front should look, `/trader place`. Flat ground, 11 blocks across and 6 deep, 5 blocks of air above.
 - `/trader start` and `/trader open` show it at any time, `/trader auto` goes back to the real clock. Times, goods and what he says: `config/skm4core/trader.json` on the server, then `/trader reload`.
+
+## What villagers may not sell
+
+- No villager and no wandering trader sells Mending, Infinity, Silk Touch, Fortune, Looting, Swift Sneak, Soul Speed, Wind Burst, Vein Mining or Money Mending, neither as a book nor on gear. Other enchanted books go up to level 2. So a caught librarian is no book farm. The strong books come from loot, fishing, the enchanting table (not Mending) and the weekend trader.
+- The cashier, a villager of Lightman's Currency who sold books and diamond gear for a few ringgit, sells nothing any more.
+- Villagers from before follow the next time somebody talks to them. Villagers without AI and Easy NPCs are left alone, only admins can make those. `config/skm4core/villagers.json` on the server, then `/villagers reload`.
 
 ## TV
 
