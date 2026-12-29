@@ -218,7 +218,9 @@ public final class Intro {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
         // While the entrance waits high up, perhaps because the player looks at another window, the time of the server's protection doesn't run.
-        if (owes && !PlayCard.busy() && !Entrance.high()) { owes = false; tell(IntroServer.ENTERED); }
+        // It does when they open something of their own up there, like the inventory: that is no waiting any more.
+        boolean own = mc.screen != null && !(mc.screen instanceof net.minecraft.client.gui.screens.PauseScreen) && !(mc.screen instanceof ChatScreen) && mc.isWindowActive();
+        if (owes && !PlayCard.busy() && (own || !Entrance.high())) { owes = false; tell(IntroServer.ENTERED); }
         // Whoever still has to type a password begins anew after it.
         if (Password.needed() || mc.player.isSpectator() && mc.player.hasEffect(MobEffects.BLINDNESS)) { landed = false; return; }
         if (landed || mc.screen instanceof net.minecraft.client.gui.screens.ReceivingLevelScreen || PlayCard.busy() || playing() || waiting || Entrance.coming()) return;
@@ -268,7 +270,8 @@ public final class Intro {
     private static void tick() {
         Minecraft mc = Minecraft.getInstance();
         if (!playing()) {
-            if (waiting && !asked && !still(mc)) return;
+            // The card goes first, and is over a tick after a password in the chat. Otherwise it would come again after the film.
+            if (waiting && !asked && (PlayCard.busy() || !still(mc))) return;
             if (waiting && ready()) {
                 // Nobody looks at a window in the background. The game's own pause screen may come up there, and the film starts when they are back.
                 if (asked || mc.isWindowActive()) { waiting = false; start(); }

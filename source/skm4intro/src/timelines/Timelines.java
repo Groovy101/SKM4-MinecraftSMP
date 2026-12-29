@@ -279,9 +279,37 @@ public class Timelines {
             if (one) { Seen o = play(l, true); judge(l, o); if (!o.wrong.isEmpty()) { oldBad++; System.out.println("      before: " + o.wrong.stream().distinct().toList()); } }
         }
         System.out.printf("%n%d logins, %d wrong. With the old rules %d of the named ones are wrong.%n", n, bad, oldBad);
+        for (String w : shelters()) { System.out.println("PROTECTION: " + w); bad++; }
         // The two real logins have to fail with the old rules, or this test is blind.
         for (int i = 1; i <= 2; i++) { Seen o = play(all.get(i), true); judge(all.get(i), o); if (o.wrong.stream().noneMatch(w -> w.contains("before the click"))) { System.out.println("THE TEST IS BLIND: " + all.get(i).name); bad++; } }
         System.exit(bad == 0 ? 0 : 1);
+    }
+
+    /** What nobody may do with the server's protection. */
+    static List<String> shelters() {
+        List<String> wrong = new ArrayList<>();
+        Shelter s = new Shelter(true);
+        s.joins(0, 0, 0); s.tick(50, 0, 0); s.tick(100, 200, 0);
+        if (!s.safe()) wrong.add("put into jail right after the login, and open to harm");
+        s.card(200, 0); s.tick(150, 210, 0);
+        if (!s.safe()) wrong.add("carried by water behind the card, and open to harm");
+        double x = 210; int ticks = 0;
+        while (s.safe() && ticks < 1000) { x += ticks % 2 == 0 ? 15 : 5; s.tick(200 + 50L * ticks++, x, 0); }
+        if (x > 320) wrong.add(String.format("a changed game gets %.0f blocks far without harm", x));
+        s.card(x, 0);
+        if (s.safe()) wrong.add("the card gives protection a second time");
+        s.joins(0, 0, 0); s.card(0, 0); s.enters(1000, 0, 0); s.tick(2000, 4, 0);
+        if (s.safe()) wrong.add("walks about after the card and is still safe");
+        s.joins(0, 0, 0); s.acts(); s.enters(0, 0, 0); s.landed(0, 0, 0);
+        if (s.safe()) wrong.add("has acted and is safe again");
+        s.joins(0, 0, 0); s.watched(1000, 0, 0); s.card(0, 0); s.enters(2000, 0, 0); s.card(0, 0); s.tick(60_000, 0, 0);
+        if (s.safe()) wrong.add("the card after the film comes twice");
+        Shelter old = new Shelter(false);
+        old.joins(0, 0, 0);
+        if (old.safe()) wrong.add("an older game is safe before its card, and never says when that is over");
+        old.card(0, 0); old.enters(0, 0, 0); old.tick(13_000, 0, 0);
+        if (old.safe()) wrong.add("an older game is safe for longer than before");
+        return wrong;
     }
 
     static void print(Login l, Seen s) {

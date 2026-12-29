@@ -18,8 +18,12 @@ public final class Shelter {
     private static final long MOMENT = 3_000;
     /** How far the body may be from where it was, in blocks to the side: water can carry somebody who can't steer. Once they are let in it is their own feet. */
     private static final double DRIFT = 24, STEP = 3;
-    /** Nobody gets so far in one tick by themselves: the server has put them somewhere else, into jail for example, and they are kept from harm there. */
+    /**
+     * Nobody walks so far in one tick: the server has put them somewhere else, into jail for example, and they are kept from harm there too.
+     * A changed game could jump like that by itself, so it only counts PUTS times in a login. Otherwise it would be a way across the whole map.
+     */
     private static final double PUT = 10;
+    private static final int PUTS = 2;
 
     /** Their game says when the player can act. */
     private final boolean says;
@@ -28,6 +32,7 @@ public final class Shelter {
     private long until;
     /** The card may come after the film as well, once. */
     private boolean watched;
+    private int puts;
 
     public Shelter(boolean says) { this.says = says; }
 
@@ -39,7 +44,7 @@ public final class Shelter {
     private void go(At next, long until, double x, double z) { at = next; this.until = until; this.x = lastX = x; this.z = lastZ = z; }
 
     /** The player has joined, or still has to type a password: then nothing of the time has been used yet. */
-    public void joins(long now, double x, double z) { go(says ? At.JOINS : At.NEWS, now + JOINING, x, z); }
+    public void joins(long now, double x, double z) { puts = PUTS; go(says ? At.JOINS : At.NEWS, now + JOINING, x, z); }
 
     /** The card is up. Only somebody who has just joined, or has just seen the first film, can say that, so it is no way to be invulnerable at will. */
     public void card(double x, double z) {
@@ -68,7 +73,7 @@ public final class Shelter {
 
     public void tick(long now, double x, double z) {
         if (at == At.OVER) return;
-        if (at != At.LAST && Math.hypot(x - lastX, z - lastZ) > PUT) { this.x = x; this.z = z; }
+        if (at != At.LAST && puts > 0 && Math.hypot(x - lastX, z - lastZ) > PUT) { puts--; this.x = x; this.z = z; }
         lastX = x;
         lastZ = z;
         if (now > until || Math.hypot(x - this.x, z - this.z) > (fresh() || at == At.CARD ? DRIFT : STEP)) at = At.OVER;
