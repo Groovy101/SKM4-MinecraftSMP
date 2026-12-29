@@ -13,11 +13,21 @@ final class Paint {
 
     /** A card that never changes. */
     static synchronized long card(Card c) {
+        if (c == Card.NO_SIGNAL) return noSignal();
         Canvas p = new Canvas().ground();
         p.text(tr("channel." + c.channel), 24, 22, 1, Canvas.GREY);
         p.middle(tr(c.key + ".title"), c.play ? 58 : 88, 3, Canvas.GOLD);
         if (c.play) p.play(W / 2, 150, 34);
         p.middle(tr(c.key + ".text"), c.play ? 206 : 152, 2, Canvas.CREAM);
+        return p.pixels();
+    }
+
+    private static long noSignal() {
+        Canvas p = new Canvas();
+        java.util.Random r = new java.util.Random(9);
+        for (int y = 0; y < H; y += 4) for (int x = 0; x < W; x += 4) { int g = 25 + r.nextInt(110); p.fill(x, y, 4, 4, 0xFF000000 | g << 16 | g << 8 | g); }
+        p.fill(0, H / 2 - 34, W, 68, 0xE0100C0C);
+        p.middle(tr("no_signal.title"), H / 2 - 24, 3, Canvas.CREAM);
         return p.pixels();
     }
 

@@ -10,7 +10,8 @@ import java.util.concurrent.atomic.AtomicLong;
 enum Card {
     TRAILER("trailer", 1, false), OFF("off", 1, false), NO_TRAILER("no_trailer", 1, false),
     NO_VIDEO("no_video", 2, false), VIDEO("video", 2, true),
-    NO_NAME("no_name", 3, false), NAME("name", 3, true);
+    NO_NAME("no_name", 3, false), NAME("name", 3, true),
+    NO_SIGNAL("no_signal", 4, false);
 
     final String key;
     final int channel;

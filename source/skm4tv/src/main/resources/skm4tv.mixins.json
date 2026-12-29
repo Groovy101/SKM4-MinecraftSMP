@@ -1,0 +1,8 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "dev.skm4.tv.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["GameClose", "McefChecksum", "McefPlatform"],
+  "injectors": { "defaultRequire": 0 }
+}

@@ -9,8 +9,12 @@ displayName="SKM4 TV"
 authors="SKM4 server team"
 credits="Music of the trailer: \"The Great Sea\" and \"Goliath\" by Scott Buckley, CC-BY 4.0, www.scottbuckley.com.au"
 description='''
-Two TVs: channel 1 plays the SKM4 trailer, channel 2 leads to a YouTube video and channel 3 to a Twitch channel.
+Two TVs: channel 1 plays the SKM4 trailer, channel 2 a YouTube video and channel 3 a Twitch channel (both on the TV itself with MCEF), channel 4 the cameras of SKM4 CCTV.
 '''
+
+# Small changes to MCEF, left out without a word when it is missing or another version.
+[[mixins]]
+config="skm4tv.mixins.json"
 
 [[dependencies.skm4tv]]
 modId="neoforge"
@@ -24,4 +28,20 @@ modId="minecraft"
 type="required"
 versionRange="[1.21.1]"
 ordering="NONE"
+side="BOTH"
+
+# Without it the TV works as before.
+[[dependencies.skm4tv]]
+modId="mcef"
+type="optional"
+versionRange="[2.1.6,)"
+ordering="AFTER"
+side="CLIENT"
+
+# Without it the TV works as before.
+[[dependencies.skm4tv]]
+modId="skm4cctv"
+type="optional"
+versionRange="[0,)"
+ordering="AFTER"
 side="BOTH"

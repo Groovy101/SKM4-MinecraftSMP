@@ -18,6 +18,17 @@ interface Picture {
 
     static Picture of(Channel c) { return Hidden.ALL.get(c.ordinal()); }
 
+    /** A video in the browser, if this game has one and it is playing, otherwise the preview. */
+    record Player(Preview preview) implements Picture {
+        @Override public Shot now(TvEntity tv, View view) {
+            Shot s = view.far < LOAD ? Video.of(tv, view) : null;
+            return s != null ? s : preview.now(tv, view);
+        }
+    }
+
+    /** Only if the cameras cannot be drawn: {@link TvRenderer} asks {@link Cctv} first. */
+    Picture NO_SIGNAL = (tv, view) -> Card.NO_SIGNAL.get();
+
     /** The film in the mod. */
     Picture FILM = (tv, view) -> {
         if (Trailer.broken) return Card.NO_TRAILER.get();
@@ -42,6 +53,6 @@ interface Picture {
 
     final class Hidden {
         private Hidden() {}
-        private static final List<Picture> ALL = List.of(FILM, new Preview(Channel.YOUTUBE, Card.NO_VIDEO, Card.VIDEO), new Preview(Channel.TWITCH, Card.NO_NAME, Card.NAME));
+        private static final List<Picture> ALL = List.of(FILM, new Player(new Preview(Channel.YOUTUBE, Card.NO_VIDEO, Card.VIDEO)), new Player(new Preview(Channel.TWITCH, Card.NO_NAME, Card.NAME)), NO_SIGNAL);
     }
 }

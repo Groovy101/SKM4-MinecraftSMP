@@ -20,6 +20,8 @@ public final class TvEntity extends BlockEntity {
     private UUID owner;
     /** When the film began, by the clock of the server's computer; {@link Clock#server} is the same clock in the game of a player. */
     private long start;
+    /** The start was set by this version, which gives TVs with one video nearby one start. 1.0 did that for the film only. */
+    private boolean tuned;
 
     // Only used in the game of a player.
     /** When something else came onto the screen, by {@link Clock#now}: it flickers for a moment. */
@@ -35,13 +37,14 @@ public final class TvEntity extends BlockEntity {
     public Channel channel() { return Channel.of(channel); }
     public int volume() { return volume; }
     /** The id of the video or the name of the channel, or nothing. */
-    public String link(Channel c) { return switch (c) { case YOUTUBE -> video; case TWITCH -> twitch; case TRAILER -> ""; }; }
+    public String link(Channel c) { return switch (c) { case YOUTUBE -> video; case TWITCH -> twitch; case TRAILER, CCTV -> ""; }; }
     /** What the browser would open for the channel that is on, or null. */
     public String address() { return Links.address(channel(), link(channel())); }
     public UUID owner() { return owner; }
     public String ownerName() { return ownerName; }
     public long start() { return start; }
-    boolean plays() { return on && channel() == Channel.TRAILER; }
+    /** Something with a beginning, which everybody shall see at the same place: the film or a video. Twitch is live anyway. */
+    boolean plays() { return on && (channel() == Channel.TRAILER || channel() == Channel.YOUTUBE && !video.isEmpty()); }
 
     // ---- changes, only on the server ----
 
@@ -58,8 +61,10 @@ public final class TvEntity extends BlockEntity {
     void volume(int v) { v = Math.clamp(v, 0, 100); if (volume == v) return; volume = v; tell(); }
     void lock(boolean b) { if (locked == b) return; locked = b; tell(); }
     void link(Links.Found f) {
-        switch (f.channel()) { case YOUTUBE -> video = Links.video(f.id()); case TWITCH -> twitch = Links.twitch(f.id()); case TRAILER -> { return; } }
+        switch (f.channel()) { case YOUTUBE -> video = Links.video(f.id()); case TWITCH -> twitch = Links.twitch(f.id()); case TRAILER, CCTV -> { return; } }
         channel = f.channel().number();
+        // Another video starts for everybody, also on a TV that is on already.
+        tune();
         tell();
         power(true);
     }
@@ -67,7 +72,7 @@ public final class TvEntity extends BlockEntity {
     void wire(boolean b) { if (wired == b) return; wired = b; setChanged(); power(b); }
 
     /** The film starts from the beginning, or where the TVs nearby already are. */
-    private void tune() { if (plays()) start = Shows.start(this); }
+    private void tune() { if (plays()) { start = Shows.start(this); tuned = true; } }
     private void tell() {
         setChanged();
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
@@ -88,6 +93,7 @@ public final class TvEntity extends BlockEntity {
         super.saveAdditional(t, r);
         look(t);
         t.putBoolean("Wired", wired);
+        t.putBoolean("Tuned", tuned);
         t.putString("OwnerName", ownerName);
         if (owner != null) t.putUUID("Owner", owner);
     }
@@ -101,6 +107,7 @@ public final class TvEntity extends BlockEntity {
         twitch = Links.twitch(t.getString("Twitch"));
         start = t.getLong("Start");
         wired = t.getBoolean("Wired");
+        tuned = t.getBoolean("Tuned");
         ownerName = t.getString("OwnerName");
         owner = t.hasUUID("Owner") ? t.getUUID("Owner") : null;
     }
@@ -133,7 +140,10 @@ public final class TvEntity extends BlockEntity {
     @Override public void onLoad() {
         super.onLoad();
         if (level == null) return;
-        if (level.isClientSide) Watch.Hook.now.added(this); else Shows.add(this);
+        if (level.isClientSide) { Watch.Hook.now.added(this); return; }
+        Shows.add(this);
+        // A video TV stored by 1.0: without this two of them would share a browser but not a start, and the picture would jump.
+        if (!tuned && plays() && channel() == Channel.YOUTUBE) { tune(); tell(); }
     }
     @Override public void setRemoved() { super.setRemoved(); if (level != null && !level.isClientSide) Shows.remove(this); }
 }

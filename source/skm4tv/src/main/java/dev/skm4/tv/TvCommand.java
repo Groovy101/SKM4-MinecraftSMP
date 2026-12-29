@@ -28,7 +28,7 @@ final class TvCommand {
                 .then(Commands.literal("power")
                         .then(Commands.literal("on").executes(c -> change(c, t -> t.power(true))))
                         .then(Commands.literal("off").executes(c -> change(c, t -> t.power(false)))))
-                .then(Commands.literal("channel").then(Commands.argument("number", IntegerArgumentType.integer(1, Channel.ALL.size())).executes(c -> { int n = IntegerArgumentType.getInteger(c, "number"); return change(c, t -> t.channel(Channel.of(n))); })))
+                .then(Commands.literal("channel").then(Commands.argument("number", IntegerArgumentType.integer(1, SKM4Tv.channels().size())).executes(c -> { int n = IntegerArgumentType.getInteger(c, "number"); return change(c, t -> t.channel(Channel.of(n))); })))
                 .then(Commands.literal("volume").then(Commands.argument("percent", IntegerArgumentType.integer(0, 100)).executes(c -> { int n = IntegerArgumentType.getInteger(c, "percent"); return change(c, t -> t.volume(n)); })))
                 .then(Commands.literal("locked").then(Commands.argument("locked", BoolArgumentType.bool()).executes(c -> { boolean b = BoolArgumentType.getBool(c, "locked"); return change(c, t -> t.lock(b)); })))
                 .then(Commands.literal("youtube").then(Commands.argument("link", StringArgumentType.greedyString()).executes(c -> link(c, Channel.YOUTUBE, StringArgumentType.getString(c, "link")))))

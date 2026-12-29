@@ -1,5 +1,6 @@
 package dev.skm4.tv.client;
 
+import dev.skm4.tv.SKM4Tv;
 import dev.skm4.tv.Channel;
 import dev.skm4.tv.Links;
 import dev.skm4.tv.Net;
@@ -25,8 +26,8 @@ import java.util.List;
 final class TvScreen extends Screen {
     private static final int CREAM = 0xFFF4EAD0, GOLD = 0xFFF2B01E, DARK = 0xFF2A1A16, LINE = 0xFF5C3B2E, WOOD = 0xFF6B4530, GREY = 0xFFB5A898, RED = 0xFFFF7A66, GREEN = 0xFF9BD36A;
     private static final int WIDE = 244, HIGH = 190, PAD = 8;
-    /** Further away than this the window closes; the server allows 8 blocks. */
-    private static final double FAR = 9 * 9;
+    /** Further away than this the window closes; the server allows 14 blocks. */
+    private static final double FAR = 15 * 15;
 
     private final BlockPos at;
     private final boolean manage;
@@ -34,11 +35,13 @@ final class TvScreen extends Screen {
     private int left, top;
     /** What the window was built for. When the TV changes, it is built again. */
     private int built;
+    private String video = "";
     private EditBox field;
     private String typed = "";
     private Component note = Component.empty();
     private int noteColor;
     private Volume slider;
+    private Key playKey;
     /** The loudness that still has to be sent, or -1. */
     private int volume = -1, wait;
 
@@ -72,6 +75,8 @@ final class TvScreen extends Screen {
         TvEntity t = tv();
         if (t == null) return;
         built = state(t);
+        playKey = null;
+        video = videoState(t);
         boolean may = manage || !t.locked();
         int x = left + PAD, w = WIDE - 2 * PAD, y = top + 22;
 
@@ -80,14 +85,22 @@ final class TvScreen extends Screen {
         key(x + 128, y, 30, Component.literal("CH +"), false, may, null, () -> step(1));
         key(x + 162, y, w - 162, tr(t.locked() ? "locked" : "open"), t.locked(), manage, tr(t.locked() ? "locked.tip" : "open.tip"), () -> send(Net.LOCK, t.locked() ? 0 : 1));
         y += 22;
-        int each = (w - 8) / 3;
-        for (Channel c : Channel.ALL) key(x + c.ordinal() * (each + 4), y, each, tr("channel." + c.number()), t.channel() == c, may, null, () -> send(Net.CHANNEL, c.number()));
+        int each = (w - 4 * (SKM4Tv.channels().size() - 1)) / SKM4Tv.channels().size();
+        for (Channel c : SKM4Tv.channels()) key(x + c.ordinal() * (each + 4), y, each, tr("channel." + c.number()), t.channel() == c, may, null, () -> send(Net.CHANNEL, c.number()));
         y += 22;
         slider = addRenderableWidget(new Volume(x, y, w, volume >= 0 ? volume : t.volume()));
         slider.active = may;
 
         y = top + 122;
-        if (t.address() != null) { Key k = key(x, y, w, tr("watch"), true, true, Component.literal(t.address()), () -> ask(t.address(), this)); k.setHeight(20); }
+        if (t.address() != null) {
+            boolean two = Video.installed();
+            Key k = key(x, y, two ? (w - 4) / 2 : w, tr(two ? "watch.short" : "watch"), !two, true, Component.literal(t.address()), () -> ask(t.address(), this));
+            k.setHeight(20);
+            // Only this game: whether a browser is loaded and used at all.
+            if (two) (playKey = key(x + (w - 4) / 2 + 4, y, w - (w - 4) / 2 - 4, Video.label(), Video.on(), Video.canPress(), tr("play.tip"), () -> { Video.press(); rebuildWidgets(); })).setHeight(20);
+        } else if (t.channel() == Channel.CCTV && SKM4Tv.CAMERAS) {
+            key(x, y, w, tr("cameras"), true, may, null, () -> { onClose(); send(Net.CAMERAS, 0); }).setHeight(20);
+        }
         y += 24;
         if (manage) {
             field = addRenderableWidget(new EditBox(font, x + 1, y, w - 52, 16, tr("field")));
@@ -105,7 +118,9 @@ final class TvScreen extends Screen {
         return k;
     }
 
-    private void step(int by) { TvEntity t = tv(); if (t != null) send(Net.CHANNEL, Math.floorMod(t.channel().ordinal() + by, Channel.ALL.size()) + 1); }
+    private void step(int by) { TvEntity t = tv(); if (t != null) send(Net.CHANNEL, Math.floorMod(t.channel().ordinal() + by, SKM4Tv.channels().size()) + 1); }
+    /** Changes when the key has to be built again. Its text, which counts up while loading, is set without that: the slider and the field stay usable. */
+    private static String videoState(TvEntity t) { return t.address() == null || !Video.installed() ? "" : "" + Video.on() + Video.canPress(); }
     private void paste() {
         Links.Found f = Links.read(typed);
         if (f == null) { say(tr(typed.isBlank() ? "empty" : "bad"), RED); return; }
@@ -123,9 +138,10 @@ final class TvScreen extends Screen {
         TvEntity t = tv();
         if (t == null || minecraft.player == null || !minecraft.player.isAlive() || View.of(t).at.distanceToSqr(minecraft.player.getEyePosition()) > FAR) { onClose(); return; }
         if (wait > 0) wait--;
+        if (playKey != null) playKey.setMessage(Video.label());
         // While the slider moves, the server gets four values a second and not every single one.
         if (volume >= 0 && wait == 0) { send(Net.VOLUME, volume); volume = -1; wait = 5; }
-        if (state(t) != built) {
+        if (state(t) != built || !videoState(t).equals(video)) {
             boolean typing = field != null && getFocused() == field;
             Component n = note;
             rebuildWidgets();
@@ -170,6 +186,7 @@ final class TvScreen extends Screen {
         Channel c = tv.channel();
         int x = left + PAD + 5, y = top + 90, w = WIDE - 2 * PAD - 10;
         if (c == Channel.TRAILER) lines(g, tr("music"), x, y, w, 3, GREY);
+        else if (c == Channel.CCTV) lines(g, tr(SKM4Tv.CAMERAS ? "cctv" : "cctv.none"), x, y, w, 3, GREY);
         else if (tv.address() == null) lines(g, tr(manage ? "nothing.mine" : "nothing"), x, y, w, 3, GREY);
         else {
             Web.Entry e = Web.known(c, tv.link(c));
@@ -208,7 +225,7 @@ final class TvScreen extends Screen {
             g.fill(x + 1, y + 1, x + width - 1, y + height - 1, shade);
             g.fill(x + 1, y + 1, x + width - 1, y + height - 3, face);
             var f = Minecraft.getInstance().font;
-            String s = f.plainSubstrByWidth(getMessage().getString(), width - 4);
+            String s = f.plainSubstrByWidth(getMessage().getString(), width - 2);
             g.drawString(f, s, x + (width - f.width(s) + 1) / 2, y + (height - 9) / 2, active ? DARK : 0xFF4A3C34, false);
         }
         @Override protected void updateWidgetNarration(NarrationElementOutput n) { defaultButtonNarrationText(n); }

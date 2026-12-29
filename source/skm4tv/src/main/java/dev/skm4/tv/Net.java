@@ -13,7 +13,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 /** What the game and the server tell each other. The state of a TV itself travels with its block. */
 public final class Net {
     private Net() {}
-    public static final int POWER = 0, CHANNEL = 1, VOLUME = 2, LOCK = 3;
+    public static final int POWER = 0, CHANNEL = 1, VOLUME = 2, LOCK = 3, CAMERAS = 4;
 
     /** To the game: this player may use the TV now. */
     public record Open(BlockPos at, boolean watch, boolean manage, String owner) implements CustomPacketPayload {
@@ -40,12 +40,21 @@ public final class Net {
         @Override public Type<Paste> type() { return TYPE; }
     }
 
+    /** To the server: an empty hand has pointed at this block of a Big TV from further away than it reaches. */
+    public record Point(BlockPos at) implements CustomPacketPayload {
+        public static final Type<Point> TYPE = new Type<>(SKM4Tv.id("point"));
+        static final StreamCodec<FriendlyByteBuf, Point> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, Point::at, Point::new);
+        @Override public Type<Point> type() { return TYPE; }
+    }
+
     static void register(RegisterPayloadHandlersEvent e) {
         var r = e.registrar("1");
         r.playToClient(Open.TYPE, Open.CODEC, (m, c) -> Watch.Hook.now.open(m.at, m.watch, m.manage, m.owner));
         r.playToClient(Now.TYPE, Now.CODEC, (m, c) -> Clock.told(m.millis));
         r.playToServer(Press.TYPE, Press.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) Remote.press(p, m); });
         r.playToServer(Paste.TYPE, Paste.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) Remote.paste(p, m); });
+        // Came later: a game or a server without it still fits.
+        e.registrar("1").optional().playToServer(Point.TYPE, Point.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) Remote.point(p, m.at); });
     }
 
     public static MutableComponent msg(String key, Object... args) { return Component.translatable("msg.skm4tv." + key, args); }

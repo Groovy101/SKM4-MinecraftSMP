@@ -4,7 +4,7 @@ import java.util.List;
 
 /** What a TV can show. How it is drawn is up to dev.skm4.tv.client.Picture. */
 public enum Channel {
-    TRAILER, YOUTUBE, TWITCH;
+    TRAILER, YOUTUBE, TWITCH, CCTV;
 
     public static final List<Channel> ALL = List.of(values());
     /** The number on the remote. */

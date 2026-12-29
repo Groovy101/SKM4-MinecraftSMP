@@ -10,6 +10,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.lwjgl.opengl.GL30;
 
+import java.util.function.IntSupplier;
+
 /** One picture on the graphics card. Only touched by the render thread. There is a fixed number of them, and each keeps its name for good. */
 final class Shot extends AbstractTexture {
     private static final int GL_TEXTURE_2D = 3553, LEVELS = 3;
@@ -19,13 +21,27 @@ final class Shot extends AbstractTexture {
     /** Far away the picture is made smaller softly. Off for hard pixels. */
     private final boolean soft;
     private int wide, high;
+    /** A texture that somebody else owns and fills (the browser), or null. */
+    private final IntSupplier other;
+    private boolean registered;
 
-    Shot(String name, boolean soft) {
+    Shot(String name, boolean soft) { this(name, soft, null); }
+    /** Shows a texture of the browser. It has one size only, so never the smaller copies that {@link #soft} asks for. */
+    Shot(String name, IntSupplier other) { this(name, false, other); }
+    private Shot(String name, boolean soft, IntSupplier other) {
+        this.other = other;
         this.name = SKM4Tv.id("screen/" + name);
         this.soft = soft;
         type = RenderType.text(this.name);
     }
     boolean ready() { return wide > 0; }
+    /** For a texture of somebody else, before it is drawn for the first time. */
+    Shot shown() {
+        if (!registered) { registered = true; Minecraft.getInstance().getTextureManager().register(name, this); }
+        return this;
+    }
+    @Override public int getId() { return other == null ? super.getId() : other.getAsInt(); }
+    @Override public void releaseId() { if (other == null) super.releaseId(); }
 
     /** Puts a picture up: 4 bytes for each pixel (red, green, blue, alpha), row by row. The memory still belongs to the caller. */
     void put(long pixels, int w, int h) {
@@ -52,5 +68,5 @@ final class Shot extends AbstractTexture {
 
     @Override public void load(ResourceManager m) {}
     /** The game asks for hard pixels each time it draws. */
-    @Override public void setFilter(boolean blur, boolean mipmap) { super.setFilter(soft, soft); }
+    @Override public void setFilter(boolean blur, boolean mipmap) { super.setFilter(soft || other != null, soft); }
 }

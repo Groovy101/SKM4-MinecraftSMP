@@ -41,7 +41,7 @@ public final class Links {
         return switch (c) {
             case YOUTUBE -> video(id).isEmpty() ? null : "https://www.youtube.com/watch?v=" + id;
             case TWITCH -> twitch(id).isEmpty() ? null : "https://www.twitch.tv/" + id;
-            case TRAILER -> null;
+            case TRAILER, CCTV -> null;
         };
     }
 }

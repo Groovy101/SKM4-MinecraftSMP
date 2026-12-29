@@ -29,7 +29,7 @@ final class Voice {
 
     private static Playing now;
     private static long again = Long.MIN_VALUE;
-    private static volatile boolean broken;
+    static volatile boolean broken;
     private static volatile Tape.Ogg ogg;
 
     static void forget() { end(); ogg = null; broken = false; }
@@ -43,7 +43,8 @@ final class Voice {
     /** Once per tick. tv: the nearest one that shows the film and is not silent, or null. */
     static void tick(Minecraft mc, TvEntity tv, double far) {
         if (mc.isPaused()) return;
-        if (tv == null || far > HEARD || broken || Trailer.broken || !Settings.SOUND.get() || mc.options.getSoundSourceVolume(SoundSource.RECORDS) <= 0 || mc.options.getSoundSourceVolume(SoundSource.MASTER) <= 0) { end(); return; }
+        boolean away = mc.options.pauseOnLostFocus && !mc.isWindowActive();
+        if (tv == null || away || far > HEARD || broken || Trailer.broken || !Settings.SOUND.get() || mc.options.getSoundSourceVolume(SoundSource.RECORDS) <= 0 || mc.options.getSoundSourceVolume(SoundSource.MASTER) <= 0) { end(); return; }
         if (now != null) {
             if (now.tv != tv) {
                 boolean same = Math.abs(now.tv.start() - tv.start()) <= SAME, gone = now.tv.isRemoved() || !now.tv.on() || now.tv.channel() != tv.channel() || now.tv.volume() == 0;

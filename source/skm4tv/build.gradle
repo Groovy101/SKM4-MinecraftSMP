@@ -16,8 +16,12 @@ neoForge {
     mods { skm4tv { sourceSet sourceSets.main } }
 }
 
-// Only needed to compile the hooks into these mods; the TV also runs without them. Same versions as the pack (copied from its mods).
-dependencies { compileOnly fileTree('libs') }
+// The classes of skm4cctv that the TV calls, as they were agreed on. Only to compile against: they are not in the jar.
+sourceSets { stub }
+neoForge { addModdingDependenciesTo sourceSets.stub }
+
+// Only needed to compile the hooks into these mods (MCEF for the video player too); the TV also runs without them. Same versions as the pack (copied from its mods).
+dependencies { compileOnly fileTree('libs'); compileOnly sourceSets.stub.output }
 
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 21 }
 processResources { inputs.property 'version', version; filesMatching('META-INF/neoforge.mods.toml') { expand version: version } }

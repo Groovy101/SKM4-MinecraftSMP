@@ -1,5 +1,10 @@
 import dev.skm4.tv.Links;
+import dev.skm4.tv.client.Load;
+import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
+import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream;
+import dev.skm4.tv.client.Fence;
 import dev.skm4.tv.client.Reel;
+import dev.skm4.tv.client.Slots;
 import dev.skm4.tv.client.Tape;
 import org.lwjgl.stb.STBImage;
 import org.lwjgl.system.MemoryUtil;
@@ -19,6 +24,10 @@ public class Check {
         film(res);
         sound(res);
         links();
+        fence();
+        slots();
+        unpack(a.length > 1 ? Path.of(a[1]) : null);
+        stall();
         System.out.println(bad == 0 ? "ALL FINE" : bad + " WRONG");
         System.exit(bad == 0 ? 0 : 1);
     }
@@ -85,6 +94,165 @@ public class Check {
         for (int i = 0; i < 400; i++) take(p, o.rate);
         short[] x = take(p, 1000); int e = 0; for (int k = 0; k < 1000; k++) e = Math.max(e, Math.abs(x[k] - all[(int) ((1234567L + 400L * o.rate + k) % round)]));
         must(e <= 2, "after 400 s without a stop it is still at the exact sample");
+    }
+
+    static void fence() {
+        String id = "dQw4w9WgXcQ", yt = Fence.embed(false, id, 90), tw = Fence.embed(true, "some_name", 0);
+        must(Fence.page(yt) && Fence.load(yt) && yt.endsWith("&start=90") && yt.contains("mute=1"), "the video player may be opened, silent: " + yt);
+        must(Fence.page(tw) && Fence.load(tw) && tw.contains("muted=true"), "the Twitch player may be opened, silent");
+        must(Fence.page(Fence.embed(false, id, -5)) && Fence.embed(false, id, -5).endsWith("start=0"), "no start before the beginning");
+        for (String s : new String[] {"https://www.youtube.com/watch?v=" + id, "https://www.youtube.com/", "https://www.twitch.tv/some_name", "https://accounts.google.com/", "https://www.google.com/", "https://player.twitch.tv.evil.com/?channel=x", "https://www.youtube.com@evil.com/embed/" + id, "http://www.youtube.com/embed/" + id, "file:///c:/x", "mod://x/y", "data:text/html,x", null})
+            must(!Fence.page(s), "not a page: " + s);
+        for (String s : new String[] {"https://rr8---sn-uh-30ask.googlevideo.com/videoplayback?x=a|b{}", "https://i.ytimg.com/vi/x/hqdefault.jpg", "https://usher.ttvnw.net/api/x.m3u8?token={\"a\":1}", "https://static-cdn.jtvnw.net/x.png", "wss://irc-ws.chat.twitch.tv/", "https://b1089c.rufio.hls.live-video.net/x.ts", "https://assets.twitch.tv/x.js", "blob:https://www.youtube-nocookie.com/1234", "data:image/png;base64,AA", "https://jnn-pa.googleapis.com/x", "https://www.google.com/js/th/x.js", "https://aax-us-east.amazon-adsystem.com/x"})
+            must(Fence.load(s), "may load " + (s.length() > 70 ? s.substring(0, 70) : s));
+        for (String s : new String[] {"https://evil.com/", "https://youtube.com.evil.com/x", "https://evilyoutube.com/x", "https://accounts.google.com/x", "https://google.com/x", "https://mail.google.com/x", "https://sb.scorecardresearch.com/b", "http://www.youtube.com/x", "ws://irc-ws.chat.twitch.tv/", "file:///c:/x", "ftp://youtube.com/x", "http://localhost:25575/", "https://127.0.0.1/", "https://192.168.1.1/", "https://user:pw@youtube.com/", "mod://x/y", "chrome://settings", "blob:http://evil.com/1", "https://evil.com\\@youtube.com/", ""})
+            must(!Fence.load(s), "may not load " + s);
+    }
+
+    static final Set<String> NONE = Set.of();
+    /** Sees the videos (name, squared distance) every 100 ms from "from" to "to" and chooses, like the game does. Returns what is open at the end. */
+    static Set<String> watch(Slots<String> s, Set<String> open, long from, long to, Object... seen) {
+        for (long t = from; t <= to; t += 100) {
+            for (int i = 0; i < seen.length; i += 2) s.see((String) seen[i], "tv" + seen[i], ((Number) seen[i + 1]).doubleValue(), false, t);
+            open = s.choose(open, NONE, NONE, t);
+        }
+        return open;
+    }
+
+    static void slots() {
+        Slots<String> s = new Slots<>();
+        Set<String> open = watch(s, NONE, 1000, 2400, "a", 100);
+        must(open.isEmpty(), "no browser for a video that has been in sight for less than 1.5 s");
+        must(watch(s, open, 2500, 2500, "a", 100).equals(Set.of("a")), "after 1.5 s without a break there is one");
+        s.clear();
+        open = watch(s, NONE, 1000, 2500, "a", 100, "b", 25, "c", 400);
+        must(open.equals(Set.of("b")), "only one browser is started at a time, the nearest first");
+        must(watch(s, open, 2600, 5400, "a", 100, "b", 25, "c", 400).equals(Set.of("b")), "the next one 3 s later at the earliest");
+        open = watch(s, open, 5500, 9000, "a", 100, "b", 25, "c", 400);
+        must(open.equals(Set.of("a", "b")), "two browsers at most, the nearest win");
+
+        // A redstone clock: 400 ms on, 100 ms off, for a minute. The game drops a video that has no TV and no browser.
+        s.clear();
+        int starts = 0;
+        for (long t = 0; t < 60_000; t += 50) {
+            if (t % 500 < 400) s.see("a", "tv", 9, false, t); else s.drop("a");
+            if (s.choose(NONE, NONE, NONE, t).contains("a")) starts++;
+        }
+        must(starts == 0, "a redstone clock starts no browser");
+        // Twenty links pasted one after the other, 400 ms each.
+        s.clear();
+        starts = 0;
+        for (long t = 0; t < 8000; t += 50) {
+            String k = "v" + t / 400;
+            s.see(k, "tv", 9, false, t);
+            if (s.choose(NONE, NONE, NONE, t).contains(k)) starts++;
+        }
+        must(starts == 0, "switching again and again starts none either");
+
+        s.clear();
+        open = watch(s, NONE, 0, 1500, "a", 100);
+        s.see("a", "tvA2", 4, false, 1520);
+        must(s.get("a").tv.equals("tvA2") && s.get("a").far == 4, "of two TVs with one video the nearer one counts for the picture");
+        s.get("a").off = 1600;
+        must(s.choose(open, NONE, NONE, 1700).equals(Set.of("a")), "a TV that was switched off keeps its browser for now");
+        s.clear();
+        open = watch(s, NONE, 0, 9000, "a", 100, "b", 121);
+        must(open.equals(Set.of("a", "b")), "two open");
+        must(watch(s, open, 9100, 13_000, "a", 100, "b", 121, "c", 81).equals(open), "a video only 2 blocks nearer does not take over");
+        must(watch(s, open, 13_100, 17_000, "a", 100, "b", 121, "c", 36).equals(Set.of("a", "c")), "one that is clearly nearer does");
+        s.clear();
+        open = watch(s, NONE, 0, 1500, "a", 9);
+        must(s.choose(open, NONE, NONE, 11_400).equals(Set.of("a")), "open for 10 s after the last TV went out of sight");
+        must(s.choose(open, NONE, NONE, 11_600).isEmpty() && s.isEmpty(), "then closed and forgotten");
+        s.clear();
+        for (long t = 0; t <= 6000; t += 100) { s.see("bad", "x", 4, false, t); s.see("good", "x", 400, false, t); s.see("other", "x", 500, false, t); }
+        Set<String> first = s.choose(NONE, NONE, Set.of("bad"), 6000);
+        must(first.equals(Set.of("good")), "a video that did not play before waits behind the others");
+        for (long t = 6100; t <= 9100; t += 100) { s.see("bad", "x", 4, false, t); s.see("good", "x", 400, false, t); s.see("other", "x", 500, false, t); }
+        must(s.choose(NONE, Set.of("good"), Set.of("bad"), 9100).equals(Set.of("other")), "and one that does not play now takes no place");
+        must(Slots.loudness(0, 100, 1, 1) == 1 && Slots.loudness(4, 60, 1, 1) == 0.6F && Slots.loudness(16 * 16, 100, 1, 1) == 0 && Slots.loudness(30 * 30, 100, 1, 1) == 0, "full up to 2 blocks, silent from 16");
+        must(Slots.loudness(81, 100, 1, 1) > Slots.loudness(100, 100, 1, 1) && Slots.loudness(4, 100, 0.5F, 0.5F) == 0.25F && Slots.loudness(4, 0, 1, 1) == 0, "quieter further away, and by the volume of the TV and both sliders");
+    }
+
+    /** A tar.gz with the given files (name, content). */
+    static Path archive(Path to, Object... files) throws Exception {
+        try (var tar = new TarArchiveOutputStream(new java.util.zip.GZIPOutputStream(Files.newOutputStream(to)))) {
+            tar.setLongFileMode(TarArchiveOutputStream.LONGFILE_POSIX);
+            for (int i = 0; i < files.length; i += 2) {
+                byte[] b = (byte[]) files[i + 1];
+                var e = new TarArchiveEntry((String) files[i]);
+                e.setSize(b.length);
+                tar.putArchiveEntry(e);
+                tar.write(b);
+                tar.closeArchiveEntry();
+            }
+        }
+        return to;
+    }
+
+    static void unpack(Path real) throws Exception {
+        Path dir = Files.createTempDirectory("skm4tv-check"), libs = dir.resolve("libs"), folder = libs.resolve("plat");
+        Files.createDirectories(folder);
+        try {
+            byte[] big = new byte[3_000_000];
+            new Random(5).nextBytes(big);
+            Files.writeString(folder.resolve("old.dll"), "half");
+            must(!Load.complete(folder, "v1"), "a folder without the mark does not count");
+            Path good = archive(dir.resolve("good.tar.gz"), "plat/a.dll", big, "plat/locales/en.pak", new byte[] {1, 2});
+            Load.unpack(good, libs, "plat", "v1");
+            must(Load.complete(folder, "v1") && Arrays.equals(Files.readAllBytes(folder.resolve("a.dll")), big) && Files.size(folder.resolve("locales/en.pak")) == 2 && !Files.exists(folder.resolve("old.dll")) && !Files.exists(libs.resolve("plat.new")), "unpacked over an old folder, with the mark");
+            must(!Load.complete(folder, "v2"), "another version of the browser does not count");
+            // Like a virus scanner: a file of the old folder is held open for a moment, and Windows then refuses to delete or rename around it.
+            var held = new java.io.FileInputStream(folder.resolve("a.dll").toFile());
+            new Thread(() -> { try { Thread.sleep(1500); held.close(); } catch (Exception e) {} }).start();
+            long since = System.nanoTime();
+            Load.unpack(good, libs, "plat", "v1");
+            must(Load.complete(folder, "v1") && Files.size(folder.resolve("a.dll")) == big.length, "a file held open for a moment is waited for (" + (System.nanoTime() - since) / 1_000_000 + " ms)");
+            Path cut = dir.resolve("cut.tar.gz");
+            byte[] all = Files.readAllBytes(good);
+            Files.write(cut, Arrays.copyOf(all, all.length / 2));
+            boolean failed = false;
+            try { Load.unpack(cut, libs.resolve("x"), "plat", "v1"); } catch (java.io.IOException e) { failed = true; }
+            must(failed && !Files.exists(libs.resolve("x/plat")) && !Files.exists(libs.resolve("x/plat.new")), "half an archive says so and leaves nothing that looks ready");
+            failed = false;
+            try { Load.unpack(archive(dir.resolve("out.tar.gz"), "plat/../../../evil", new byte[1]), libs, "plat", "v3"); } catch (java.io.IOException e) { failed = true; }
+            must(failed && !Files.exists(dir.resolve("evil")) && Load.complete(folder, "v1"), "a name that leaves the folder is refused, the good folder stays");
+            if (real != null) {
+                long t = System.nanoTime();
+                Load.unpack(real, libs, "windows_amd64", "real");
+                Path w = libs.resolve("windows_amd64");
+                long n, size = 0;
+                try (var walk = Files.walk(w)) { var files = walk.filter(Files::isRegularFile).toList(); n = files.size(); for (Path f : files) size += Files.size(f); }
+                must(Load.complete(w, "real") && Files.size(w.resolve("libcef.dll")) == 203_074_560 && Files.exists(w.resolve("v8_context_snapshot.bin")), "the real browser archive: " + n + " files, " + (size >> 20) + " MB in " + (System.nanoTime() - t) / 1_000_000 + " ms");
+            }
+        } finally {
+            try (var walk = Files.walk(dir)) { walk.sorted(Comparator.reverseOrder()).forEach(p -> p.toFile().delete()); }
+        }
+    }
+
+    static void stall() throws Exception {
+        var out = new java.io.ByteArrayOutputStream();
+        must(Load.copy(new java.io.ByteArrayInputStream(new byte[200_000]), out, 500, 1 << 20, n -> {}) == 200_000 && out.size() == 200_000, "a download that runs is copied whole");
+        boolean failed = false;
+        try { Load.copy(new java.io.ByteArrayInputStream(new byte[200_000]), out, 500, 100_000, n -> {}); } catch (java.io.IOException e) { failed = true; }
+        must(failed, "one that is larger than allowed is refused");
+        // A line that dies without a word: ten bytes, then nothing, until somebody closes the stream.
+        var dead = new java.io.InputStream() {
+            int sent;
+            boolean closed;
+            public int read() { return -1; }
+            @Override public synchronized int read(byte[] b, int off, int len) throws java.io.IOException {
+                if (sent++ == 0) return 10;
+                while (!closed) try { wait(); } catch (InterruptedException e) { throw new java.io.InterruptedIOException(); }
+                throw new java.io.IOException("closed");
+            }
+            @Override public synchronized void close() { closed = true; notifyAll(); }
+        };
+        long t = System.nanoTime();
+        String why = "";
+        try { Load.copy(dead, out, 400, 1 << 20, n -> {}); } catch (java.io.IOException e) { why = e.getMessage(); }
+        long ms = (System.nanoTime() - t) / 1_000_000;
+        must(why.startsWith("nothing has come") && ms >= 350 && ms < 2000, "a dead line is given up after the quiet time (" + ms + " ms)");
     }
 
     static void links() {

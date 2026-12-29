@@ -28,6 +28,9 @@ import org.slf4j.Logger;
 public final class SKM4Tv {
     public static final String MODID = "skm4tv";
     public static final Logger LOG = LogUtils.getLogger();
+    /** The cameras need their own mod. A TV keeps its channel without it, and shows no signal. */
+    public static final boolean CAMERAS = net.neoforged.fml.ModList.get().isLoaded("skm4cctv");
+    public static java.util.List<Channel> channels() { return CAMERAS ? Channel.ALL : Channel.ALL.subList(0, Channel.CCTV.ordinal()); }
 
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MODID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);

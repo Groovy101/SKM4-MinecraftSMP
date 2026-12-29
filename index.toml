@@ -11,6 +11,10 @@ hash = "bcf7d1c261c642ae92f13446c3c34c1e14acbacbfc3f0d18a9fb91406430b303"
 preserve = true
 
 [[files]]
+file = "config/alltheleaks.json"
+hash = "27b56b25d952c4181fe02529517372e7a6dd8d7fbdd42673a148a20400c480a0"
+
+[[files]]
 file = "config/antarchy/antarchy_misc.toml"
 hash = "562a5e85b266ab11b5d801ea802edcd6efdfda06cd740dde04495dd4084c6931"
 preserve = true
@@ -104,6 +108,10 @@ hash = "16b995a4dd8f52cbc1d65a48709f61296f682f65c47bc3ed83c360720ff54533"
 [[files]]
 file = "config/lightmanscurrency/MasterCoinList.json"
 hash = "79451d4b660d67d201c4f8a039b896b7d5cc94316ed0369fee7fb7aaea946d2d"
+
+[[files]]
+file = "config/mcef/mcef.properties"
+hash = "775764da02b23e62ec5cf2c0c6af94c750719a2d69e69d2a351608f77d8976e5"
 
 [[files]]
 file = "config/palasitemclear.json"
@@ -920,6 +928,11 @@ hash = "e2561078c62aebcdd7ff8e18e6a7ff29fd69793eb7b243b15757c22b92cc84cc"
 metafile = true
 
 [[files]]
+file = "mods/mcef.pw.toml"
+hash = "92b4b8c5d262a7a56d88fe054872ea250dc55680a6bf040c3f97c6e597fbfae1"
+metafile = true
+
+[[files]]
 file = "mods/melody.pw.toml"
 hash = "9dff522b00f5269538d0351536f34b22384996de30be454ef1369f1b1e5c1aeb"
 metafile = true
@@ -1179,8 +1192,12 @@ file = "mods/skm4cam-1.21.1-1.0.0.jar"
 hash = "0f754d1c14d2efe01bc988ba3f71b682e7f9394a50acc1fc88ba69c5141bcc33"
 
 [[files]]
+file = "mods/skm4cctv-1.21.1-1.0.0.jar"
+hash = "c017a90838f9e814cf5c36e451ee4645bf0da5596e427d2c9158d0951db5c1af"
+
+[[files]]
 file = "mods/skm4core-1.21.1-1.0.0.jar"
-hash = "7d1cef4683ecc6f9f84a100c79e679db43a9a9e722c7e7ac944968bff4ccdb7e"
+hash = "bea6c52c39c1cda7c869ffe4de09d5272d0866de2e748f70a40735ce9a9572b1"
 
 [[files]]
 file = "mods/skm4fair-1.21.1-1.0.0.jar"
@@ -1191,12 +1208,16 @@ file = "mods/skm4flags-1.21.1-1.0.0.jar"
 hash = "5b1e7f3db7726513ee81bf9bb6b083ebc322907b3b3ce2e12011b65197bfcf97"
 
 [[files]]
-file = "mods/skm4flow-1.21.1-1.5.1.jar"
-hash = "dcf4c3612e5a048031a3f3191530abb28e52f25f582312f75a32a093748c2300"
+file = "mods/skm4flow-1.21.1-1.5.3.jar"
+hash = "2a32852ee1c9c41d1bf3c063779162d3af6505a5d5f20ac6b68555c1f1d62912"
 
 [[files]]
-file = "mods/skm4intro-1.21.1-1.2.1.jar"
-hash = "3cfdc120085e72289481666c053b850c7a01184c2e1ec2a4f57d4371c71ba433"
+file = "mods/skm4holo-1.21.1-1.0.0.jar"
+hash = "3c338a6cff891739b0ce663f37f33d6d2b595db652d677c145cec6ddb4498ce0"
+
+[[files]]
+file = "mods/skm4intro-1.21.1-1.2.4.jar"
+hash = "e70ded8aeaeca32f0120a87ba3bcf0ef7b18d291e26bd949badd9ec36b98ed1d"
 
 [[files]]
 file = "mods/skm4light-1.21.1-1.0.0.jar"
@@ -1223,8 +1244,8 @@ file = "mods/skm4quick-1.21.1-1.0.0.jar"
 hash = "52ec4ca3c466fb6a33faf28192d3b713cc3763922c350759967936040bec8d15"
 
 [[files]]
-file = "mods/skm4tv-1.21.1-1.0.0.jar"
-hash = "258d2a325b1e3cf408da8635420d34fde7b65144d8c082b7c98d542df5eef2c5"
+file = "mods/skm4tv-1.21.1-1.1.0.jar"
+hash = "049ed3da2836355fa09a65ca44184b8266da24e373bc952b3c36b02f31994bc1"
 
 [[files]]
 file = "mods/slice-and-dice.pw.toml"

@@ -52,7 +52,7 @@ Escape menu, "Change skin", or the shirt on the own card of the Tab screen: a PN
 
 ## Notices and the daily closing
 
-A school board swings in at the top of the screen for news, events, updates and closings: `/admin`, Server tools, "Send a notice...", or `/notice`. The server closes every day at 6.50 pm and opens at 8 pm, Malaysian time. Two schedules in the hosting panel do that; `config/skm4core/closing.json` on the server only holds the times that are announced, so change both.
+A school board swings in at the top of the screen for news, events, updates and closings: `/admin`, Server tools, "Send a notice...", or `/notice`. The server closes every day at 6.50 pm and opens at 7.55 pm, Malaysian time. Two schedules in the hosting panel do that; `config/skm4core/closing.json` on the server only holds the times that are announced, so change both.
 
 ## Main menu and loading screen
 
@@ -62,7 +62,7 @@ SKM4 Menu draws the school of the loading screen, main menu and joining scenes l
 
 SKM4 Intro shows a film of two and a half minutes the first time somebody joins (or makes a world of their own). Only that player sees it. It begins with a left click. Hold left click for three seconds to skip it, `/intro` plays it again. Restart the server after the update, so it can remember who has seen it and protect new players while they watch. Whoever has seen it does not get it again after an update; `/intro reset <player>` shows it to them once more. How to make a new film when the school stands: `source/skm4intro/README.md`.
 
-The music is "The Great Sea" and "Goliath" by Scott Buckley (www.scottbuckley.com.au), released under CC BY 4.0. The credit has to stay, here and in the credits of the game.
+The music is "The Great Sea" and "Goliath" by Scott Buckley (www.scottbuckley.com.au), released under CC BY 4.0. "Cool Vibes" by Kevin MacLeod (incompetech.com), licensed under CC BY 4.0, plays in SKM4 Core. The credits have to stay, here and in the credits of the game.
 
 ## Flying machines (Create Aeronautics)
 
@@ -79,7 +79,7 @@ Sable sends the positions of craft over UDP on the server port and falls back to
 
 ## Joining and leaving
 
-SKM4 Flow does the way in and out: your character on the field of the title screen, the petals, the camera, and a loading picture that keeps moving. If joining ever makes trouble with another mod, switch off "Moving picture while loading" in Mods > SKM4 Flow > Config. Details: `source/skm4flow/README.md`.
+SKM4 Flow does the way in and out: your character on the field of the title screen, the petals, the camera, and a loading picture that keeps moving. If joining ever makes trouble with another mod, switch off "Moving picture while loading" in Mods > SKM4 Flow > Config. The entrance waits for the click or the password and until the game has caught up with the server. Details: `source/skm4flow/README.md`.
 
 ## Freecam (admins)
 
@@ -166,7 +166,13 @@ The server checks every player's game for x-ray, from a mod or a resource pack. 
 
 ## TV
 
-SKM4 TV (`source/skm4tv/README.md`): a small TV and a big one. Channel 1 plays the SKM4 trailer, channel 2 shows a YouTube video and channel 3 a Twitch channel; those two open in the player's own browser. Players and server need the mod.
+SKM4 TV (`source/skm4tv/README.md`): a small TV and a big one. Channel 1 plays the SKM4 trailer, channel 2 shows a YouTube video and channel 3 a Twitch channel. Players and server need the mod.
+
+YouTube and Twitch play on the TV itself with MCEF (Modrinth, only for players). A player presses PLAY ON THE TV in the remote once; the browser (124 MB) is loaded then, never at the start of the game. Without that, links open in the player's own browser. The browser is Chromium 116 of 2023 and gets no security updates, so the mod lets it open only the two embedded players and nothing else. `config/mcef/mcef.properties` belongs to the pack.
+
+## Cameras and holograms (admins)
+
+SKM4 CCTV: cameras with name and passcode, live pictures on TVs and on the SKeMa PC. `/cctv place|pair|layout|viewer|stats`. SKM4 Holo: a table that shows an area live as a hologram, and a projector for a figure, an item, a clock or a text. `/holo area|table|projector|info`. Players and server need both.
 
 ## Opening day
 

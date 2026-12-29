@@ -7,7 +7,7 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Set;
 
-/** The TVs in the loaded part of the world. TVs near each other show the same moment of the film, so one film and one sound are enough for all of them. */
+/** The TVs in the loaded part of the world. TVs near each other show the same moment of the film or of a video, so one film, one browser and one sound are enough for all of them. */
 final class Shows {
     private Shows() {}
     private static final double TOGETHER = 48;
@@ -25,7 +25,7 @@ final class Shows {
         TvEntity best = null;
         double far = TOGETHER * TOGETHER;
         for (TvEntity o : ALL) {
-            if (o == t || !o.plays() || o.isRemoved() || o.getLevel() != t.getLevel()) continue;
+            if (o == t || !o.plays() || o.isRemoved() || o.getLevel() != t.getLevel() || o.channel() != t.channel() || !o.link(o.channel()).equals(t.link(t.channel()))) continue;
             double d = o.getBlockPos().distSqr(t.getBlockPos());
             if (d < far) { far = d; best = o; }
         }
