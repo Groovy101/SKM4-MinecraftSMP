@@ -36,6 +36,10 @@ final class PlayCard {
     private static final int BLINK = 3;
 
     private static final Latch LATCH = new Latch();
+    /** Between the loading picture and the card, for whoever has to type a password. */
+    private static final Threshold THRESHOLD = new Threshold();
+    /** Since when the loading picture stays only because of that. Below 0: it doesn't. */
+    private static double kept = -1;
     /** The player had to type a password in the chat first, because the server doesn't ask for this card. */
     private static boolean blind;
     private static PlayScreen screen;
@@ -66,6 +70,7 @@ final class PlayCard {
     static void begin(net.neoforged.neoforge.common.extensions.ICommonPacketListener c) {
         clear();
         LATCH.begin(now(), (IntroConfig.click() || IntroConfig.play()) && IntroNet.speaks(c));
+        THRESHOLD.begin(now(), IntroConfig.login() && IntroNet.asksHere(c) && !Minecraft.getInstance().hasSingleplayerServer());
     }
 
     /** The server's word. film: the player is new, and the film comes instead of this card. */
@@ -86,6 +91,8 @@ final class PlayCard {
     /** Whatever happens: without it there is no card, and PlayScreen closes itself. */
     static void clear() {
         LATCH.clear();
+        THRESHOLD.clear();
+        kept = -1;
         blind = armed = film = leaving = told = false;
         screen = null;
         since = opened = named = calls = turns = -1;
@@ -95,6 +102,7 @@ final class PlayCard {
 
     /** The server wants a password. If the player has already clicked, or the card is just going, it is a new card. */
     static void ask() {
+        THRESHOLD.clear();
         if (!LATCH.clicked() && !leaving) return;
         SKM4Intro.LOG.info("[SKM4 Intro] The password is asked for after the click, so the card is there again");
         unclick();
@@ -108,7 +116,21 @@ final class PlayCard {
         since = opened = named = drawn = now();
     }
 
-    static boolean pending() { return LATCH.at() != Latch.At.NONE && !leaving || Password.needed(); }
+    static boolean pending() { return LATCH.at() != Latch.At.NONE && !leaving || Password.needed() || due(); }
+
+    /** The server's request for the password may still come. Until then nothing of the world is to be seen: if the loading picture is gone already, the flower is there. */
+    private static boolean due() {
+        var p = Minecraft.getInstance().player;
+        return p != null && THRESHOLD.due(p.isSpectator());
+    }
+
+    /** Asked when the game wants to take its loading picture away. */
+    static boolean keepsLoading() {
+        var p = Minecraft.getInstance().player;
+        if (p == null || !THRESHOLD.keeps(now(), p.isSpectator())) return false;
+        if (kept < 0) kept = now();
+        return true;
+    }
 
     /** Also in its last moment. */
     static boolean busy() { return leaving || pending(); }
@@ -116,7 +138,7 @@ final class PlayCard {
     private static boolean up() { return pending() && screen != null && Minecraft.getInstance().screen == screen; }
 
     private static boolean ready(Minecraft mc) {
-        return mc.player != null && mc.level != null && mc.player.isAlive() && mc.screen == null && mc.getOverlay() == null && mc.getCameraEntity() == mc.player && (!mc.player.isSpectator() || Password.needed());
+        return mc.player != null && mc.level != null && mc.player.isAlive() && mc.screen == null && mc.getOverlay() == null && mc.getCameraEntity() == mc.player && (!mc.player.isSpectator() || Password.needed() || due());
     }
 
     /** The screen in front has just closed, and the card opens at the next tick. Without this the world would flash up in between. */
@@ -146,8 +168,16 @@ final class PlayCard {
     static void tick() {
         Minecraft mc = Minecraft.getInstance();
         if (leaving) { if (!film && mc.player != null && !shatter()) Intro.light(); clear(); Password.forget(); return; }
-        if (!pending() || mc.player == null || mc.level == null) return;
-        if (Password.needed()) {
+        if (mc.player == null || mc.level == null) return;
+        THRESHOLD.tick(mc.screen instanceof net.minecraft.client.gui.screens.ReceivingLevelScreen, mc.player.isSpectator(), Stage.here(mc.level, mc.player.chunkPosition().x, mc.player.chunkPosition().z));
+        if (kept >= 0 && !due()) {
+            SKM4Intro.LOG.info("[SKM4 Intro] The loading picture stayed {} s longer, {}", String.format(java.util.Locale.ROOT, "%.1f", now() - kept), Password.needed() ? "until the server asked for the password" : "but the server did not ask for a password");
+            kept = -1;
+        }
+        if (!pending()) return;
+        if (Password.needed() || due()) {
+            // The time of the flower counts below too, so that the chat is free soon if no request comes.
+            if (up() && !Password.needed()) late++;
             if (!up() && ready(mc)) open(mc);
             return;
         }
@@ -277,14 +307,14 @@ final class PlayCard {
         if (named < 0 && (LATCH.at() == Latch.At.ASKS || Password.needed())) named = now;
         if (Password.checking()) spin += step * 7;
         String name = Minecraft.getInstance().player.getGameProfile().getName();
-        boolean typed = LATCH.typed(), waits = !Password.needed() && (LATCH.at() == Latch.At.WORD || LATCH.at() == Latch.At.WAITS);
+        boolean typed = LATCH.typed(), waits = !Password.needed() && (LATCH.at() == Latch.At.WORD || LATCH.at() == Latch.At.WAITS || due());
         float t = since < 0 ? 0 : (float) (now - since), name0 = named < 0 ? 0 : (float) (now - named), out = LATCH.out(), burst = LATCH.burst();
         // After the click the flower turns a little faster: it has been heard.
         if (LATCH.at() == Latch.At.WAITS) spin += step * 1.5F * Ease.smooth(out, 0.1F, 0.8F);
         boolean words = !typed && !Password.needed();
         float call = words && calls >= 0 ? Ease.smooth((float) (now - calls), 0, 0.4F) * (LATCH.quick() ? 1 : 1 - Ease.smooth(out, 0, 0.2F)) : 0;
         // Only when it takes long enough to wonder about it.
-        float wish = waits && (LATCH.at() == Latch.At.WORD ? t > 1.5F : out > 0.7F) ? 1 : 0;
+        float wish = waits && (LATCH.at() == Latch.At.WAITS ? out > 0.7F : t > 1.5F) ? 1 : 0;
         loading += Mth.clamp(wish - loading, -step * 5, step * 2.5F);
         Overlay.play(g, name, t, name0, spin, film ? 0 : burst, typed ? out : burst, call, loading, LATCH.at() != Latch.At.WAITS || Entrance.looks(), 0.09F * Password.pulse(), leanX, leanY, width, height);
         if (Password.needed() || typed) Password.draw(g, Ease.smooth(name0, 0.1F, 0.6F), out, mouseX, mouseY, width, height);

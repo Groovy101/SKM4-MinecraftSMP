@@ -165,6 +165,9 @@ public final class Intro {
     /** Nothing of the game's own displays is to be seen. */
     public static boolean hides() { return playing() || covers() || PlayCard.shows(); }
 
+    /** The loading picture stays, because the card for the password comes next and isn't there yet. */
+    public static boolean keepsLoading() { return PlayCard.keepsLoading(); }
+
     /** Pop-ups wait a little longer: until the light at the end has gone and the entrance goes on. */
     public static boolean quiet() { return hides() || after > 0; }
 
