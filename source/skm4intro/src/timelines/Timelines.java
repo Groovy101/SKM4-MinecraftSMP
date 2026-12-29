@@ -1,0 +1,259 @@
+import dev.skm4.flow.Calm;
+import dev.skm4.flow.Flight;
+import dev.skm4.intro.Shelter;
+import dev.skm4.intro.client.Latch;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.DoubleUnaryOperator;
+
+/**
+ * Whole logins, played without the game. The network, the pictures and the player are made up here; what decides is the real code: Calm, Flight, Latch, Shelter.
+ * What is around them (Arrival.tick, PlayCard.tick, Doorway.tick) is written down here once more in short, so a change there has to be made here too.
+ * With OLD the rules of skm4flow 1.5.1 and skm4intro 1.2.1 are played instead: those have to fail on slow logins, or this test would prove nothing.
+ */
+public class Timelines {
+    /** One login. Times in seconds since the game got the first word of the world. */
+    static class Login {
+        final String name;
+        /** When something that the server sends at time t is worked through in the player's game. */
+        DoubleUnaryOperator arrives = t -> t + 0.05;
+        /** The word (new or not) is sent, and the land begins to be sent. */
+        double word = 0.3, landFrom = 0.5, landTo = 2.5;
+        /** How long a picture takes at this time. */
+        DoubleUnaryOperator picture = t -> 1 / 60.0;
+        /** Seconds after the card asks until the player clicks. Password: the server asks for one, and it is right after so many seconds. */
+        double click = 1.5, password = -1;
+        boolean card = true, film, speaks = true, flow = true;
+        /** The player looks at something else from, to. A pause menu, or a window in the background. */
+        double awayFrom = -1, awayTo = -1;
+        double cut = -1, screenAt = -1;
+        double landMost = 1;
+        /** What has to come out. */
+        double latest = 60;
+        boolean flies = true;
+
+        Login(String name) { this.name = name; }
+    }
+
+    static class Seen {
+        double loadingGone = -1, cardAsks = -1, clicked = -1, begun = -1, down = -1, over = -1, landAtDown, waitedAtDown, jump, cardAt = -1, end;
+        int flights, pictures, sky, glide, face, enter, order;
+        double unsafe = -1, safeUntil = -1, harm = -1;
+        boolean leftovers;
+        List<String> wrong = new ArrayList<>();
+    }
+
+    static Seen play(Login l, boolean old) {
+        Seen s = new Seen();
+        Calm calm = new Calm();
+        Flight flight = new Flight();
+        Flight.Stride stride = new Flight.Stride();
+        Latch latch = new Latch();
+        Shelter shelter = new Shelter();
+        double now = 0, residual = 0, screenSince = 0, drawn = 0, viewed = -1, lastPicture = 0, oldSky = 0, oldClick = -1, cardAsks = -1, asksDoor = -1;
+        boolean loading = true, pending = l.flow, leaving = false, word = false, blind = false, spectator = false, oldCard = false, oldCardUsed = false, needsWord = l.password >= 0, door = false, told = false, sentLanded = false, flowBlind = false, filmOn = false;
+        double filmFrom = -1;
+        // As in Arrival: it stays as it is until the next tick, also over pictures without one.
+        boolean moving = true;
+        int steps = 0, clocks = 0, settled = 0;
+        Flight.Phase last = null;
+        calm.reset(0);
+        latch.begin(0, l.speaks && !old);
+        // The server lets the player into its world a moment before the first word of it arrives.
+        if (!old && l.speaks) shelter.joins(0, 0, 0);
+        double oldShelterUntil = -1;
+        while (now < 420) {
+            double took = l.picture.applyAsDouble(now);
+            now += took;
+            double t = now;
+            // --- what the server has sent, in one go, as the game does it
+            if (l.speaks && !word && now >= l.arrives.applyAsDouble(l.word)) {
+                word = true;
+                if (needsWord) { spectator = true; blind = true; }
+                if (l.film) { filmOn = true; if (!old) latch.word(false, false); }
+                else if (!old) latch.word(l.card, s.cardAt >= 0);
+                else if (l.card) oldCard = true;
+            }
+            if (needsWord && word && !door && now >= l.arrives.applyAsDouble(l.word + 0.1)) { door = true; if (!old && latch.clicked()) latch.back(); }
+            while (l.arrives.applyAsDouble(clocks + 0.4) <= now) { calm.clock(now, 20L * clocks + 8); clocks++; }
+            int got = 0;
+            for (int i = 0; i < 9; i++) if (now >= l.arrives.applyAsDouble(l.landFrom + (l.landTo - l.landFrom) * i / 8.0) + 0.15) got++;
+            double land = Math.min(l.landMost, got / 9.0);
+            boolean ground = land > 0, away = now >= l.awayFrom && now < l.awayTo;
+            // --- cut off
+            if (l.cut >= 0 && now >= l.cut) {
+                flight.stop(); latch.clear(); shelter.acts(); pending = false;
+                s.leftovers = flight.phase() != null || latch.at() != Latch.At.NONE;
+                s.end = now;
+                return s;
+            }
+            // --- ticks
+            residual += took / 0.05;
+            int ticks = Math.min(10, (int) residual);
+            residual -= (int) residual;
+            for (int k = 0; k < ticks; k++) {
+                moving = old ? true : stride.step(now);
+                // the loading screen: the land under the player, a spectator, or the game's own 30 seconds. SKM4 Flow 1.5.2 doesn't let those pass.
+                if (loading) {
+                    boolean ready = ground || spectator;
+                    if (ready || now > 30 && (old || !pending || now > 120)) { loading = false; s.loadingGone = now; }
+                }
+                if (loading) continue;
+                // Flow first, as in the game
+                boolean holds = old ? oldCard && !spectator || filmOn : !leaving && (latch.at() != Latch.At.NONE || door && needsWord) && !spectator || filmOn;
+                if (!holds) {
+                    if (pending) { pending = false; flight.begin(); if (!spectator) { s.flights++; s.begun = now; oldSky = 0; } }
+                    else if (flowBlind && !spectator && flight.phase() == null) { flowBlind = false; flight.begin(); s.flights++; s.begun = now; oldSky = 0; }
+                    else if (flight.phase() != null) {
+                        if (spectator) { flight.stop(); flowBlind = true; calm.again(); }
+                        else {
+                            boolean sky = flight.phase() == Flight.Phase.SKY, ready;
+                            if (old) { oldSky++; ready = sky && (land >= 1 || oldSky >= 160); moving = ++steps <= 5; }
+                            else ready = sky && calm.there(now, (float) land, !away);
+                            if (moving) switch (flight.step(ready)) {
+                                case LEAVE -> { flight.glide(); s.down = now; s.landAtDown = land; }
+                                case OPEN -> flight.enter();
+                                case OVER -> { flight.stop(); s.over = now; }
+                                default -> {}
+                            }
+                        }
+                    }
+                }
+                // then the film (made up: it asks for a click, and takes ten seconds)
+                if (filmOn) {
+                    if (filmFrom < 0 && land > 0.75) filmFrom = now;
+                    if (filmFrom >= 0 && now - filmFrom > 10) { filmOn = false; s.clicked = now; }
+                }
+                // then the card
+                if (old) {
+                    if (oldCard && !spectator) {
+                        if (s.cardAt < 0) s.cardAt = now;
+                        if (cardAsks < 0) cardAsks = s.cardAsks = now + 1;
+                        if (oldClick < 0 && !needsWord && now > cardAsks + l.click) { oldClick = now; s.clicked = now; oldShelterUntil = now + 12; }
+                        if (oldClick >= 0 && now - oldClick > 0.45) oldCard = false;
+                    }
+                } else if (leaving) { leaving = false; latch.clear(); }
+                else {
+                    Latch.At before = latch.at();
+                    if (before != Latch.At.NONE && s.cardAt < 0) s.cardAt = now;
+                    if (before != Latch.At.NONE && !(spectator && before != Latch.At.WORD)) {
+                        if (latch.tick(now, !away, ground, () -> calm.there(t, (float) land, !away))) { leaving = true; if (told) shelter.enters(ms(now), 0, 0); }
+                        if (latch.at() == Latch.At.ASKS && !spectator) {
+                            if (!told) { told = true; shelter.card(0, 0); }
+                            if (++settled >= 20 && cardAsks < 0) cardAsks = s.cardAsks = now;
+                            if (cardAsks >= 0 && now > cardAsks + l.click && latch.click()) s.clicked = now;
+                        }
+                        if (before == Latch.At.WORD && latch.clicked()) s.clicked = now;
+                    }
+                }
+                // the password
+                if (needsWord && door) {
+                    if (asksDoor < 0) asksDoor = now;
+                    if (now > asksDoor + l.password) {
+                        needsWord = false; spectator = blind = false;
+                        s.clicked = now;
+                        if (old) { oldClick = now + 0.24; oldShelterUntil = now + 12; } else { latch.password(false); told = true; shelter.joins(ms(now), 0, 0); shelter.card(0, 0); }
+                    }
+                }
+                if (!old && !sentLanded && !leaving && latch.at() == Latch.At.NONE && !pending && !flowBlind && flight.phase() == null && !filmOn && !spectator) { sentLanded = true; shelter.landed(ms(now), 0, 0); }
+                shelter.tick(ms(now), 0, 0);
+            }
+            // --- the picture
+            if (!old && latch.clicked()) latch.picture(Math.min(0.1, now - drawn));
+            drawn = now;
+            steps = 0;
+            Flight.Phase p = flight.phase();
+            boolean covered = old ? oldCard && !spectator : latch.at() != Latch.At.NONE && !leaving;
+            if (p != null && !spectator) {
+                if (last != null && p.ordinal() < last.ordinal()) s.order++;
+                double view = flight.all() + (moving ? residual : 1);
+                if (p != Flight.Phase.SKY || last != null) { double j = viewed < 0 ? 0 : view - viewed; if (p != Flight.Phase.SKY) s.jump = Math.max(s.jump, j); if (j < -1e-6) s.wrong.add("the picture went back by " + j); }
+                viewed = view;
+                if (covered) s.wrong.add("part of it played behind the card");
+                switch (p) { case SKY -> s.sky++; case GLIDE -> s.glide++; case FACE -> s.face++; case ENTER -> s.enter++; }
+                last = p;
+            } else { viewed = -1; last = null; }
+            // --- from harm: from the first moment until the player can act
+            boolean safe = old ? oldCard || now < oldShelterUntil : shelter.safe();
+            boolean acts = s.over >= 0;
+            if (!safe && !acts && !spectator && s.harm < 0 && l.speaks) s.harm = now;
+            if (acts && safe) s.safeUntil = now;
+            calm.picture(now);
+            stride.picture(now);
+            if (s.over >= 0 && now > s.over + 8) break;
+            if (!l.flow && s.clicked >= 0 && now > s.clicked + 40) break;
+        }
+        s.end = now;
+        return s;
+    }
+
+    static long ms(double s) { return (long) (s * 1000); }
+
+    static void judge(Login l, Seen s) {
+        if (l.cut >= 0) { if (s.leftovers) s.wrong.add("something is left after the connection was cut"); return; }
+        if (s.flights != 1) s.wrong.add("the entrance played " + s.flights + " times");
+        if (s.over < 0) { s.wrong.add("it never came to its end"); return; }
+        if (l.speaks && (l.card || l.film || l.password >= 0) && (s.clicked < 0 || s.begun < s.clicked)) s.wrong.add(s.clicked < 0 ? "all of it played before the click" : String.format("it began %.1f s before the click", s.clicked - s.begun));
+        if (s.landAtDown < 0.6 && s.down - Math.max(s.clicked, s.loadingGone) < 29) s.wrong.add(String.format("down with %.0f percent of the land", s.landAtDown * 100));
+        if (s.order > 0) s.wrong.add("phases out of order");
+        if (s.jump > 4.3) s.wrong.add(String.format("a jump of %.1f ticks between two pictures", s.jump));
+        if (Math.min(s.glide, Math.min(s.face, s.enter)) < 3) s.wrong.add("hardly a picture of it: " + s.glide + "/" + s.face + "/" + s.enter);
+        if (s.over > l.latest) s.wrong.add(String.format("over only after %.0f s", s.over));
+        if (s.harm >= 0) s.wrong.add(String.format("could be hurt at %.1f s", s.harm));
+        if (s.safeUntil > s.over + 4) s.wrong.add("safe for too long afterwards");
+    }
+
+    static Login login(String name, java.util.function.Consumer<Login> how) { Login l = new Login(name); how.accept(l); return l; }
+
+    /** Everything sent before "until" comes only then, all at once, and what follows is late by "behind" and catches up over ten seconds. */
+    static DoubleUnaryOperator slow(double until, double behind) { return t -> Math.max(until, t + Math.max(0.05, behind - Math.max(0, t + behind - until) * behind / 10)); }
+
+    public static void main(String[] a) {
+        List<Login> all = new ArrayList<>();
+        all.add(login("normal", l -> l.latest = 14));
+        all.add(login("the real one of 28 Dec 22:29: word after 33 s", l -> { l.arrives = slow(33, 30); l.latest = 65; }));
+        all.add(login("the real one of 28 Dec 22:28: word after 56 s", l -> { l.arrives = slow(56, 50); l.latest = 90; }));
+        all.add(login("slow server: 5 ticks a second", l -> { l.arrives = t -> t * 4 + 0.1; l.landTo = 4; l.latest = 45; }));
+        all.add(login("the server hangs for 12 s after the click", l -> { l.arrives = t -> t < 3.4 ? t + 0.05 : Math.max(t + 0.05, 16); l.landTo = 5; l.latest = 32; }));
+        all.add(login("slow computer: 6 pictures a second", l -> { l.picture = t -> 0.165; l.latest = 20; }));
+        all.add(login("very slow computer: 3 pictures a second", l -> { l.picture = t -> 0.33; l.latest = 45; }));
+        all.add(login("late card: the land is there, the word is not", l -> { l.word = 4; l.landFrom = 0.2; l.landTo = 1; l.latest = 20; }));
+        all.add(login("the word never comes", l -> { l.word = 1e6; l.landFrom = 0.5; l.latest = 25; }));
+        all.add(login("land that never comes, word there", l -> { l.landMost = 0.12; l.latest = 60; }));
+        all.add(login("land comes very slowly", l -> { l.landTo = 18; l.latest = 30; }));
+        all.add(login("one corner of the land is never drawn", l -> { l.landMost = 8 / 9.0; l.latest = 20; }));
+        all.add(login("password", l -> { l.password = 6; l.latest = 25; }));
+        all.add(login("late password: asked for after 40 s, typed after 400 ticks", l -> { l.password = 20; l.arrives = slow(40, 30); l.latest = 100; }));
+        all.add(login("password found after 6 minutes", l -> { l.password = 360; l.latest = 380; }));
+        all.add(login("new player with the film", l -> { l.film = true; l.latest = 30; }));
+        all.add(login("new player, word after 50 s", l -> { l.film = true; l.arrives = slow(50, 40); l.latest = 100; }));
+        all.add(login("a server without our mods", l -> { l.speaks = false; l.latest = 14; }));
+        all.add(login("without our mods, and slow", l -> { l.speaks = false; l.arrives = slow(40, 30); l.latest = 75; }));
+        all.add(login("card switched off", l -> { l.card = false; l.latest = 14; }));
+        all.add(login("looks away for 60 s after the click", l -> { l.landTo = 8; l.awayFrom = 4.2; l.awayTo = 64; l.latest = 80; }));
+        for (double at = 1; at <= 12; at += 0.25) { double h = at; all.add(login("hiccup of 5 s at " + h, l -> { l.picture = t -> t < h && t + 1 / 60.0 >= h ? 5 : 1 / 60.0; l.latest = 25; })); }
+        for (double at = 3; at <= 11; at += 0.5) { double h = at; all.add(login("stutter of 2 s (0.4 s each) at " + h, l -> { l.picture = t -> t >= h && t < h + 2 ? 0.4 : 1 / 60.0; l.latest = 30; })); }
+        for (double at = 0.1; at <= 13; at += 0.3) { double h = at; all.add(login("cut off at " + h, l -> l.cut = h)); }
+        for (double at = 0.5; at <= 70; at += 3.1) { double h = at; all.add(login("slow, cut off at " + h, l -> { l.arrives = slow(40, 30); l.cut = h; })); }
+
+        int bad = 0, oldBad = 0, n = 0;
+        System.out.printf("%-60s %7s %7s %7s %7s %7s %6s %6s  %s%n", "login", "loaded", "card", "click", "begins", "over", "land", "jump", "");
+        for (Login l : all) {
+            Seen s = play(l, false);
+            judge(l, s);
+            n++;
+            if (!s.wrong.isEmpty()) bad++;
+            boolean one = !l.name.startsWith("hiccup") && !l.name.startsWith("stutter") && !l.name.contains("cut off");
+            if (one || !s.wrong.isEmpty()) print(l, s);
+            if (one) { Seen o = play(l, true); judge(l, o); if (!o.wrong.isEmpty()) { oldBad++; System.out.println("      before: " + o.wrong.stream().distinct().toList()); } }
+        }
+        System.out.printf("%n%d logins, %d wrong. With the old rules %d of the named ones are wrong.%n", n, bad, oldBad);
+        // The two real logins have to fail with the old rules, or this test is blind.
+        for (int i = 1; i <= 2; i++) { Seen o = play(all.get(i), true); judge(all.get(i), o); if (o.wrong.stream().noneMatch(w -> w.contains("before the click"))) { System.out.println("THE TEST IS BLIND: " + all.get(i).name); bad++; } }
+        System.exit(bad == 0 ? 0 : 1);
+    }
+
+    static void print(Login l, Seen s) {
+        System.out.printf("%-60s %7.1f %7.1f %7.1f %7.1f %7.1f %5.0f%% %6.2f  %s%n", l.name, s.loadingGone, s.cardAsks, s.clicked, s.begun, s.over, s.landAtDown * 100, s.jump, s.wrong.isEmpty() ? "ok" : s.wrong.stream().distinct().toList());
+    }
+}

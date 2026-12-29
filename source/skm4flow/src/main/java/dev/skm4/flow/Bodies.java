@@ -164,7 +164,7 @@ final class Bodies {
             pushed = squash || lift > 0;
             if (pushed) e.getPoseStack().pushPose();
             if (squash) {
-                float t = pop.age + e.getPartialTick();
+                float t = pop.age + between(pop.id, e.getPartialTick());
                 float s = 0.2F * (float) Math.exp(-t * 0.35) * Mth.cos(t * 1.25F);
                 e.getPoseStack().scale(1 + s, 1 - s, 1 + s);
             }
@@ -236,9 +236,12 @@ final class Bodies {
 
     /** How much of the crown is there, 0 to 1. */
     private static float crownOf(UUID id, float partial) {
-        for (Crown c : CROWNS) if (c.id.equals(id)) return Flow.smooth((c.age + partial) / 6) * (1 - Flow.smooth((c.age + partial - CROWN + 8) / 8));
+        for (Crown c : CROWNS) if (c.id.equals(id)) return Flow.smooth((c.age + between(id, partial)) / 6) * (1 - Flow.smooth((c.age + between(id, partial) - CROWN + 8) / 8));
         return 0;
     }
+
+    /** In between two ticks. The own figure stands still while the entrance does, see Arrival. */
+    private static float between(UUID id, float partial) { return Arrival.rests(id) ? 1 : partial; }
 
     private static Pop popOf(UUID id) {
         for (Pop p : POPS) if (p.id.equals(id)) return p;
@@ -257,6 +260,7 @@ final class Bodies {
         ticks++;
         for (Iterator<Body> it = BODIES.iterator(); it.hasNext(); ) {
             Body b = it.next();
+            boolean rests = Arrival.rests(b.id);
             if (b.gather) {
                 if (mc.level.getPlayerByUUID(b.id) instanceof AbstractClientPlayer p && stillFits(p)) b.follow(p);
                 else {
@@ -264,6 +268,7 @@ final class Bodies {
                     if (b.id.equals(mc.player.getUUID())) Arrival.popped();
                     continue;
                 }
+                if (rests) continue;
                 if (b.age == 0) mc.level.playLocalSound(b.pos.x, b.pos.y + 1, b.pos.z, SoundEvents.BREEZE_WHIRL, SoundSource.PLAYERS, 0.7F, 1.1F, false);
                 if (b.age % 4 == 0 && b.age >= 16) chime(b, 0.9F + 0.9F * b.age / GATHER, 0.35F);
             } else if (b.age == 6) {
@@ -286,8 +291,8 @@ final class Bodies {
                 }
             }
         }
-        POPS.removeIf(p -> ++p.age >= Petals.FALL);
-        CROWNS.removeIf(c -> ++c.age >= CROWN);
+        POPS.removeIf(p -> !Arrival.rests(p.id) && ++p.age >= Petals.FALL);
+        CROWNS.removeIf(c -> !Arrival.rests(c.id) && ++c.age >= CROWN);
         watch(mc);
         announceReady();
     }
@@ -417,7 +422,7 @@ final class Bodies {
         for (Body b : BODIES) {
             boolean admin = Admins.KNOWN.contains(b.id);
             if (!seen(view, b.pos, admin)) continue;
-            float t = Math.min(1, (b.age + partial) / b.life());
+            float t = Math.min(1, (b.age + between(b.id, partial)) / b.life());
             int light = LevelRenderer.getLightColor(mc.level, BlockPos.containing(b.pos.add(0, 1, 0)));
             RenderType type = RenderType.entityCutoutNoCull(b.skin.texture());
             ps.pushPose();
@@ -436,7 +441,7 @@ final class Bodies {
         }
         for (Pop p : POPS) {
             boolean admin = Admins.KNOWN.contains(p.id);
-            if (seen(view, p.at, admin)) petals(ps, buffers, p.at, cam, p.scale, Petals.Act.FALL, p.age + partial, admin,
+            if (seen(view, p.at, admin)) petals(ps, buffers, p.at, cam, p.scale, Petals.Act.FALL, p.age + between(p.id, partial), admin,
                     LevelRenderer.getLightColor(mc.level, BlockPos.containing(p.at.add(0, 0.5, 0))));
         }
         if (FlowConfig.cubes()) cubes(ps, buffers, cam, partial);
@@ -463,7 +468,7 @@ final class Bodies {
         for (Body b : BODIES) {
             boolean admin = Admins.KNOWN.contains(b.id), sparse = sparse(b.pos, cam);
             if (!seen(view, b.pos, admin)) continue;
-            float t = Math.min(1, (b.age + partial) / b.life());
+            float t = Math.min(1, (b.age + between(b.id, partial)) / b.life());
             if (!sparse) {
                 ps.pushPose();
                 stand(ps, b, cam);
@@ -481,7 +486,7 @@ final class Bodies {
         for (Pop p : POPS) {
             boolean admin = Admins.KNOWN.contains(p.id);
             if (!seen(view, p.at, admin)) continue;
-            float t = p.age + partial;
+            float t = p.age + between(p.id, partial);
             ps.pushPose();
             ps.translate(p.at.x - cam.x, p.at.y - cam.y, p.at.z - cam.z);
             ps.scale(p.scale, p.scale, p.scale);
@@ -499,10 +504,10 @@ final class Bodies {
     private static void cubes(PoseStack ps, MultiBufferSource.BufferSource buffers, Vec3 cam, float partial) {
         RenderType type = RenderType.entityCutoutNoCull(WHITE);
         VertexConsumer vc = buffers.getBuffer(type);
-        for (Body b : BODIES) if (b.gather && Admins.KNOWN.contains(b.id)) shaft(ps, vc, b, cam, b.age + partial);
+        for (Body b : BODIES) if (b.gather && Admins.KNOWN.contains(b.id)) shaft(ps, vc, b, cam, b.age + between(b.id, partial));
         for (Pop p : POPS) {
             if (p.age >= SPARKS) continue;
-            float k = Math.min(1, (p.age + partial) / SPARKS);
+            float k = Math.min(1, (p.age + between(p.id, partial)) / SPARKS);
             RandomSource r = RandomSource.create(p.seed);
             boolean admin = Admins.KNOWN.contains(p.id);
             for (int i = 0; i < (admin ? 60 : 30); i++) {
@@ -587,7 +592,7 @@ final class Bodies {
         Minecraft mc = Minecraft.getInstance();
         if (!(mc.level.getPlayerByUUID(c.id) instanceof AbstractClientPlayer p) || p.isInvisible() || hidden(c.id)) return;
         if (p == mc.player && !mc.gameRenderer.getMainCamera().isDetached()) return;
-        float t = c.age + partial, come = Flow.out(t / 8), gone = Flow.smooth((t - CROWN + 12) / 12), alpha = Flow.smooth(t / 4) * (1 - gone);
+        float t = c.age + between(c.id, partial), come = Flow.out(t / 8), gone = Flow.smooth((t - CROWN + 12) / 12), alpha = Flow.smooth(t / 4) * (1 - gone);
         if (alpha < 0.03F) return;
         Vec3 at = p.getPosition(partial);
         float scale = p.getBbHeight() / 1.8F;

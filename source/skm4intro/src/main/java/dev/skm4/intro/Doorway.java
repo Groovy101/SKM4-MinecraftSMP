@@ -9,7 +9,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
@@ -21,22 +20,12 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * Looks after players who are back in the world but still have "Click to play" in front of them. Nothing hurts them for as long as that takes, which is no more
- * than somebody gets who has not joined yet. A changed client can't make a weapon of it: it comes once per login and soon after it, and whoever does something or walks away is in the game.
+ * Looks after players who are in the world already, but whose own game is still loading, or has "Click to play" or the entrance in front of them. Nothing hurts them for as long
+ * as that takes, which is no more than somebody gets who has not joined yet. A changed client can't make a weapon of it: it comes once per login, and whoever does something or walks away is in the game.
  */
 final class Doorway {
-    /** The card has to come so soon after the login, or after the password. */
-    private static final long COMING_MILLIS = 120_000;
-    /** After the click, for SKM4 Flow's entrance. */
-    private static final long LANDING_MILLIS = 12_000;
-    /** How far the body may be from where it was, in blocks to the side: water can carry somebody who can't steer. After the click it is their own feet. */
-    private static final double DRIFT = 24, STEP = 3;
-
-    private record Stay(Vec3 at, double reach, long until) {}
-
-    /** Just logged in, and when. */
-    private static final Map<UUID, Long> FRESH = new HashMap<>();
-    private static final Map<UUID, Stay> STAYS = new HashMap<>();
+    /** Everybody online whose game has this mod. How long it lasts is in Shelter. */
+    private static final Map<UUID, Shelter> SHELTERS = new HashMap<>();
 
     /** What the player has been asked for last, see IntroNet.Door. */
     private static final Map<UUID, Integer> ASKED = new HashMap<>();
@@ -46,8 +35,12 @@ final class Doorway {
     static void register() {
         find();
         var bus = NeoForge.EVENT_BUS;
-        bus.addListener((PlayerEvent.PlayerLoggedInEvent e) -> { STAYS.remove(e.getEntity().getUUID()); FRESH.put(e.getEntity().getUUID(), System.currentTimeMillis()); });
-        bus.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> { UUID id = e.getEntity().getUUID(); FRESH.remove(id); STAYS.remove(id); ASKED.remove(id); TRIED.remove(id); });
+        bus.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
+            SHELTERS.remove(e.getEntity().getUUID());
+            // A game without this mod never says when it is ready.
+            if (e.getEntity() instanceof ServerPlayer p && p.connection.hasChannel(IntroNet.Offer.TYPE)) joins(p);
+        });
+        bus.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> { UUID id = e.getEntity().getUUID(); SHELTERS.remove(id); ASKED.remove(id); TRIED.remove(id); });
         bus.addListener((LivingIncomingDamageEvent e) -> { if (e.getEntity() instanceof ServerPlayer p && here(p) && !e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) e.setCanceled(true); });
         bus.addListener((LivingChangeTargetEvent e) -> { if (e.getNewAboutToBeSetTarget() instanceof ServerPlayer p && here(p)) e.setCanceled(true); });
         bus.addListener((AttackEntityEvent e) -> forget(e.getEntity()));
@@ -62,19 +55,21 @@ final class Doorway {
     /** In your own world client and server share this memory, so only the server's side counts. */
     private static void forget(Player p) {
         if (!(p instanceof ServerPlayer) || p.isSpectator()) return;
-        FRESH.remove(p.getUUID());
-        STAYS.remove(p.getUUID());
+        Shelter s = SHELTERS.get(p.getUUID());
+        if (s != null) s.acts();
     }
+
+    private static void joins(ServerPlayer p) { SHELTERS.computeIfAbsent(p.getUUID(), id -> new Shelter()).joins(System.currentTimeMillis(), p.getX(), p.getZ()); }
 
     private static void tick(ServerPlayer p) {
         // A server with passwords keeps players as blind spectators until they have typed theirs. Their time begins after that.
         boolean blind = p.isSpectator() && p.hasEffect(MobEffects.BLINDNESS);
         if (blind || ASKED.containsKey(p.getUUID())) ask(p);
+        Shelter s = SHELTERS.get(p.getUUID());
+        if (s == null) return;
         // Also for somebody who clicked the card before the password was asked for: they get it once more.
-        if (blind && ASKED.containsKey(p.getUUID())) FRESH.put(p.getUUID(), System.currentTimeMillis());
-        else if (blind) FRESH.computeIfPresent(p.getUUID(), (id, since) -> System.currentTimeMillis());
-        Stay s = STAYS.get(p.getUUID());
-        if (s != null && (System.currentTimeMillis() > s.until || Math.hypot(p.getX() - s.at.x, p.getZ() - s.at.z) > s.reach)) STAYS.remove(p.getUUID());
+        if (blind && (ASKED.containsKey(p.getUUID()) || s.at() == Shelter.At.JOINS)) joins(p);
+        s.tick(System.currentTimeMillis(), p.getX(), p.getZ());
     }
 
     /** Tells the client when MixAuth waits for a password, and when it is content. */
@@ -129,15 +124,16 @@ final class Doorway {
 
     /** The client's word. */
     static void state(ServerPlayer p, int state) {
-        UUID id = p.getUUID();
-        if (state == IntroServer.WAITING) {
-            Long since = FRESH.remove(id);
-            if (since != null && System.currentTimeMillis() - since < COMING_MILLIS) STAYS.put(id, new Stay(p.position(), DRIFT, Long.MAX_VALUE));
-        } else if (state == IntroServer.ENTERED) {
-            // Only once: afterwards the time runs out.
-            STAYS.computeIfPresent(id, (i, s) -> s.until < Long.MAX_VALUE ? s : new Stay(p.position(), STEP, System.currentTimeMillis() + LANDING_MILLIS));
-        }
+        Shelter s = SHELTERS.get(p.getUUID());
+        if (s == null) return;
+        long now = System.currentTimeMillis();
+        if (state == IntroServer.WAITING) s.card(p.getX(), p.getZ());
+        else if (state == IntroServer.ENTERED) s.enters(now, p.getX(), p.getZ());
+        else if (state == IntroServer.LANDED) s.landed(now, p.getX(), p.getZ());
     }
 
-    static boolean here(ServerPlayer p) { return STAYS.containsKey(p.getUUID()); }
+    static boolean here(ServerPlayer p) {
+        Shelter s = SHELTERS.get(p.getUUID());
+        return s != null && s.safe();
+    }
 }

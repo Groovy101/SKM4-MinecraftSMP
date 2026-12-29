@@ -93,7 +93,11 @@ final class Cover {
         take();
     }
 
-    private static void set(Mode m) { mode = m; since = Flow.now(); }
+    /** How far the breaking picture is, in milliseconds that somebody has seen. After a hiccup it goes on from where it was, like the entrance behind it. */
+    private static double broken, shown;
+    private static final double PICTURE_STEP = 100;
+
+    private static void set(Mode m) { mode = m; since = shown = Flow.now(); broken = 0; }
 
     static void clear() {
         mode = Mode.NONE;
@@ -138,7 +142,10 @@ final class Cover {
 
     private static void render() {
         Minecraft mc = Minecraft.getInstance();
-        float t = (float) (Flow.now() - since);
+        double now = Flow.now();
+        broken += Math.min(now - shown, PICTURE_STEP);
+        shown = now;
+        float t = (float) (mode == Mode.PICTURE ? broken : now - since);
         if (mode == Mode.HOLD && ready()) { set(Mode.SHEET); t = 0; Guest.show(); }
         if (mode == Mode.FREEZE && (!(mc.screen instanceof ProgressScreen) || t > FREEZE_MAX)) { set(Mode.FADE); t = 0; }
         if (mode == Mode.FADE && t > FADE || mode == Mode.PICTURE && t > BREAK || mode == Mode.SHEET && t > SHEET) { clear(); return; }

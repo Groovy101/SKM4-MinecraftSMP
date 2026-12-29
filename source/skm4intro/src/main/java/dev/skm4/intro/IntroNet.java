@@ -64,6 +64,9 @@ public final class IntroNet {
         r.playToServer(State.TYPE, State.CODEC, (p, ctx) -> { if (ctx.player() instanceof ServerPlayer sp) IntroServer.state(sp, p.state); });
     }
 
+    /** Whether this server will say if the player is new. */
+    public static boolean speaks(net.neoforged.neoforge.common.extensions.ICommonPacketListener c) { return c.hasChannel(Offer.TYPE); }
+
     /** Whether this server knows the card for the password. */
     public static boolean asksHere(net.neoforged.neoforge.common.extensions.ICommonPacketListener c) { return c.hasChannel(Door.TYPE); }
 

@@ -29,8 +29,12 @@ final class Overlay {
         Titles.prompt(g, Component.translatable("skm4intro.begin"), shown * (0.62F + 0.38F * beat(t)), width, height);
     }
 
-    /** "Click to play", or the place for the password. t: seconds the card is there. spin: seconds the flower is ahead. burst, out: seconds since the flower may burst and since the words go, below 0 before. bump: 0 to 1, a key was pressed. leanX, leanY: where the mouse is, -1 to 1. */
-    static void play(GuiGraphics g, String name, float t, float spin, float burst, float out, float words, float bump, float leanX, float leanY, int width, int height) {
+    /**
+     * "Click to play", or the place for the password. t, named: seconds the card and the name on it are there. spin: seconds the flower is ahead. burst, out: seconds since the flower may
+     * burst and since the words go, below 0 before. words, wait: how much of the request to click and of the line about loading is to be seen. bump: 0 to 1, a key was pressed.
+     * leanX, leanY: where the mouse is, -1 to 1.
+     */
+    static void play(GuiGraphics g, String name, float t, float named, float spin, float burst, float out, float words, float wait, float bump, float leanX, float leanY, int width, int height) {
         g.fill(0, 0, width, height, 0xFF000000);
         // Under the finger the flower gives way a little, then it bursts.
         float size = 1 + bump - 0.2F * Ease.window(burst, 0, 0.08F, 0.08F, 0.2F), x = width / 2F, y = height / 2F, far = height * 0.016F;
@@ -40,9 +44,10 @@ final class Overlay {
         g.pose().translate(-x, -y, 0);
         ring(g, t + spin, Ease.smooth(t, 0, 0.7F), Ease.span(burst, 0.08F, 0.65F), width, height);
         g.pose().popPose();
-        float a = Ease.smooth(t, 0.1F, 0.6F) * (1 - Ease.smooth(out, 0, 0.2F));
+        float gone = 1 - Ease.smooth(out, 0, 0.2F), a = Ease.smooth(named, 0.1F, 0.6F) * gone;
         Titles.name(g, name, a, width, height);
         if (words > 0) Titles.prompt(g, Component.translatable("skm4intro.play"), a * words * (0.62F + 0.38F * beat(t)), 0.755F, width, height);
+        if (wait > 0) Titles.prompt(g, Component.translatable("skm4intro.wait"), wait * (0.42F + 0.2F * beat(t)), 0.755F, width, height);
     }
 
     /** One petal, golden or cream in turn, for a letter that nobody should read. */

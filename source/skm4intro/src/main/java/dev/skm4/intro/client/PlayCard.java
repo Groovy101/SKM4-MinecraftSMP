@@ -15,13 +15,11 @@ import net.neoforged.fml.ModList;
 
 /**
  * "Click to play", for everybody who has been here before. The sister of the card in front of the film: whoever is new gets that one, so nobody ever sees two.
- * Whoever has to type a password does it on this card (Password), and a right one opens it. SKM4 Flow's entrance waits behind it, and until the click the server keeps the player from harm (Doorway).
+ * Whoever has to type a password does it on this card (Password), and a right one opens it. SKM4 Flow's entrance waits behind it, and the server keeps the player from harm (Doorway).
+ * On a slow connection the flower is there before the server has said which card it is, and it stays after the click until the game has caught up: nothing of the entrance may play unseen.
+ * What comes after what is in Latch.
  */
 final class PlayCard {
-    /** Seconds from the click until the card breaks into the world. */
-    private static final double OPENING = 0.45;
-    /** After a password the petals of it fly into the flower first. */
-    private static final double HOME = 0.24;
     /** A click or key that was meant for something before the card doesn't count. */
     private static final double DEAF = 0.35;
     /**
@@ -34,19 +32,23 @@ final class PlayCard {
     /** So many ticks the card waits for the server to ask for the password on it. */
     private static final int PATIENT = 400;
 
-    /** The card is still to come, or there. */
-    private static boolean pending;
+    /** So many ticks after the loading screen a spectator gets the flower too, if the server hasn't said anything by then. Usually it has. */
+    private static final int BLINK = 3;
+
+    private static final Latch LATCH = new Latch();
     /** The player had to type a password in the chat first, because the server doesn't ask for this card. */
     private static boolean blind;
     private static PlayScreen screen;
-    /** When it was first seen, last opened, and clicked. Below 0: not yet. */
-    private static double since, opened, clicked;
+    /** When it was first seen, last opened, and when the name came onto it. Below 0: not yet. */
+    private static double since, opened, named;
+    /** How much of the line about loading is to be seen. */
+    private static float loading;
+    /** The server knows that the card is up. */
+    private static boolean told;
     private static boolean armed;
     private static int late, settled;
     /** When the card began to ask for the click. Below 0: not yet. */
     private static double calls;
-    /** The password was right just now. */
-    private static boolean typed;
     /** The film for somebody new comes next. It begins with the same flower, so this one doesn't burst. */
     private static boolean film;
     /** Over, but in front for one more tick: SKM4 Flow only begins at its next one, and until then the world would flash up. */
@@ -58,37 +60,53 @@ final class PlayCard {
 
     private PlayCard() {}
 
-    /** The server has said that this player is not new. */
-    static void offer() {
+    /** A new login. The server's word is on its way, but on a slow connection it can take a minute, and until then nobody knows what comes next. */
+    static void begin(net.neoforged.neoforge.common.extensions.ICommonPacketListener c) {
         clear();
+        LATCH.begin(now(), (IntroConfig.click() || IntroConfig.play()) && IntroNet.speaks(c));
+    }
+
+    /** The server's word. film: the player is new, and the film comes instead of this card. */
+    static void word(boolean film) {
         // A world of your own needs no door.
-        pending = IntroConfig.click() && !Minecraft.getInstance().hasSingleplayerServer();
+        boolean card = !film && IntroConfig.click() && !Minecraft.getInstance().hasSingleplayerServer(), seen = since >= 0;
+        if (!LATCH.word(card, seen && !film)) {
+            if (card) SKM4Intro.LOG.info("[SKM4 Intro] The server's word came when nobody waited for it any more, so there is no click to play");
+            return;
+        }
+        late = settled = 0;
+        if (film && seen) handOver();
     }
 
     /** Whatever happens: without it there is no card, and PlayScreen closes itself. */
     static void clear() {
-        pending = blind = armed = typed = film = leaving = false;
+        LATCH.clear();
+        blind = armed = film = leaving = told = false;
         screen = null;
-        since = opened = clicked = calls = -1;
+        since = opened = named = calls = -1;
         late = settled = 0;
-        leanX = leanY = spin = 0;
+        leanX = leanY = spin = loading = 0;
     }
 
     /** The server wants a password. If the player has already clicked, or the card is just going, it is a new card. */
     static void ask() {
-        if (clicked < 0 && !leaving) return;
+        if (!LATCH.clicked() && !leaving) return;
         SKM4Intro.LOG.info("[SKM4 Intro] The password is asked for after the click, so the card is there again");
         unclick();
     }
 
     private static void unclick() {
-        clicked = calls = -1;
+        LATCH.back();
+        calls = -1;
         settled = 0;
-        armed = typed = film = leaving = false;
-        since = opened = drawn = now();
+        armed = film = leaving = told = false;
+        since = opened = named = drawn = now();
     }
 
-    static boolean pending() { return pending && !leaving || Password.needed(); }
+    static boolean pending() { return LATCH.at() != Latch.At.NONE && !leaving || Password.needed(); }
+
+    /** Also in its last moment. */
+    static boolean busy() { return leaving || pending(); }
 
     private static boolean up() { return pending() && screen != null && Minecraft.getInstance().screen == screen; }
 
@@ -120,41 +138,71 @@ final class PlayCard {
         if (!pending() || mc.player == null || mc.level == null) return;
         if (Password.needed()) {
             if (up() || !ready(mc)) return;
-            if (since < 0) since = drawn = now();
-            opened = now();
-            mc.setScreen(screen = new PlayScreen());
+            if (named < 0) named = now();
+            open(mc);
             return;
         }
+        if (mc.screen instanceof net.minecraft.client.gui.screens.ReceivingLevelScreen) return;
         // Whoever is needed in the game is let in at once.
         if (!mc.player.isAlive() || mc.player.hurtTime > 0) { give("the player is needed in the game"); return; }
-        if (mc.player.isSpectator()) {
+        boolean word = LATCH.at() == Latch.At.WORD;
+        if (word) {
+            if (!up() && mc.screen == null && mc.getOverlay() == null && (!mc.player.isSpectator() || ++late > BLINK)) {
+                if (since < 0) SKM4Intro.LOG.info("[SKM4 Intro] The world is there, but the server hasn't said yet what comes next");
+                open(mc);
+            }
+        } else if (mc.player.isSpectator()) {
             blind |= mc.player.hasEffect(MobEffects.BLINDNESS);
             if (blind && up()) {
                 // The server's word that this card is wanted waits behind all that is sent at a login, up to ten seconds on a slow computer. The flower stays until then.
-                if (clicked >= 0) unclick();
+                if (LATCH.clicked()) unclick();
                 calls = -1;
                 // Or the password is typed in the chat, and the card is in the way.
                 if (!asksHere(mc) || ++late > PATIENT) { since = -1; mc.setScreen(null); }
             }
-            if (!blind && ++late > WATCHER) give("a spectator");
+            if (!blind && ++late > (up() ? SETTLE : WATCHER)) give("a spectator");
             return;
         }
-        if (clicked >= 0) { if (now() - clicked >= OPENING + (typed && !film ? HOME : 0)) enter(mc); return; }
-        if (up() && ++settled >= SETTLE && calls < 0) calls = now();
+        Latch.At before = LATCH.at();
+        if (LATCH.tick(now(), up(), mc.level.hasChunkAt(mc.player.blockPosition()), Entrance::settled)) { enter(mc); return; }
+        if (word && LATCH.clicked()) SKM4Intro.LOG.info("[SKM4 Intro] The server never said what comes next, so the player is let in");
+        if (before != Latch.At.OPENS && LATCH.at() == Latch.At.OPENS && !LATCH.typed()) Score.sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F, 0.8F);
+        if (word) return;
+        if (LATCH.clicked()) {
+            // Back from the pause menu, or from whatever else went first.
+            if (!up() && ready(mc)) open(mc);
+            return;
+        }
+        if (up()) {
+            ask(mc);
+            if (++settled >= SETTLE && calls < 0) calls = now();
+            return;
+        }
         // Anything else that opens goes first, and the card is there again afterwards.
-        if (up() || !ready(mc)) return;
+        if (!ready(mc)) return;
         // Out of the blindness: that picture breaks away. After the loading screen it already does, and after a menu nothing should fly about.
         if (blind) shatter();
         blind = false;
+        open(mc);
+        ask(mc);
+    }
+
+    private static void open(Minecraft mc) {
         opened = now();
         armed = false;
-        if (since < 0) {
-            since = drawn = opened;
-            tell(IntroServer.WAITING);
-            SKM4Intro.LOG.info("[SKM4 Intro] Click to play");
-        }
+        if (since < 0) since = drawn = opened;
         mc.setScreen(screen = new PlayScreen());
     }
+
+    /** The card asks for the click from now on. */
+    private static void ask(Minecraft mc) {
+        if (named < 0) named = now();
+        if (told) return;
+        waits();
+        SKM4Intro.LOG.info("[SKM4 Intro] Click to play");
+    }
+
+    private static void waits() { told = true; tell(IntroServer.WAITING); }
 
     /** The password was right, and that is as good as a click. */
     static void opened() {
@@ -163,9 +211,8 @@ final class PlayCard {
         // An admin who was a spectator before is one again.
         if (since < 0 || mc.player == null || mc.player.isSpectator()) { clear(); return; }
         film = Intro.expected();
-        pending = typed = true;
-        clicked = now();
-        if (!film) { tell(IntroServer.WAITING); tell(IntroServer.ENTERED); }
+        LATCH.password(film);
+        if (!film) waits();
         Score.sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F, 0.8F);
     }
 
@@ -174,28 +221,37 @@ final class PlayCard {
     /** No card after all. */
     private static void give(String why) {
         SKM4Intro.LOG.info("[SKM4 Intro] No click to play: {}", why);
-        boolean told = since >= 0;
+        boolean known = told;
         clear();
-        if (told) tell(IntroServer.ENTERED);
+        if (known) tell(IntroServer.ENTERED);
     }
 
     private static void enter(Minecraft mc) {
-        if (film) Intro.goOn((float) (now() - since) + spin);
+        if (film) { handOver(); return; }
+        if (told) tell(IntroServer.ENTERED);
+        leave(mc);
+    }
+
+    /** The film's own card goes on with the same flower. */
+    private static void handOver() {
+        film = true;
+        Intro.goOn((float) (now() - since) + spin);
+        leave(Minecraft.getInstance());
+    }
+
+    private static void leave(Minecraft mc) {
         leaving = true;
         if (mc.screen == screen) mc.setScreen(null);
     }
 
     /** A click, Space or Enter. */
     static void go() {
-        if (!armed || clicked >= 0 || Password.needed()) return;
-        clicked = now();
-        tell(IntroServer.ENTERED);
+        if (!armed || Password.needed() || !LATCH.click()) return;
         Score.sound(SoundEvents.UI_BUTTON_CLICK.value(), 1, 0.25F);
-        Score.sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F, 0.8F);
     }
 
     /** Escape: the pause menu with its way out. "Back to game" leads back to the card. */
-    static void pause() { if (clicked < 0) Minecraft.getInstance().setScreen(new PauseScreen(true)); }
+    static void pause() { if (LATCH.at() != Latch.At.OPENS) Minecraft.getInstance().setScreen(new PauseScreen(true)); }
 
     /** The flower leans towards the mouse. */
     static void draw(GuiGraphics g, float mouseX, float mouseY, int width, int height) {
@@ -206,13 +262,20 @@ final class PlayCard {
         leanX += (Mth.clamp(mx, -1, 1) - leanX) * k;
         leanY += (Mth.clamp(my, -1, 1) - leanY) * k;
         if (!armed && calls >= 0 && opened >= 0 && now - opened > DEAF && !PlayScreen.held()) armed = true;
+        LATCH.picture(step);
         if (Password.checking()) spin += step * 7;
         String name = Minecraft.getInstance().player.getGameProfile().getName();
-        float t = since < 0 ? 0 : (float) (now - since), out = clicked < 0 ? -1 : (float) (now - clicked);
+        boolean typed = LATCH.typed(), waits = !Password.needed() && (LATCH.at() == Latch.At.WORD || LATCH.at() == Latch.At.WAITS);
+        float t = since < 0 ? 0 : (float) (now - since), name0 = named < 0 ? 0 : (float) (now - named), out = LATCH.out(), burst = LATCH.burst();
+        // After the click the flower turns a little faster: it has been heard.
+        if (LATCH.at() == Latch.At.WAITS) spin += step * 1.5F * Ease.smooth(out, 0.1F, 0.8F);
         boolean words = !typed && !Password.needed();
-        float call = words && calls >= 0 ? Ease.smooth((float) (now - calls), 0, 0.4F) : 0;
-        Overlay.play(g, name, t, spin, film ? 0 : out - (typed ? (float) HOME : 0), out, call, 0.09F * Password.pulse(), leanX, leanY, width, height);
-        if (!words) Password.draw(g, Ease.smooth(t, 0.1F, 0.6F), out, mouseX, mouseY, width, height);
+        float call = words && calls >= 0 ? Ease.smooth((float) (now - calls), 0, 0.4F) * (LATCH.quick() ? 1 : 1 - Ease.smooth(out, 0, 0.2F)) : 0;
+        // Only when it takes long enough to wonder about it.
+        float wish = waits && (LATCH.at() == Latch.At.WORD ? t > 1.5F : out > 0.7F) ? 1 : 0;
+        loading += Mth.clamp(wish - loading, -step * 5, step * 2.5F);
+        Overlay.play(g, name, t, name0, spin, film ? 0 : burst, typed ? out : burst, call, loading, 0.09F * Password.pulse(), leanX, leanY, width, height);
+        if (Password.needed() || typed) Password.draw(g, Ease.smooth(name0, 0.1F, 0.6F), out, mouseX, mouseY, width, height);
     }
 
     static double now() { return System.nanoTime() / 1.0e9; }

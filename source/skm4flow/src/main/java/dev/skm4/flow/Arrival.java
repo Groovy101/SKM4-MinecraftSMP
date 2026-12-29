@@ -1,5 +1,6 @@
 package dev.skm4.flow;
 
+import dev.skm4.flow.Flight.Phase;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.ChatScreen;
@@ -23,22 +24,24 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.lwjgl.glfw.GLFW;
 
-/** Joining: the loading picture breaks into tiles, the camera glides down, the player builds up, the view slips into the eyes. */
+/**
+ * Joining: the loading picture breaks into tiles, the camera glides down, the player builds up, the view slips into the eyes.
+ * When it may begin is decided in Calm, how it goes on in Flight.
+ */
 public final class Arrival {
-    private enum Phase { SKY, GLIDE, FACE, ENTER }
-
-    private static final int GLIDE = 30, FACE = 26, ENTER = 14;
-    /** The figure starts this long before the camera has arrived. */
-    private static final int EARLY = 28;
-    /** The sky view gives up waiting for the terrain after this many ticks. */
-    private static final int SKY_MAX = 160;
     private static final float BARS = 0.1F, FACE_DISTANCE = 3.6F;
 
     private static boolean pending;
     /** The game opens its loading screen twice in a row when joining. Only the last one closing counts. */
     private static Screen latest;
-    private static Phase phase;
-    private static int age, all, skyWait, steps;
+    private static final Flight FLIGHT = new Flight();
+    private static final Flight.Stride STRIDE = new Flight.Stride();
+    private static final Calm CALM = new Calm();
+    /** This tick counts for the entrance. */
+    private static boolean moving;
+    /** When joining began, in seconds. */
+    private static double joined;
+    private static net.minecraft.world.phys.Vec3 stood;
     private static ClientLevel level;
     private static Rig.Orbit from, to;
     private static float sky, spin, loaded, loadedO;
@@ -50,14 +53,16 @@ public final class Arrival {
     private Arrival() {}
 
     static void register() {
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn e) -> { stop(); pending = FlowConfig.arrival(); });
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn e) -> { stop(); joined = now(); stood = null; CALM.reset(joined); pending = FlowConfig.arrival(); });
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> stop());
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Opening e) -> latest = e.getNewScreen());
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Closing e) -> {
             if (pending && !replaced(e.getScreen()) && e.getScreen() instanceof ReceivingLevelScreen) Flow.guard("The loading picture", () -> { Cover.breakPicture(); Guest.arrived(); });
         });
+        // Before everybody else in this tick, because the figure (Bodies) and the camera have to agree.
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Pre e) -> watch());
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> Flow.guard("The entrance", Arrival::tick));
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Post e) -> steps = 0);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Post e) -> { STRIDE.picture(now()); CALM.picture(now()); });
         NeoForge.EVENT_BUS.addListener((MovementInputUpdateEvent e) -> {
             if (!active()) return;
             var in = e.getInput();
@@ -69,7 +74,7 @@ public final class Arrival {
         });
         NeoForge.EVENT_BUS.addListener((InputEvent.Key e) -> {
             Minecraft mc = Minecraft.getInstance();
-            if (active() && all > 5 && phase != Phase.ENTER && mc.screen == null && e.getAction() == GLFW.GLFW_PRESS
+            if (active() && FLIGHT.all > 5 && FLIGHT.phase != Phase.ENTER && mc.screen == null && e.getAction() == GLFW.GLFW_PRESS
                     && mc.options.keyJump.matches(e.getKey(), e.getScanCode())) skip();
         });
         NeoForge.EVENT_BUS.addListener((RenderHandEvent e) -> { if (active()) e.setCanceled(true); });
@@ -77,12 +82,12 @@ public final class Arrival {
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (RenderGuiEvent.Pre e) -> {
             if (!active() || e.isCanceled()) return;
             e.setCanceled(true);
-            Flow.guard("Drawing the entrance", () -> draw(e.getGuiGraphics(), e.getPartialTick().getGameTimeDeltaPartialTick(false)));
+            Flow.guard("Drawing the entrance", () -> draw(e.getGuiGraphics(), partial(e.getPartialTick().getGameTimeDeltaPartialTick(false))));
         });
         NeoForge.EVENT_BUS.addListener((ViewportEvent.ComputeFov e) -> {
             if (!active() || !e.usedConfiguredFov()) return;
             double own = Minecraft.getInstance().options.fov().get();
-            float k = phase == Phase.ENTER ? Flow.smooth((age + (float) e.getPartialTick()) / ENTER) : 0;
+            float k = FLIGHT.phase == Phase.ENTER ? Flow.smooth((FLIGHT.age + partial((float) e.getPartialTick())) / Flight.ENTER) : 0;
             e.setFOV(Mth.lerp(k, 60, k > 0 ? e.getFOV() : own));
         });
     }
@@ -91,20 +96,64 @@ public final class Arrival {
     public static boolean replaced(Screen closing) { return closing instanceof ReceivingLevelScreen && latest instanceof ReceivingLevelScreen && latest != closing; }
 
     /** Until the body forms in the wind nobody stands there, not even a shadow: the first sight of yourself is being built. */
-    static boolean unseen() { return active() && (built < 0 || all - built < 14) && Bodies.fits(Minecraft.getInstance().player); }
+    static boolean unseen() { return active() && (built < 0 || FLIGHT.all - built < 14) && Bodies.fits(Minecraft.getInstance().player); }
 
     /** Asked for everybody in the world, once per frame. */
     public static boolean onlyWind(net.minecraft.world.entity.Entity e) {
         return e instanceof net.minecraft.client.player.AbstractClientPlayer && Bodies.onlyWind(e.getUUID());
     }
 
-    static boolean active() { return phase != null; }
+    static boolean active() { return FLIGHT.phase != null; }
+
+    /** It is running, or will begin as soon as nothing is in front any more. SKM4 Intro asks this. */
+    static boolean coming() { return pending || active() || password > 0 && blind; }
+
+    /**
+     * Has the game caught up, so that the entrance would be seen from its first moment to its last? Asked by SKM4 Intro in every tick, from the click on its card on:
+     * the card stays until then. The time that somebody has waited is counted here, and after Calm.MOST seconds the answer is always yes.
+     */
+    static boolean settled() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.player != null && mc.level != null && CALM.there(now(), land(mc), mc.isWindowActive() && mc.getOverlay() == null);
+    }
+
+    /** From the server: its own time. */
+    public static void clock(long time) { CALM.clock(now(), time); }
+
+    /**
+     * The game takes its loading screen away after 30 seconds, also when nothing has arrived yet. On a slow connection the word of the server that the player is new,
+     * or gets the card with the click, comes later than that, and the entrance would run over an empty world without anybody having clicked. there: the land has really come.
+     */
+    public static boolean tooSoon(boolean there) { return !there && pending && now() - joined < LOADING && Minecraft.getInstance().getConnection() != null && Minecraft.getInstance().getConnection().getConnection().isConnected(); }
+
+    /** So long the loading screen may stay in all. Then the player gets at least a screen that Escape works on. */
+    private static final double LOADING = 120;
+
+    private static double now() { return System.nanoTime() / 1.0e9; }
+
+    /** In between two ticks. While the entrance stands still, so does its picture. */
+    static float partial(float own) { return moving ? own : 1; }
+
+    /** For the own figure: does this tick count? Other players' petals do not wait for anybody. */
+    static boolean rests(java.util.UUID who) { return active() && !moving && Minecraft.getInstance().player != null && Minecraft.getInstance().player.getUUID().equals(who); }
+
+    private static void watch() {
+        Minecraft mc = Minecraft.getInstance();
+        moving = mc.getOverlay() == null && !mc.isPaused() && STRIDE.step(now());
+        Vec3 before = stood;
+        stood = mc.player == null ? null : mc.player.position();
+        // Half a block in a tick: nobody walks or sprints that fast.
+        if (before != null && stood != null && stood.distanceToSqr(before) > 0.25) {
+            CALM.moved(now());
+            if (active() && FLIGHT.phase != Phase.SKY && stood.distanceToSqr(before) > 256) early("moved by the server");
+        }
+    }
 
     static void stop() {
         pending = false;
         password = 0;
-        if (phase == null) return;
-        phase = null;
+        if (FLIGHT.phase == null) return;
+        FLIGHT.stop();
         level = null;
         flashAt = -1;
         Minecraft mc = Minecraft.getInstance();
@@ -118,7 +167,7 @@ public final class Arrival {
     }
 
     /** Called when the last cube has landed and the real player stands there. */
-    static void popped() { if (active()) flashAt = all; }
+    static void popped() { if (active()) flashAt = FLIGHT.all; }
 
     /** A server with passwords keeps players as blind spectators until they have typed theirs. Their entrance comes right after that. */
     private static final int PASSWORD = 6000;
@@ -127,23 +176,27 @@ public final class Arrival {
 
     private static void afterPassword(Minecraft mc) {
         password--;
-        if (mc.player.isSpectator()) { blind |= mc.player.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS); return; }
+        if (mc.player.isSpectator()) {
+            // Some look for their password for a long time. The server decides how long that may take.
+            if (mc.player.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)) { blind = true; password = PASSWORD; }
+            return;
+        }
         password = 0;
         // Everybody else in this mode is a real spectator who is simply done watching.
-        if (!blind || mc.screen != null && !(mc.screen instanceof ChatScreen)) return;
-        Cover.breakPicture();
+        if (!blind) return;
+        // With another screen in front the entrance waits in the sky until it is closed.
+        if (mc.screen == null || mc.screen instanceof ChatScreen) Cover.breakPicture();
         start(mc);
     }
 
     private static void early(String why) {
         Minecraft mc = Minecraft.getInstance();
-        boolean waits = mc.player != null && mc.player.isSpectator() && phase == Phase.SKY;
+        boolean waits = mc.player != null && mc.player.isSpectator();
         Flow.LOG.info("[SKM4 Flow] The entrance ended early: {}", why);
         stop();
         if (waits) { password = PASSWORD; blind = false; }
+        CALM.again();
     }
-
-    private static void next(Phase p) { phase = p; age = 0; }
 
     private static void tick() {
         Minecraft mc = Minecraft.getInstance();
@@ -155,64 +208,64 @@ public final class Arrival {
         if (mc.level != level || mc.player.isDeadOrDying() || mc.player.hurtTime > 0 || mc.player.isSpectator()) { early(mc.player.hurtTime > 0 ? "hurt" : mc.player.isSpectator() ? "spectator" : "another world, or not alive"); return; }
         if (mc.getCameraEntity() != null && mc.getCameraEntity() != mc.player) { early("another camera took over"); return; }
         boolean busy = mc.screen != null && !(mc.screen instanceof ChatScreen);
-        if (busy && phase != Phase.SKY) { early("a screen opened: " + mc.screen.getClass().getName()); return; }
-        // After a hiccup the game makes up for the lost ticks all at once. The camera must not jump then, it goes on from where it was.
-        if (++steps > 5) return;
-        age++;
-        all++;
-        switch (phase) {
-            case SKY -> {
-                loadedO = loaded;
-                float real = progress(mc);
-                loaded += (real - loaded) * 0.35F;
-                if (!busy) skyWait++;
-                if (!busy && (real >= 1 && age >= 12 || skyWait >= SKY_MAX)) glide(mc);
-            }
-            case GLIDE -> {
-                if (age == GLIDE - EARLY) build(mc);
-                if (age >= GLIDE) { from = to; next(Phase.FACE); }
-            }
-            case FACE -> { if (age >= FACE) { from = drift(age); next(Phase.ENTER); Flow.sound(SoundEvents.PHANTOM_FLAP, 1.5F, 0.35F); } }
-            case ENTER -> { if (age >= ENTER) stop(); }
+        if (busy && FLIGHT.phase != Phase.SKY) { early("a screen opened: " + mc.screen.getClass().getName()); return; }
+        // The time of waiting goes on also in ticks that don't count.
+        boolean ready = false;
+        if (FLIGHT.phase == Phase.SKY) {
+            real = land(mc);
+            ready = CALM.there(now(), real, !busy && mc.isWindowActive() && mc.getOverlay() == null);
+        }
+        if (!moving) return;
+        if (FLIGHT.phase == Phase.SKY) {
+            loadedO = loaded;
+            loaded += (real - loaded) * 0.35F;
+        }
+        switch (FLIGHT.step(ready)) {
+            case LEAVE -> { Flow.LOG.info("[SKM4 Flow] The entrance goes down to the player: {}, {} percent of the land", CALM, Math.round(real * 100)); glide(mc); }
+            case BUILD -> build(mc);
+            case SETTLE -> from = to;
+            case OPEN -> { from = drift(FLIGHT.age); FLIGHT.enter(); Flow.sound(SoundEvents.PHANTOM_FLAP, 1.5F, 0.35F); }
+            case OVER -> stop();
+            default -> {}
         }
     }
 
+    private static float real;
+
     private static void start(Minecraft mc) {
-        next(Phase.SKY);
-        all = skyWait = 0;
+        FLIGHT.begin();
         built = -1;
         flashAt = -1;
         level = mc.level;
         loaded = loadedO = 0;
         spin = mc.player.getYRot() + 60;
         sky = Mth.clamp(mc.options.getEffectiveRenderDistance() * 16 * 0.5F, 40, 90);
-        // In a cave, a building deep down or the Nether there is no sky to come from.
-        roofed = mc.level.dimensionType().hasCeiling() || !mc.level.dimensionType().hasSkyLight();
+        roofed = roofed(mc);
         if (roofed) to = Rig.faceShot(FACE_DISTANCE);
         Roster.begin();
     }
 
+    /** In a cave, a building deep down or the Nether there is no sky to come from. */
+    private static boolean roofed(Minecraft mc) { return mc.level.dimensionType().hasCeiling() || !mc.level.dimensionType().hasSkyLight(); }
+
     private static void glide(Minecraft mc) {
-        from = aerial(age);
+        from = aerial(FLIGHT.age);
         to = Rig.faceShot(FACE_DISTANCE);
         to = new Rig.Orbit(from.yaw() + Mth.wrapDegrees(to.yaw() - from.yaw()), to.pitch(), to.dist(), true);
-        next(Phase.GLIDE);
+        FLIGHT.glide();
         if (roofed || !clear(mc)) {
             // Something is in the way of the glide: change places behind the breaking picture instead of flying through it.
             Cover.breakPicture();
             from = to;
-            next(Phase.FACE);
-            age = -(GATHER_WAIT);
+            FLIGHT.face();
             build(mc);
         } else {
             Flow.sound(SoundEvents.ELYTRA_FLYING, 1.6F, 0.12F);
         }
     }
 
-    private static final int GATHER_WAIT = 28;
-
     private static void build(Minecraft mc) {
-        built = all;
+        built = FLIGHT.all;
         // Riding, swimming, asleep: no figure of cubes, but the greeting still belongs to this moment.
         if (!Bodies.gather(mc.player)) popped();
     }
@@ -226,14 +279,23 @@ public final class Arrival {
         return true;
     }
 
-    private static float progress(Minecraft mc) {
+    /** How much of the land around the player can be drawn already, 0 to 1. */
+    private static float land(Minecraft mc) {
         BlockPos p = mc.player.blockPosition();
-        int r = roofed ? 12 : (int) Math.min(36, sky * 0.45F), done = 0, n = 0;
+        boolean roofed = roofed(mc);
+        int r = roofed ? 12 : (int) Math.min(36, Mth.clamp(mc.options.getEffectiveRenderDistance() * 16 * 0.5F, 40, 90) * 0.45F), done = 0, n = 0;
         for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++, n++) {
             BlockPos q = p.offset(x * r, 0, z * r);
+            if (!mc.level.hasChunkAt(q)) continue;
+            if (roofed) {
+                // Only what is in sight gets drawn at all, and in a room that is not much. Around the player it is enough that the land is known.
+                if (n != 4 || mc.level.isOutsideBuildHeight(q) || mc.levelRenderer.isSectionCompiled(q)) done++;
+                continue;
+            }
             // From above one sees the top of the land. What lies inside a hill at the height of the player may never be drawn at all.
-            if (!roofed) q = q.atY(mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, q.getX(), q.getZ()) - 1);
-            if (mc.levelRenderer.isSectionCompiled(q)) done++;
+            q = q.atY(mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, q.getX(), q.getZ()) - 1);
+            // Nothing but air there: that is all there is to see.
+            if (mc.level.isOutsideBuildHeight(q) || mc.levelRenderer.isSectionCompiled(q)) done++;
         }
         return done / (float) n;
     }
@@ -253,14 +315,14 @@ public final class Arrival {
     }
 
     static Rig.Orbit orbit(float partial) {
-        if (phase == null) return null;
-        float t = age + partial;
-        return switch (phase) {
+        if (FLIGHT.phase == null) return null;
+        float t = FLIGHT.age + partial(partial);
+        return switch (FLIGHT.phase) {
             case SKY -> aerial(t);
-            case GLIDE -> gliding(t / GLIDE);
+            case GLIDE -> gliding(t / Flight.GLIDE);
             case FACE -> drift(t);
             case ENTER -> {
-                float yaw = Rig.ownYaw(partial), k = t / ENTER;
+                float yaw = Rig.ownYaw(partial), k = t / Flight.ENTER;
                 Rig.Orbit own = new Rig.Orbit(from.yaw() + Mth.wrapDegrees(yaw - from.yaw()), Rig.ownPitch(partial), 0, true);
                 yield Rig.Orbit.mix(from, own, Flow.smooth(k * 1.12F), Flow.smooth(k * 1.12F), Flow.smooth(k));
             }
@@ -269,11 +331,13 @@ public final class Arrival {
 
     private static void draw(GuiGraphics g, float partial) {
         int w = g.guiWidth(), h = g.guiHeight();
+        Phase phase = FLIGHT.phase;
+        int age = FLIGHT.age, all = FLIGHT.all;
         float t = all + partial;
-        float leave = phase == Phase.ENTER ? Flow.smooth((age + partial) / ENTER) : 0;
+        float leave = phase == Phase.ENTER ? Flow.smooth((age + partial) / Flight.ENTER) : 0;
         if (phase == Phase.SKY || phase == Phase.GLIDE) {
             // Mist over what has not loaded yet. It thins out as the terrain really arrives.
-            float have = phase == Phase.GLIDE ? 1 : Mth.lerp(partial, loadedO, loaded);
+            float have = phase == Phase.GLIDE ? loaded : Mth.lerp(partial, loadedO, loaded);
             float gone = phase == Phase.GLIDE ? Flow.clamp(1 - (age + partial) / 10) : 1;
             float mist = (0.16F + 0.74F * (1 - have)) * gone;
             g.fill(0, 0, w, h, Flow.argb(mist, Flow.CREAM));

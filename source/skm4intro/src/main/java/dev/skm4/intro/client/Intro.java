@@ -34,7 +34,7 @@ import net.neoforged.neoforge.common.NeoForge;
 /** When the film starts and ends, and everything that has to be put back afterwards. */
 public final class Intro {
     /** How long the black card waits for the land to load. */
-    private static final double PATIENCE = 14;
+    private static final double PATIENCE = 30;
     /** The card is already up between the loading screen and the film, but not longer than this: then the player may be needed in the game. */
     private static final double COVER = 15;
     /** A step of the clock is never longer than this, so a hiccup makes the film late instead of jumping. */
@@ -86,11 +86,12 @@ public final class Intro {
         mod.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         mod.getEventBus().addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) -> e.enqueueWork(PackModels::keepOut));
         var bus = NeoForge.EVENT_BUS;
-        bus.addListener((ClientPlayerNetworkEvent.LoggingIn e) -> { stop(); waiting = false; turned = 0; PlayCard.clear(); Password.clear(); });
+        bus.addListener((ClientPlayerNetworkEvent.LoggingIn e) -> { stop(); waiting = false; turned = 0; landed = false; Password.clear(); PlayCard.begin(e.getPlayer().connection); });
         bus.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> { stop(); waiting = false; PlayCard.clear(); Password.clear(); });
         bus.addListener((net.neoforged.neoforge.client.event.ClientChatReceivedEvent.System e) -> guard("The password card", () -> { if (Password.heard(e.getMessage())) e.setCanceled(true); }));
         bus.addListener((ClientTickEvent.Post e) -> guard("The film", Intro::tick));
         bus.addListener((ClientTickEvent.Post e) -> guard("Click to play", PlayCard::tick));
+        bus.addListener((ClientTickEvent.Post e) -> guard("The landing", Intro::arrive));
         bus.addListener(EventPriority.HIGHEST, (RenderFrameEvent.Pre e) -> guard("A picture", Intro::frame));
         bus.addListener((RenderHandEvent e) -> { if (playing()) e.setCanceled(true); });
         bus.addListener((RenderHighlightEvent.Block e) -> { if (playing()) e.setCanceled(true); });
@@ -196,7 +197,7 @@ public final class Intro {
     public static void offered(boolean isNew, boolean byCommand) {
         Minecraft mc = Minecraft.getInstance();
         if (playing()) return;
-        PlayCard.clear();
+        if (byCommand) PlayCard.clear();
         which = Films.INTRO;
         late = retries = rest = 0;
         covered = 0;
@@ -206,7 +207,21 @@ public final class Intro {
         waiting = first && IntroConfig.play();
         asked = false;
         // Exactly one of the two cards.
-        if (!waiting) PlayCard.offer();
+        PlayCard.word(waiting);
+    }
+
+    /** The server knows that the player stands in the world and can act. */
+    private static boolean landed;
+
+    /** Until this is said, the server keeps the player from harm (Doorway). Whatever way the login went: this is where all of them end. */
+    private static void arrive() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) return;
+        // Whoever still has to type a password begins anew after it.
+        if (Password.needed() || mc.player.isSpectator() && mc.player.hasEffect(MobEffects.BLINDNESS)) { landed = false; return; }
+        if (landed || mc.screen instanceof net.minecraft.client.gui.screens.ReceivingLevelScreen || PlayCard.busy() || playing() || waiting || Entrance.coming()) return;
+        landed = true;
+        tell(IntroServer.LANDED);
     }
 
     /** One of the other films, because the player asked for it. */
