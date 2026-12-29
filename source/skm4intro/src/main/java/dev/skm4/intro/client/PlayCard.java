@@ -131,7 +131,9 @@ final class PlayCard {
     /** Down on the land from above, where Flow's entrance begins: the game only prepares what the camera sees, so this is there when the player clicks. */
     static View view() {
         Minecraft mc = Minecraft.getInstance();
-        if (!shows() || mc.level.dimensionType().hasCeiling() || !mc.level.dimensionType().hasSkyLight()) return null;
+        if (!shows()) return null;
+        // Inside, one turn around the player every three seconds: then all that the entrance shows of the cave is there as well, and not only what lies in front of their eyes.
+        if (Entrance.inside()) return new View(mc.player.getEyePosition(), (float) (now() % 3 * 120), 0, 0, 100);
         return new View(mc.player.position().add(0, Math.min(110, mc.options.getEffectiveRenderDistance() * 10), 0), mc.player.getYRot(), 90, 0, 100);
     }
 

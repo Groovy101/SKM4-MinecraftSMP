@@ -219,7 +219,7 @@ public final class Intro {
         if (mc.player == null || mc.level == null) return;
         // While the entrance waits high up, perhaps because the player looks at another window, the time of the server's protection doesn't run.
         // It does when they open something of their own up there, like the inventory: that is no waiting any more.
-        boolean own = mc.screen != null && !(mc.screen instanceof net.minecraft.client.gui.screens.PauseScreen) && !(mc.screen instanceof ChatScreen) && mc.isWindowActive();
+        boolean own = mc.screen != null && !(mc.screen instanceof net.minecraft.client.gui.screens.PauseScreen) && !(mc.screen instanceof ChatScreen) && Entrance.looks();
         if (owes && !PlayCard.busy() && (own || !Entrance.high())) { owes = false; tell(IntroServer.ENTERED); }
         // Whoever still has to type a password begins anew after it.
         if (Password.needed() || mc.player.isSpectator() && mc.player.hasEffect(MobEffects.BLINDNESS)) { landed = false; return; }
@@ -274,7 +274,7 @@ public final class Intro {
             if (waiting && !asked && (PlayCard.busy() || !still(mc))) return;
             if (waiting && ready()) {
                 // Nobody looks at a window in the background. The game's own pause screen may come up there, and the film starts when they are back.
-                if (asked || mc.isWindowActive()) { waiting = false; start(); }
+                if (asked || Entrance.looks()) { waiting = false; start(); }
             }
             else if (waiting && inGame(mc) && ++late > 100) {
                 // On a horse, gliding, a spectator: not now. Suddenly in the middle of play would be worse than at the next login.
@@ -404,7 +404,7 @@ public final class Intro {
             // The rest may follow in the night, where hardly any land is seen. A steep slope beside the camera may even stay hidden from it until then.
             float enough = Mth.lerp(Ease.span((float) black, 2, 7), 0.95F, 0.75F);
             if (asks < 0) {
-                if (black < 1.2 || !asked && !Minecraft.getInstance().isWindowActive() || loaded() < enough && black < PATIENCE) return;
+                if (black < 1.2 || !asked && !Entrance.looks() || loaded() < enough && black < PATIENCE) return;
                 asks = black;
             }
             if (!begun) return;

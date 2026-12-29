@@ -15,6 +15,8 @@ public final class Calm {
     private static final double UNHEARD = 3;
 
     private double last, hiccup, bad, moved, waited, asked;
+    /** For the log: time that did not count, because nobody was looking or a reload was on, and because the game hung or something else was in front. */
+    private double away, lost;
     private double heard;
     private long ticks;
     /** The clock's last word came neither in a bunch with others (then the game is still working through old ones) nor much too late. */
@@ -26,7 +28,7 @@ public final class Calm {
     /** A new login. */
     public void reset(double now) {
         last = hiccup = bad = moved = now;
-        waited = 0;
+        waited = away = lost = 0;
         asked = heard = -1;
         ticks = 0;
         even = false;
@@ -34,7 +36,7 @@ public final class Calm {
     }
 
     /** Somebody will have to wait anew, for example for the entrance after a password. */
-    public void again() { waited = 0; asked = -1; }
+    public void again() { waited = away = lost = 0; asked = -1; }
 
     /** A picture has been drawn. */
     public void picture(double now) {
@@ -63,17 +65,26 @@ public final class Calm {
     public boolean there(double now, float land, boolean free) {
         double since = asked < 0 ? 0 : now - asked;
         asked = now;
-        if (!free) return false;
+        if (!free) { away += since; return false; }
         // One long hiccup is not half of the patience.
         waited += Math.min(since, 2);
+        lost += Math.max(0, since - 2);
         return waited >= MOST || land >= enough() && flows(now) && server(now) && (waited > 4 || now - moved > STOOD);
     }
 
     /**
      * Is one place of the land there to be seen? known: it has come from the server at all. empty: there is no block, only sky or void. drawn: the game can draw it.
-     * roofed: a cave or a room, where only what is in sight gets drawn, and that is not much. There it is enough around the player that the land is known. middle: the player's own place.
+     * hidden: out of sight, as nearly everything is in a cave or a hall below the ground. Only what is in sight gets drawn, so there it is enough that the land is known. middle: the player's own place.
      */
-    public static boolean seen(boolean known, boolean empty, boolean drawn, boolean roofed, boolean middle) { return known && (empty || drawn || roofed && !middle); }
+    public static boolean seen(boolean known, boolean empty, boolean drawn, boolean hidden, boolean middle) { return known && (empty || drawn || hidden && !middle); }
+
+    /**
+     * Is somebody looking at the game? told: what the window system told the game last. focused: what it says when asked now. touched: seconds since a key was pressed or the mouse moved
+     * over the window while neither of the two said yes.
+     */
+    public static boolean looks(boolean told, boolean focused, double touched) { return told || focused || touched < LOOKED; }
+
+    private static final double LOOKED = 5;
 
     /** The last corner of the land may never be drawn, if a hill hides it from the camera. */
     private float enough() { return waited < 4 ? 0.99F : waited < 12 ? 0.85F : 0.6F; }
@@ -92,5 +103,9 @@ public final class Calm {
     }
 
     /** For the log. */
-    public String toString() { return String.format(java.util.Locale.ROOT, "waited %.1f s, server %s", waited, heard < 0 ? "not heard" : even ? String.format(java.util.Locale.ROOT, "%.1f s late", late) : "uneven"); }
+    public String toString() {
+        String s = String.format(java.util.Locale.ROOT, "waited %.1f s, server %s", waited, heard < 0 ? "not heard" : even ? String.format(java.util.Locale.ROOT, "%.1f s late", late) : "uneven");
+        if (away > 1) s += String.format(java.util.Locale.ROOT, ", and %.0f s in which nobody looked at this window or a reload was on", away);
+        return lost > 1 ? s + String.format(java.util.Locale.ROOT, ", and %.0f s in which the game hung or something else was in front", lost) : s;
+    }
 }

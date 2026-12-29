@@ -1,5 +1,6 @@
 import dev.skm4.flow.Calm;
 import dev.skm4.flow.Flight;
+import dev.skm4.flow.Sight;
 import dev.skm4.intro.Shelter;
 import dev.skm4.intro.client.Latch;
 import java.util.ArrayList;
@@ -30,6 +31,19 @@ public class Timelines {
         double awayFrom = -1, awayTo = -1;
         double cut = -1, screenAt = -1;
         double landMost = 1;
+        /** The render distance, how high the land or a roof lies above the player, and the same at one corner. */
+        int chunks = 10;
+        double top = 0, corner = Double.NaN;
+        /** What the window system told the game last, what it says when asked, and when the mouse moved over the window. */
+        boolean told = true, focused = true;
+        double[] mouse = {};
+
+        double moved(double now) {
+            double last = -100;
+            for (double m : mouse) if (m <= now) last = m;
+            return last;
+        }
+
         /** What has to come out. */
         double latest = 60;
         boolean flies = true;
@@ -81,16 +95,21 @@ public class Timelines {
             if (needsWord && word && !door && now >= l.arrives.applyAsDouble(l.word + 0.1)) { door = true; if (!old && latch.clicked()) latch.back(); }
             while (l.arrives.applyAsDouble(clocks + 0.4) <= now) { calm.clock(now, 20L * clocks + 8); clocks++; lastClock = now; }
             // really: what one would see. got: what the game's answers make of it.
+            boolean inside = Sight.inside(l.chunks, l.top);
             int got = 0, really = 0, most = (int) Math.round(l.landMost * 9);
             for (int i = 0; i < 9; i++) {
                 double at = l.arrives.applyAsDouble(l.landFrom + (l.landTo - l.landFrom) * i / 8.0);
                 // What the game says about land that has not come: nothing in it, so the highest block lies below the world.
                 boolean known = now >= at, empty = !known, built = i < most && now >= at + l.drawn;
-                if (built) really++;
-                if (old ? built : Calm.seen(known, empty, built, false, i == 0)) got++;
+                double top = i == 8 && !Double.isNaN(l.corner) ? l.corner : l.top;
+                // The game draws only what the camera behind the card sees: the top of the land if it is below that camera, and in a cave what is around the player.
+                boolean sees = top + 3 < Math.min(110, l.chunks * 10), own = inside && i == 0;
+                if (old || !own) built &= sees;
+                if (own ? built : known && (built || !sees)) really++;
+                if (old ? built : Calm.seen(known, empty, built, inside || known && Sight.above(l.chunks, top), i == 0)) got++;
             }
             double land = got / 9.0;
-            boolean ground = now >= l.arrives.applyAsDouble(l.landFrom), stands = ground && most > 0 && now >= l.arrives.applyAsDouble(l.landFrom) + l.drawn, away = now >= l.awayFrom && now < l.awayTo;
+            boolean ground = now >= l.arrives.applyAsDouble(l.landFrom), stands = ground && most > 0 && now >= l.arrives.applyAsDouble(l.landFrom) + l.drawn, away = now >= l.awayFrom && now < l.awayTo || !old && !Calm.looks(l.told, l.focused, now - l.moved(now));
             // --- cut off
             if (l.cut >= 0 && now >= l.cut) {
                 flight.stop(); latch.clear(); shelter.acts(); pending = false;
@@ -209,6 +228,11 @@ public class Timelines {
             return;
         }
         if (l.cut >= 0) { if (s.leftovers) s.wrong.add("something is left after the connection was cut"); return; }
+        if (!l.flies) {
+            if (s.flights > 0) s.wrong.add("it began although nobody was looking");
+            if (s.clicked < 0) s.wrong.add("no click to play");
+            return;
+        }
         if (s.flights != 1) s.wrong.add("the entrance played " + s.flights + " times");
         if (s.over < 0) { s.wrong.add("it never came to its end"); return; }
         if (l.speaks && (l.card || l.film || l.password >= 0) && (s.clicked < 0 || s.begun < s.clicked)) s.wrong.add(s.clicked < 0 ? "all of it played before the click" : String.format("it began %.1f s before the click", s.clicked - s.begun));
@@ -260,6 +284,17 @@ public class Timelines {
         all.add(login("land comes 100 s after the word", l -> { l.landFrom = 100; l.landTo = 103; l.latest = 125; }));
         all.add(login("nothing comes for 140 s, then everything", l -> { l.arrives = slow(140, 130); l.latest = 170; }));
         all.add(login("the land has come but is drawn 20 s later", l -> { l.drawn = 20; l.latest = 50; }));
+        all.add(login("the real one of 29 Dec: in the hall below the school", l -> { l.top = 129; l.password = 8; l.latest = 16; }));
+        all.add(login("in a mine, 60 below the ground", l -> { l.top = 60; l.latest = 14; }));
+        all.add(login("in a cellar, 20 below the ground", l -> { l.top = 20; l.latest = 14; }));
+        all.add(login("in a house", l -> { l.top = 5; l.latest = 14; }));
+        all.add(login("small render distance below a high roof", l -> { l.chunks = 4; l.top = 28; l.latest = 14; }));
+        all.add(login("smallest render distance", l -> { l.chunks = 2; l.latest = 14; }));
+        all.add(login("beside a mountain", l -> { l.corner = 150; l.latest = 10; }));
+        all.add(login("below the ground, and the land comes slowly", l -> { l.top = 129; l.landTo = 18; l.latest = 30; }));
+        all.add(login("the game was told wrong: the window is in front", l -> { l.told = false; l.latest = 14; }));
+        all.add(login("window at the back, the mouse comes over it after 12 s", l -> { l.told = l.focused = false; l.mouse = new double[] {12, 12.5}; l.latest = 20; }));
+        all.add(login("window at the back, nobody comes", l -> { l.told = l.focused = false; l.flies = false; }));
         all.add(login("looks away for 60 s after the click", l -> { l.landTo = 8; l.awayFrom = 4.2; l.awayTo = 64; l.latest = 80; }));
         all.add(login("looks away for 60 s while the camera waits in the sky", l -> { l.awayFrom = 3.9; l.awayTo = 64; l.latest = 80; }));
         for (double at = 1; at <= 12; at += 0.25) { double h = at; all.add(login("hiccup of 5 s at " + h, l -> { l.picture = t -> t < h && t + 1 / 60.0 >= h ? 5 : 1 / 60.0; l.latest = 25; })); }

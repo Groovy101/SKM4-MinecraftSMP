@@ -17,11 +17,11 @@ Settings: Mods > SKM4 Flow > Config. If joining ever makes trouble with another 
 | `Guest.java` | the character in the title screen |
 | `Pulse.java` | drawing the loading picture in between pieces of loading work. The pause points are the mixins in `mixin/load`, `mixin/sodium` and `mixin/iris` |
 | `Arrival.java`, `Departure.java`, `Rig.java` | the camera when joining and leaving |
-| `Calm.java`, `Flight.java` | when the entrance may begin, and its course in steps. Without anything of Minecraft in them, so that `../skm4intro/tools/timelines.sh` can play whole logins against them. Run it after every change there |
+| `Calm.java`, `Flight.java`, `Sight.java` | when the entrance may begin, its course in steps, and what can be seen from above. Without anything of Minecraft in them, so that `../skm4intro/tools/timelines.sh` can play whole logins against them. Run it after every change there |
 | `Bodies.java`, `Petals.java`, `Glow.java` | what others see, the petals, the light |
 | `Disguise.java` | asks SKM4 Props who is disguised (`dev.skm4.props.Props.of(Player)`), so keep that method there |
 | `assets/skm4flow/ahead.txt.gz` | names of the code that is read in advance, made from a real join of pack 1.5.1. Names that no longer exist are skipped |
 
 ## Build
 
-`gradle build` in this folder, with Java 21 and Gradle 8.8 or newer. The jar is `build/libs/skm4flow-1.21.1-1.5.2.jar`.
+`gradle build` in this folder, with Java 21 and Gradle 8.8 or newer. The jar is `build/libs/skm4flow-1.21.1-1.5.3.jar`.

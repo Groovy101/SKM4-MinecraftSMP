@@ -72,6 +72,8 @@ public final class Arrival {
         NeoForge.EVENT_BUS.addListener((InputEvent.InteractionKeyMappingTriggered e) -> {
             if (active()) { e.setSwingHand(false); e.setCanceled(true); }
         });
+        NeoForge.EVENT_BUS.addListener((InputEvent.MouseButton.Pre e) -> { if (e.getAction() == GLFW.GLFW_PRESS) touched = now(); });
+        NeoForge.EVENT_BUS.addListener((ScreenEvent.KeyPressed.Pre e) -> touched = now());
         NeoForge.EVENT_BUS.addListener((InputEvent.Key e) -> {
             Minecraft mc = Minecraft.getInstance();
             if (active() && FLIGHT.all > 5 && FLIGHT.phase != Phase.ENTER && mc.screen == null && e.getAction() == GLFW.GLFW_PRESS
@@ -117,7 +119,30 @@ public final class Arrival {
      */
     static boolean settled() {
         Minecraft mc = Minecraft.getInstance();
-        return mc.player != null && mc.level != null && CALM.there(now(), land(mc), mc.isWindowActive() && mc.getOverlay() == null);
+        return mc.player != null && mc.level != null && CALM.there(now(), land(mc), looks() && mc.getOverlay() == null);
+    }
+
+    /** Is somebody looking at this window? SKM4 Intro asks this too. */
+    static boolean looks() {
+        Minecraft mc = Minecraft.getInstance();
+        return Calm.looks(mc.isWindowActive(), focused(mc), now() - touched);
+    }
+
+    /** What the window itself says at this moment. The game only remembers what it was told last. */
+    private static boolean focused(Minecraft mc) { return GLFW.glfwGetWindowAttrib(mc.getWindow().getWindow(), GLFW.GLFW_FOCUSED) == GLFW.GLFW_TRUE; }
+
+    /** When a key was pressed or the mouse moved over this window although it is not the one in front, and where the mouse was. */
+    private static double touched, mouseX, mouseY;
+
+    private static void touch(Minecraft mc) {
+        double x = mc.mouseHandler.xpos(), y = mc.mouseHandler.ypos();
+        // The game itself puts the mouse into the middle when a screen opens or closes.
+        boolean middle = x == mc.getWindow().getScreenWidth() / 2 && y == mc.getWindow().getScreenHeight() / 2;
+        if ((x != mouseX || y != mouseY) && !middle) touched = now();
+        mouseX = x;
+        mouseY = y;
+        // Only what comes after the window has gone to the back counts, not the keys that sent it there.
+        if (mc.isWindowActive() || focused(mc)) touched = -100;
     }
 
     /** From the server: its own time. */
@@ -150,6 +175,7 @@ public final class Arrival {
 
     private static void watch() {
         Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null) touch(mc);
         moving = mc.getOverlay() == null && !mc.isPaused() && STRIDE.step(now());
         Vec3 before = stood;
         stood = mc.player == null ? null : mc.player.position();
@@ -215,7 +241,12 @@ public final class Arrival {
     private static void tick() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) { if (active()) stop(); return; }
-        if (pending && !(mc.screen instanceof ReceivingLevelScreen)) { pending = false; start(mc); return; }
+        if (pending && !(mc.screen instanceof ReceivingLevelScreen)) {
+            pending = false;
+            // Perhaps they still have to type their password. Then it begins after that.
+            if (mc.player.isSpectator()) { password = PASSWORD; blind = false; } else start(mc);
+            return;
+        }
         if (password > 0 && !active()) { afterPassword(mc); return; }
         if (!active() || mc.isPaused()) return;
         // Anything that needs the player now goes first.
@@ -226,8 +257,10 @@ public final class Arrival {
         // The time of waiting goes on also in ticks that don't count.
         boolean ready = false;
         if (FLIGHT.phase == Phase.SKY) {
+            // The land above the player may come only now, or the server puts them somewhere else.
+            if (roofed != inside()) aim(mc);
             real = land(mc);
-            ready = CALM.there(now(), real, !busy && mc.isWindowActive() && mc.getOverlay() == null);
+            ready = CALM.there(now(), real, !busy && looks() && mc.getOverlay() == null);
         }
         if (!moving) return;
         if (FLIGHT.phase == Phase.SKY) {
@@ -253,14 +286,26 @@ public final class Arrival {
         level = mc.level;
         loaded = loadedO = 0;
         spin = mc.player.getYRot() + 60;
-        sky = Mth.clamp(mc.options.getEffectiveRenderDistance() * 16 * 0.5F, 40, 90);
-        roofed = roofed(mc);
-        if (roofed) to = Rig.faceShot(FACE_DISTANCE);
+        sky = Sight.sky(mc.options.getEffectiveRenderDistance());
+        aim(mc);
         Roster.begin();
     }
 
-    /** In a cave, a building deep down or the Nether there is no sky to come from. */
-    private static boolean roofed(Minecraft mc) { return mc.level.dimensionType().hasCeiling() || !mc.level.dimensionType().hasSkyLight(); }
+    private static void aim(Minecraft mc) {
+        roofed = inside();
+        if (roofed) to = Rig.faceShot(FACE_DISTANCE);
+    }
+
+    /** In a cave, a hall deep below the ground or the Nether there is no sky to come from. SKM4 Intro asks this too. */
+    static boolean inside() {
+        Minecraft mc = Minecraft.getInstance();
+        var type = mc.level.dimensionType();
+        BlockPos p = mc.player.blockPosition();
+        return type.hasCeiling() || !type.hasSkyLight() || known(mc, p) && Sight.inside(mc.options.getEffectiveRenderDistance(), top(mc, p) - mc.player.getEyeY());
+    }
+
+    /** The highest block at this place that one would see from above. */
+    private static int top(Minecraft mc, BlockPos p) { return mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ()) - 1; }
 
     private static void glide(Minecraft mc) {
         from = aerial(FLIGHT.age);
@@ -301,13 +346,17 @@ public final class Arrival {
     /** How much of the land around the player can be drawn already, 0 to 1. */
     private static float land(Minecraft mc) {
         BlockPos p = mc.player.blockPosition();
-        boolean roofed = roofed(mc);
-        int r = roofed ? 12 : (int) Math.min(36, Mth.clamp(mc.options.getEffectiveRenderDistance() * 16 * 0.5F, 40, 90) * 0.45F), done = 0, n = 0;
+        boolean inside = inside();
+        int chunks = mc.options.getEffectiveRenderDistance(), r = inside ? 12 : Sight.reach(chunks, known(mc, p) ? top(mc, p) - mc.player.getEyeY() : 0), done = 0, n = 0;
         for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++, n++) {
             BlockPos q = p.offset(x * r, 0, z * r);
-            // From above one sees the top of the land. What lies inside a hill at the height of the player may never be drawn at all.
-            if (!roofed) q = q.atY(mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, q.getX(), q.getZ()) - 1);
-            if (Calm.seen(known(mc, q), mc.level.isOutsideBuildHeight(q), mc.levelRenderer.isSectionCompiled(q), roofed, x == 0 && z == 0)) done++;
+            boolean known = known(mc, q), hidden = inside;
+            if (!inside) {
+                // From above one sees the top of the land. What lies inside a hill at the height of the player may never be drawn at all, and neither may a mountain higher than the camera.
+                q = q.atY(top(mc, q));
+                hidden = known && Sight.above(chunks, q.getY() - mc.player.getEyeY());
+            }
+            if (Calm.seen(known, mc.level.isOutsideBuildHeight(q), mc.levelRenderer.isSectionCompiled(q), hidden, x == 0 && z == 0)) done++;
         }
         return done / (float) n;
     }
