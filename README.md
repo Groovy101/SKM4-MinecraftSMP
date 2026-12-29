@@ -92,6 +92,10 @@ Operators press F4 to fly a camera through walls while their body stays where it
 - The Tab screen shows both first and in frames of their own. Both get a cape and an animation when the role begins and when it ends; `/capes show admin|builder [player] [demote]` plays it without changing anything.
 - **Own capes** of Minecraft accounts are drawn again, whatever resource packs are on. `/wardrobe` switches between the cape of the role, the own one and none.
 
+## The End is locked
+
+Until an operator types `/end open`. `/end lock` locks it again, `/end` says which it is. Meanwhile portals and teleports refuse everybody, eyes of ender don't go into frames, and no new quest asks for the End. Operators in creative or spectator mode get in. Whoever is there already can always leave.
+
 ## Perhimpunan (school assembly)
 
 - **Admins:** `/admin`, page "Server tools", "Perhimpunan...", or `/perhimpunan`. "Turn on, call everybody" rings the bell and asks every player to attend; the students take their seats and Pak Suharto stands at the entrance. "Start the programme" closes the doors after 10 seconds. "End perhimpunan" opens them again.
