@@ -23,16 +23,19 @@ public class Ways {
         for (int x = -45; x <= 45; x += 2) for (int z = -120; z <= 75; z += 2) for (int y = 62; y <= 110; y++) {
             if (!solid(x, y - 1, z) || solid(x, y, z) || solid(x, y + 1, z)) continue; one(x + .5, y, z + .5, r.nextFloat() * 360, sky, n, false); }
         for (int k = 0; k < 2; k++) { int all = Arrays.stream(n[k]).limit(7).sum(); System.out.printf("%s %d places | OLD cut %d (%.0f%%) | NEW straight %d, bends %s, indoors %d (%.0f%%), from the front %d%n", k == 0 ? "open sky " : "roof over", all, n[k][8], 100. * n[k][8] / Math.max(1, all), n[k][0], Arrays.toString(Arrays.copyOfRange(n[k], 1, 5)), n[k][6], 100. * n[k][6] / Math.max(1, all), n[k][9]); }
+        System.out.printf("turned and swung meanwhile: %d of %d lose their way and get the breaking picture%n", lost, asked);
         System.out.println("spawn in the pondok, seen from 8 sides:"); for (int i = 0; i < 8; i++) one(.5, 69, 64.5, i * 45, sky, null, true);
         System.out.println("last login of the owner:"); for (int i = 0; i < 4; i++) one(-2696.5 + 2710, 70.79, -1421.84 + 1464, i * 90, sky, null, true);
         System.out.printf("time of one search: average %.2f ms, worst %.2f ms (this test's own clip is much slower than the game's)%n", all / 1e6 / Math.max(1, count), max / 1e6);
     }
-    static long all, max; static int count;
+    static long all, max; static int count, asked, lost; static final Random T = new Random(3);
     static void one(double px, double py, double pz, float own, float sky, int[][] n, boolean say) {
         double ex = px, ey = py + 1.62, ez = pz; int top = 0; for (int y = (int) py + 2; y < y0 + Y; y++) if (solid(px, y, pz)) top = y; boolean inside = Sight.inside(10, top - ey);
         Way.Spot from = new Way.Spot(own + 60, 76, sky); List<Way.Spot> shots = shots(ex, ey, ez, own); Way.Air air = (p, q, s, t, u, v) -> free(ex + p, ey + q, ez + s, ex + t, ey + u, ez + v);
         long t0 = System.nanoTime(); Way w = shots.isEmpty() || inside ? null : Way.find(from, shots, 1, air); long t = System.nanoTime() - t0; all += t; max = Math.max(max, t); count++;
         boolean cut = !inside && (shots.isEmpty() || !old(ex, ey, ez, from, new Way.Spot(from.yaw() + wrap(shots.get(0).yaw() - from.yaw()), shots.get(0).pitch(), shots.get(0).dist())));
+        // Found open, and then the camera has swung and the player has turned a little by the time it leaves: is there still a way?
+        if (w != null && n != null) { asked++; float swing = 25 * (2 * T.nextFloat() - 1), turned = own + 90 * (2 * T.nextFloat() - 1); Way.Spot now = new Way.Spot(own + 60 + swing, 76, sky * .9F); boolean ok = false; for (float look : new float[]{turned, own, turned + 120, turned - 120}) { List<Way.Spot> s2 = shots(ex, ey, ez, look); if (!ok && !s2.isEmpty()) ok = Way.find(now, s2, 1, air) != null; } if (!ok) lost++; }
         if (n != null) { int[] m = n[top > 0 ? 1 : 0]; m[w == null ? 6 : w.bend()]++; if (cut) m[8]++; if (w != null && Math.abs(wrap(w.end().yaw() - own - 180)) < 60) m[9]++; }
         if (say) System.out.printf("  looks %3.0f: old %s, new %s%n", own, inside ? "indoors" : cut ? "CUT" : "ok", w == null ? "indoors" : "way " + w.bend() + ", ends at yaw " + Math.round(w.end().yaw() - own) + " pitch " + Math.round(w.end().pitch()));
     }

@@ -85,8 +85,9 @@ final class Parts {
     }
 
     private static void corner(PoseStack.Pose p, VertexConsumer vc, int cell, float x, float y, float z, float u, float v, float nx, float ny, float nz, int light, int c) {
-        vc.addVertex(p, x, y, z).setColor(c).setUv((cell % ROW + 0.01F + 0.98F * u) / ROW, (cell / ROW + 0.01F + 0.98F * v) / ROW).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, nx, ny, nz);
-        if (airy) lift(vc, p, nx, ny, nz);
+        vc.addVertex(p, x, y, z).setColor(c).setUv((cell % ROW + 0.01F + 0.98F * u) / ROW, (cell / ROW + 0.01F + 0.98F * v) / ROW).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light);
+        // Only one of them: the game keeps the first normal it is given.
+        if (airy) lift(vc, p, nx, ny, nz); else vc.setNormal(p, nx, ny, nz);
     }
 
     private static final org.joml.Vector3f N = new org.joml.Vector3f();

@@ -14,6 +14,8 @@ enum Reveal {
     NONE, HALO, MORTAR, HORNS, WINGS, TANJAK, LIONHEAD, FIRSTBELL;
 
     static final int LIFE = 54;
+    /** Far away, or many at once: without the small things. */
+    static boolean few;
     /** A pixel of a player's skin, in blocks. */
     private static final float PX = 0.9375F / 16;
     /** Where the head turns. */
@@ -125,7 +127,7 @@ enum Reveal {
         ps.popPose();
         // A little confetti when it lands.
         float k = t - 7;
-        if (k <= 0 || k > 24) return;
+        if (k <= 0 || k > 24 || few) return;
         RandomSource r = RandomSource.create(5);
         for (int i = 0; i < 36; i++) {
             float side = i % 2 == 0 ? 1 : -1, a = r.nextFloat() * 2 - 1, out = 1 - (float) Math.exp(-k * 0.2F);
@@ -195,12 +197,12 @@ enum Reveal {
             for (int i = 0; i < 7; i++) {
                 float k = i / 6F, grown = Flow.pop((t - 1.5F - (6 - i) * 0.8F) / 8) * (1 - 0.45F * fold), a = hand - 6 - k * Mth.lerp(open, 14, 74), l = (21.5F - 1.5F * i) * grown, x = Mth.lerp(k, ex, wx), y = Mth.lerp(k, ey, wy);
                 feather(ps, vc, e, x, y, a, l, 1.95F, 0.3F, -0.06F * i, lit, i % 2 == 0 ? white : Parts.mix(white, shade, 0.16F), trim);
-                feather(ps, vc, e, x, y, a, l * 0.42F, 1.8F, 0.55F, -0.06F * i, lit, i % 2 == 0 ? shade : Parts.mix(shade, white, 0.25F), -1);
+                if (!few) feather(ps, vc, e, x, y, a, l * 0.42F, 1.8F, 0.55F, -0.06F * i, lit, i % 2 == 0 ? shade : Parts.mix(shade, white, 0.25F), -1);
             }
             for (int i = 0; i < 6; i++) {
                 float k = (i + 0.7F) / 6, grown = Flow.pop((t - 5 - i * 0.7F) / 8) * (1 - 0.45F * fold), a = Mth.lerp(open, -88, -72 - 5 * i) + 6 * beat, l = (12.5F - 0.9F * i) * grown, x = Mth.lerp(k, wx, 0), y = Mth.lerp(k, wy, 0);
                 feather(ps, vc, e, x, y, a, l, 1.8F, 0.28F, -0.42F - 0.06F * i, lit, i % 2 == 0 ? Parts.mix(white, shade, 0.16F) : white, -1);
-                feather(ps, vc, e, x, y, a, l * 0.45F, 1.7F, 0.5F, -0.42F - 0.06F * i, lit, i % 2 == 0 ? Parts.mix(shade, white, 0.25F) : shade, -1);
+                if (!few) feather(ps, vc, e, x, y, a, l * 0.45F, 1.7F, 0.5F, -0.42F - 0.06F * i, lit, i % 2 == 0 ? Parts.mix(shade, white, 0.25F) : shade, -1);
             }
             bone(ps, vc, e, 0, 0, arm, 12.2F * Math.min(1, t / 4), lit, white);
             bone(ps, vc, e, wx, wy, hand, 10 * Flow.clamp((t - 1) / 5), lit, white);

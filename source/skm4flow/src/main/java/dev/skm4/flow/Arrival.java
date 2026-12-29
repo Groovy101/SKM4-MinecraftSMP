@@ -194,6 +194,9 @@ public final class Arrival {
     }
 
     static void stop() {
+        // Not kept any longer than needed: a whole world hangs on it.
+        shutIn = null;
+        shutAt = null;
         pending = false;
         password = 0;
         if (FLIGHT.phase == null) return;
@@ -265,7 +268,7 @@ public final class Arrival {
         boolean ready = false;
         if (FLIGHT.phase == Phase.SKY) {
             // The land above the player may come only now, or the server puts them somewhere else.
-            if (roofed != inside()) aim(mc);
+            if (roofed != inside()) { if (FLIGHT.age > 1) Cover.breakPicture(); aim(mc); }
             real = land(mc);
             ready = CALM.there(now(), real, looks(), !busy && mc.getOverlay() == null);
         }
@@ -314,10 +317,12 @@ public final class Arrival {
     /** Walls and roofs all around: no way for the camera from the sky to the player, so it does not begin up there. Asked in every picture, worked out twice a second. */
     private static boolean shut(Minecraft mc, BlockPos p) {
         if (!p.equals(shutAt) || mc.level != shutIn || now() - shutWhen > 0.5) {
+            // The mouse still turns the player up there. That must not change the answer again and again.
+            if (!p.equals(shutAt) || mc.level != shutIn) shutLook = mc.player.getYRot();
             shutAt = p;
             shutIn = mc.level;
             shutWhen = now();
-            shut = down(mc, new Rig.Orbit(mc.player.getYRot() + 60, 76, Sight.sky(mc.options.getEffectiveRenderDistance()), false)) == null;
+            shut = down(mc, new Rig.Orbit(shutLook + 60, 76, Sight.sky(mc.options.getEffectiveRenderDistance()), false), shutLook) == null;
         }
         return shut;
     }
@@ -326,9 +331,10 @@ public final class Arrival {
     private static BlockPos shutAt;
     private static ClientLevel shutIn;
     private static double shutWhen;
+    private static float shutLook;
 
-    private static Way down(Minecraft mc, Rig.Orbit start) {
-        return Way.find(new Way.Spot(start.yaw(), start.pitch(), start.dist()), Rig.faceShots(FACE_DISTANCE), mc.player.getBbHeight() / 1.8F, Rig::clear);
+    private static Way down(Minecraft mc, Rig.Orbit start, float look) {
+        return Way.find(new Way.Spot(start.yaw(), start.pitch(), start.dist()), Rig.faceShots(FACE_DISTANCE, look), mc.player.getBbHeight() / 1.8F, Rig::clear);
     }
 
     /** The highest block at this place that one would see from above. */
@@ -336,13 +342,17 @@ public final class Arrival {
 
     private static void glide(Minecraft mc) {
         from = aerial(FLIGHT.age);
-        way = roofed ? null : down(mc, from);
+        way = null;
+        // Turned to a wall in the meantime: then what was found before, or any other side, and the figure is seen from there.
+        float look = mc.player.getYRot();
+        for (float yaw : new float[] {look, shutLook, look + 120, look - 120}) if (way == null && !roofed) way = down(mc, from, yaw);
         FLIGHT.glide();
         if (way == null) {
-            // Indoors the camera is at its place already and just goes on circling. From the sky it only gets here if a wall came up in the last moment: then behind the breaking picture.
-            if (!roofed) {
+            // Indoors the camera is at its place already and just goes on, unless the player has turned away from it. From the sky it only gets here if a wall came up in the last moment. Both behind the breaking picture.
+            Rig.Orbit face = Rig.faceShot(FACE_DISTANCE);
+            if (!roofed || Math.abs(Mth.wrapDegrees(face.yaw() - from.yaw())) > 60) {
                 Cover.breakPicture();
-                from = Rig.faceShot(FACE_DISTANCE);
+                from = face;
             }
             to = from;
             FLIGHT.face();
@@ -358,7 +368,7 @@ public final class Arrival {
         built = FLIGHT.all;
         FLIGHT.hold = Style.of(mc.player.getUUID()).reveal() == Reveal.NONE ? 0 : 18;
         // Riding, swimming, asleep: no figure of cubes, but the greeting still belongs to this moment.
-        if (!Bodies.gather(mc.player)) popped();
+        if (!Bodies.gather(mc.player)) { FLIGHT.hold = 0; popped(); }
     }
 
     /** Has this land come from the server? Not Level.hasChunkAt: in the player's game that always says yes. */
@@ -385,8 +395,9 @@ public final class Arrival {
     }
 
     private static Rig.Orbit aerial(float t) {
-        if (roofed) return new Rig.Orbit(to.yaw() + t * 0.28F, to.pitch(), to.dist(), true);
-        return new Rig.Orbit(spin + t * 0.5F, 76, sky * (1 - 0.15F * (1 - (float) Math.exp(-t / 40))), false);
+        // To and fro, and not round and round: waiting may take long, and from everywhere else there may be no way down, or only the back to see.
+        if (roofed) return new Rig.Orbit(to.yaw() + 12 * Mth.sin(t * 0.0233F), to.pitch(), to.dist(), true);
+        return new Rig.Orbit(spin + 25 * Mth.sin(t * 0.02F), 76, sky * (1 - 0.15F * (1 - (float) Math.exp(-t / 40))), false);
     }
 
     private static Rig.Orbit gliding(float k) {
@@ -421,10 +432,11 @@ public final class Arrival {
         int age = FLIGHT.age, all = FLIGHT.all;
         float t = all + partial;
         float leave = phase == Phase.ENTER ? Flow.smooth((age + partial) / Flight.ENTER) : 0;
-        if (phase == Phase.SKY || phase == Phase.GLIDE) {
+        boolean indoors = phase == Phase.FACE && way == null && age < 10 - Flight.GATHER_WAIT;
+        if (phase == Phase.SKY || phase == Phase.GLIDE || indoors) {
             // Mist over what has not loaded yet. It thins out as the terrain really arrives.
-            float have = phase == Phase.GLIDE ? loaded : Mth.lerp(partial, loadedO, loaded);
-            float gone = phase == Phase.GLIDE ? Flow.clamp(1 - (age + partial) / 10) : 1;
+            float have = phase != Phase.SKY ? loaded : Mth.lerp(partial, loadedO, loaded);
+            float gone = phase == Phase.SKY ? 1 : Flow.clamp(1 - (age + (indoors ? Flight.GATHER_WAIT : 0) + partial) / 10);
             float mist = (0.16F + 0.74F * (1 - have)) * gone;
             g.fill(0, 0, w, h, Flow.argb(mist, Flow.CREAM));
         }

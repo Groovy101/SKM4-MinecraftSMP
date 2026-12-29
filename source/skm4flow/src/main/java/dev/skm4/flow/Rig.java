@@ -58,20 +58,19 @@ public final class Rig {
     static float ownPitch(float partial) { return Minecraft.getInstance().player.getViewXRot(partial); }
 
     /** The best place to see the whole player: from the front if there is room, else from the side or from higher up. */
-    static Orbit faceShot(float dist) { return shots(dist).getFirst().from; }
+    static Orbit faceShot(float dist) { return shots(dist, Minecraft.getInstance().player.getYRot()).getFirst().from; }
 
-    /** The same and the next best ones, for the camera to choose from by the way there. */
-    static List<Way.Spot> faceShots(float dist) {
-        return shots(dist).stream().map(Shot::from).filter(o -> o.dist > dist * 0.55F).limit(10).map(o -> new Way.Spot(o.yaw, o.pitch, o.dist)).toList();
+    /** The same and the next best ones, for the camera to choose from by the way there. yaw: where the figure looks. */
+    static List<Way.Spot> faceShots(float dist, float yaw) {
+        return shots(dist, yaw).stream().map(Shot::from).filter(o -> o.dist > dist * 0.55F).limit(10).map(o -> new Way.Spot(o.yaw, o.pitch, o.dist)).toList();
     }
 
     private record Shot(Orbit from, float score) {}
 
     /** Best first. */
-    private static List<Shot> shots(float dist) {
+    private static List<Shot> shots(float dist, float own) {
         Minecraft mc = Minecraft.getInstance();
         Vec3 eye = mc.player.getEyePosition(), knee = mc.player.position().add(0, 0.35, 0);
-        float own = mc.player.getYRot();
         List<Shot> all = new ArrayList<>();
         for (float pitch : new float[]{9, 24, 38}) for (float off : new float[]{205, 155, 230, 130, 180, 255, 105, 280, 80}) {
             Vec3 look = Vec3.directionFromRotation(pitch, own + off);

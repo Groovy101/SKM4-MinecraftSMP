@@ -34,12 +34,15 @@ public final class Lab {
         final List<float[]> v = new ArrayList<>();
         float[] now;
         Sink(BufferedImage t, boolean add, float day) { this.t = t; this.add = add; this.day = day; }
-        @Override public VertexConsumer addVertex(float x, float y, float z) { flush(); now = new float[] {x, y, z, 1, 1, 1, 1, 0, 0, 15, 0, 1}; return this; }
+        @Override public VertexConsumer addVertex(float x, float y, float z) { flush(); now = new float[] {x, y, z, 1, 1, 1, 1, 0, 0, 15, 0, 1, 0}; return this; }
         @Override public VertexConsumer setColor(int cr, int cg, int cb, int ca) { now[3] = cr / 255F; now[4] = cg / 255F; now[5] = cb / 255F; now[6] = ca / 255F; return this; }
         @Override public VertexConsumer setUv(float u, float w) { now[7] = u; now[8] = w; return this; }
         @Override public VertexConsumer setUv1(int u, int w) { now[10] = u / 15F; return this; }
         @Override public VertexConsumer setUv2(int u, int w) { now[9] = Math.max(u >> 4, day * (w >> 4)); return this; }
         @Override public VertexConsumer setNormal(float x, float y, float z) {
+            // As in the game: the first one counts.
+            if (now[12] == 1) return this;
+            now[12] = 1;
             // The two lights of the game.
             float a = flat ? Math.max(0, (-0.35F * x - 0.55F * -y * -1 + 0.8F * z) / 1.03F) : Math.max(0, (0.2F * x + y - 0.7F * z) / 1.237F), b = flat ? Math.max(0, (0.5F * x + 0.2F * y + 0.85F * z) / 1.0F) : Math.max(0, (-0.2F * x + y + 0.7F * z) / 1.237F);
             now[11] = Math.min(1, 0.4F + 0.6F * (a + b)); return this;

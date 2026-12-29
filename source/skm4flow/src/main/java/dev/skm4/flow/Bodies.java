@@ -222,6 +222,11 @@ final class Bodies {
         return selfGone && Minecraft.getInstance().player != null && Minecraft.getInstance().player.getUUID().equals(id);
     }
 
+    private static boolean forming(UUID id) {
+        for (Body b : BODIES) if (b.gather && b.id.equals(id)) return true;
+        return false;
+    }
+
     /** True while nothing of the body has formed yet. */
     static boolean onlyWind(UUID id) {
         for (Body b : BODIES) if (b.gather && b.age < 14 && b.id.equals(id)) return true;
@@ -246,7 +251,7 @@ final class Bodies {
     }
 
     private static float wornOf(UUID id, float partial) {
-        for (Worn w : WORN) if (w.id.equals(id)) return w.outfit.reveal().high() * Reveal.there(w.age + between(id, partial));
+        for (Worn w : WORN) if (w.id.equals(id)) return !(Minecraft.getInstance().level.getPlayerByUUID(id) instanceof AbstractClientPlayer p) || !stillFits(p) ? 0 : w.outfit.reveal().high() * Reveal.there(w.age + between(id, partial));
         return 0;
     }
 
@@ -306,7 +311,7 @@ final class Bodies {
         CROWNS.removeIf(c -> !Arrival.rests(c.id) && ++c.age >= CROWN);
         WORN.removeIf(w -> {
             if (Arrival.rests(w.id)) return false;
-            if (mc.level.getPlayerByUUID(w.id) instanceof AbstractClientPlayer p && !p.isInvisible()) w.outfit.reveal().sound(w.age, Noise.at(p.position()));
+            if (mc.level.getPlayerByUUID(w.id) instanceof AbstractClientPlayer p && stillFits(p)) w.outfit.reveal().sound(w.age, Noise.at(p.position()));
             return ++w.age >= Reveal.LIFE;
         });
         LEFT.removeIf(l -> { l.outfit.mark().sound(l.age, Noise.at(l.at)); return ++l.age >= Mark.LIFE; });
@@ -342,7 +347,7 @@ final class Bodies {
             Arriving a = ARRIVING.get(id);
             if (a != null && !a.building && FlowConfig.friends() && gather(p)) a.building = true;
             // Whoever is only wind so far has no figure to fall apart yet.
-            if (fits(p) && !p.isDeadOrDying() && !onlyWind(id))
+            if (fits(p) && !p.isDeadOrDying() && !forming(id) && !brandNew(id))
                 LAST.put(id, new Last(id, p.getSkin(), p.position(), p.yBodyRot, Mth.wrapDegrees(p.getYHeadRot() - p.yBodyRot), p.getXRot(), p.getBbHeight() / 1.8F, ticks));
         }
         if (ticks % 100 == 0) {
@@ -472,7 +477,7 @@ final class Bodies {
         }
         if (FlowConfig.cubes()) cubes(ps, buffers, cam, partial);
         for (Crown c : CROWNS) crown(ps, buffers, c, cam, partial, false);
-        for (Worn w : WORN) worn(ps, buffers, w, cam, partial, 0);
+        for (Worn w : WORN) worn(ps, buffers, w, cam, partial, view, 0);
     }
 
     private static void petals(Style style, PoseStack ps, MultiBufferSource.BufferSource buffers, Vec3 at, Vec3 cam, float scale, Petals.Act act, float t,
@@ -523,7 +528,7 @@ final class Bodies {
             if (t < SPARKS) popLight(ps, vc, p, cam, t, admin, strength);
         }
         for (Crown c : CROWNS) crown(ps, buffers, c, cam, partial, true);
-        for (Worn w : WORN) worn(ps, buffers, w, cam, partial, strength);
+        for (Worn w : WORN) worn(ps, buffers, w, cam, partial, view, strength);
         // Without a name on purpose: Iris only listens to this one, and nothing would draw its batches after this stage.
         if (Minecraft.useShaderTransparency()) buffers.endBatch(Glow.TYPE); else buffers.endBatch();
     }
@@ -614,15 +619,18 @@ final class Bodies {
     }
 
     /** strength 0: the thing itself, otherwise its light. It goes along with whoever wears it. */
-    private static void worn(PoseStack ps, MultiBufferSource.BufferSource buffers, Worn w, Vec3 cam, float partial, float strength) {
+    private static void worn(PoseStack ps, MultiBufferSource.BufferSource buffers, Worn w, Vec3 cam, float partial, Frustum view, float strength) {
         Minecraft mc = Minecraft.getInstance();
-        if (!(mc.level.getPlayerByUUID(w.id) instanceof AbstractClientPlayer p) || p.isInvisible() || p.isSpectator() || hidden(w.id) || Disguise.on(p)) return;
+        if (!(mc.level.getPlayerByUUID(w.id) instanceof AbstractClientPlayer p) || !stillFits(p) || hidden(w.id)) return;
         if (p == mc.player && !mc.gameRenderer.getMainCamera().isDetached()) return;
         Vec3 at = p.getPosition(partial);
-        float t = w.age + between(w.id, partial), scale = p.getBbHeight() / 1.8F, body = Mth.rotLerp(partial, p.yBodyRotO, p.yBodyRot);
+        if (!seen(view, at, false)) return;
+        Reveal.few = WORN.size() > 6 || at.distanceToSqr(cam) > 32 * 32;
+        float t = w.age + between(w.id, partial), scale = p.getScale(), body = Mth.rotLerp(partial, p.yBodyRotO, p.yBodyRot);
         int main = w.outfit.wind().light, trim = w.outfit.wind().trim;
         ps.pushPose();
-        ps.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
+        // Whoever sneaks holds the head lower.
+        ps.translate(at.x - cam.x, at.y - cam.y - (p.isCrouching() ? 0.24 * scale : 0), at.z - cam.z);
         ps.scale(scale, scale, scale);
         if (strength > 0) w.outfit.reveal().shine(ps, buffers.getBuffer(Glow.TYPE), t, body, scale, strength, main, trim);
         else {

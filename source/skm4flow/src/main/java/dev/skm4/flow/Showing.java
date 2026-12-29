@@ -60,6 +60,7 @@ final class Showing {
         o.wind().solid(ps, l.wind(o.wind()), act(ticks), t, false, light, false);
         l.done();
         if (!in) {
+            Reveal.few = false;
             o.reveal().draw(ps, l.solid(), pop, yaw, headYaw, 0, light, o.wind().light, o.wind().trim);
             l.done();
         }
@@ -97,11 +98,11 @@ final class Showing {
     }
 
     /** The pose is blocks with y up afterwards, seen from the front and a little from above. */
-    private static PoseStack begin(GuiGraphics g, float x, float y, float block, float tilt) {
+    private static PoseStack begin(GuiGraphics g, float x, float y, float block, float tilt, float z) {
         g.flush();
         PoseStack ps = g.pose();
         ps.pushPose();
-        ps.translate(x, y, 300);
+        ps.translate(x, y, z);
         ps.scale(block, -block, block);
         ps.mulPose(Axis.XP.rotationDegrees(tilt));
         RenderSystem.setShaderLights(new Vector3f(-0.35F, -0.55F, 0.8F).normalize(), new Vector3f(0.5F, -0.2F, 0.85F).normalize());
@@ -115,7 +116,7 @@ final class Showing {
     }
 
     static void stage(GuiGraphics g, float x, float feet, float block, float yaw, PlayerSkin skin, Outfit o, float ticks) {
-        PoseStack ps = begin(g, x, feet, block, TILT);
+        PoseStack ps = begin(g, x, feet, block, TILT, 300);
         try {
             Layers l = new Screen(g.bufferSource(), skin);
             float breath = Mth.sin((float) (Flow.now() / 900));
@@ -137,7 +138,7 @@ final class Showing {
         Mark m = Mark.find(id);
         boolean wind = r == Reveal.NONE && m == Mark.NONE;
         if (wind && Style.find(id) == Style.PETALS && !id.equalsIgnoreCase("petals")) return;
-        PoseStack ps = begin(g, x, y, size, wind ? 0 : m != Mark.NONE ? 52 : 12);
+        PoseStack ps = begin(g, x, y, size, wind ? 0 : m != Mark.NONE ? 52 : 12, 120);
         try {
             Style s = wind ? Style.find(id) : null;
             VertexConsumer vc = g.bufferSource().getBuffer(m != Mark.NONE ? Parts.soft() : wind ? s.type() : Parts.solid());
@@ -210,6 +211,7 @@ final class Showing {
             Parts.box(ps, vc, -0.234F, 0.7F, -0.117F, 0.234F, 1.406F, 0.117F, Parts.BRIGHT, 0x747986);
             ps.popPose();
         }
+        Reveal.few = false;
         r.draw(ps, vc, ticks < 0 ? r == Reveal.HORNS ? 30 : 27 : ticks % Reveal.LIFE, wings ? 155 : 25, 25, 0, Parts.BRIGHT, 0x9CC8FF, 0xFFCB3D);
     }
 
