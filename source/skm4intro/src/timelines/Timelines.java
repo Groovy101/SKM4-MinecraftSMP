@@ -19,6 +19,8 @@ public class Timelines {
         DoubleUnaryOperator arrives = t -> t + 0.05;
         /** The word (new or not) is sent, and the land begins to be sent. */
         double word = 0.3, landFrom = 0.5, landTo = 2.5;
+        /** From the moment a piece of land has come until the game can draw it. */
+        double drawn = 0.15;
         /** How long a picture takes at this time. */
         DoubleUnaryOperator picture = t -> 1 / 60.0;
         /** Seconds after the card asks until the player clicks. Password: the server asks for one, and it is right after so many seconds. */
@@ -38,7 +40,7 @@ public class Timelines {
     static class Seen {
         double loadingGone = -1, cardAsks = -1, clicked = -1, begun = -1, down = -1, over = -1, landAtDown, waitedAtDown, jump, cardAt = -1, end;
         int flights, pictures, sky, glide, face, enter, order;
-        double unsafe = -1, safeUntil = -1, harm = -1;
+        double silentAtDown, calmAtDown, safeUntil = -1, harm = -1;
         boolean leftovers;
         List<String> wrong = new ArrayList<>();
     }
@@ -49,9 +51,10 @@ public class Timelines {
         Flight flight = new Flight();
         Flight.Stride stride = new Flight.Stride();
         Latch latch = new Latch();
-        Shelter shelter = new Shelter();
+        Shelter shelter = new Shelter(true);
+        double came = -1, lastClock = 0, hiccup = -9;
         double now = 0, residual = 0, screenSince = 0, drawn = 0, viewed = -1, lastPicture = 0, oldSky = 0, oldClick = -1, cardAsks = -1, asksDoor = -1;
-        boolean loading = true, pending = l.flow, leaving = false, word = false, blind = false, spectator = false, oldCard = false, oldCardUsed = false, needsWord = l.password >= 0, door = false, told = false, sentLanded = false, flowBlind = false, filmOn = false;
+        boolean loading = true, pending = l.flow, leaving = false, word = false, blind = false, spectator = false, oldCard = false, oldCardUsed = false, needsWord = l.password >= 0, door = false, told = false, sentLanded = false, owes = false, flowBlind = false, filmOn = false;
         double filmFrom = -1;
         // As in Arrival: it stays as it is until the next tick, also over pictures without one.
         boolean moving = true;
@@ -66,6 +69,7 @@ public class Timelines {
             double took = l.picture.applyAsDouble(now);
             now += took;
             double t = now;
+            if (took > 0.25) hiccup = now;
             // --- what the server has sent, in one go, as the game does it
             if (l.speaks && !word && now >= l.arrives.applyAsDouble(l.word)) {
                 word = true;
@@ -75,11 +79,18 @@ public class Timelines {
                 else if (l.card) oldCard = true;
             }
             if (needsWord && word && !door && now >= l.arrives.applyAsDouble(l.word + 0.1)) { door = true; if (!old && latch.clicked()) latch.back(); }
-            while (l.arrives.applyAsDouble(clocks + 0.4) <= now) { calm.clock(now, 20L * clocks + 8); clocks++; }
-            int got = 0;
-            for (int i = 0; i < 9; i++) if (now >= l.arrives.applyAsDouble(l.landFrom + (l.landTo - l.landFrom) * i / 8.0) + 0.15) got++;
-            double land = Math.min(l.landMost, got / 9.0);
-            boolean ground = land > 0, away = now >= l.awayFrom && now < l.awayTo;
+            while (l.arrives.applyAsDouble(clocks + 0.4) <= now) { calm.clock(now, 20L * clocks + 8); clocks++; lastClock = now; }
+            // really: what one would see. got: what the game's answers make of it.
+            int got = 0, really = 0, most = (int) Math.round(l.landMost * 9);
+            for (int i = 0; i < 9; i++) {
+                double at = l.arrives.applyAsDouble(l.landFrom + (l.landTo - l.landFrom) * i / 8.0);
+                // What the game says about land that has not come: nothing in it, so the highest block lies below the world.
+                boolean known = now >= at, empty = !known, built = i < most && now >= at + l.drawn;
+                if (built) really++;
+                if (old ? built : Calm.seen(known, empty, built, false, i == 0)) got++;
+            }
+            double land = got / 9.0;
+            boolean ground = now >= l.arrives.applyAsDouble(l.landFrom), stands = ground && most > 0 && now >= l.arrives.applyAsDouble(l.landFrom) + l.drawn, away = now >= l.awayFrom && now < l.awayTo;
             // --- cut off
             if (l.cut >= 0 && now >= l.cut) {
                 flight.stop(); latch.clear(); shelter.acts(); pending = false;
@@ -95,8 +106,9 @@ public class Timelines {
                 moving = old ? true : stride.step(now);
                 // the loading screen: the land under the player, a spectator, or the game's own 30 seconds. SKM4 Flow 1.5.2 doesn't let those pass.
                 if (loading) {
-                    boolean ready = ground || spectator;
-                    if (ready || now > 30 && (old || !pending || now > 120)) { loading = false; s.loadingGone = now; }
+                    boolean ready = stands || spectator;
+                    if (ground && came < 0) came = now;
+                    if (ready || now > 30 && (old || !pending || now > 120 || came >= 0 && now - came > 5)) { loading = false; s.loadingGone = now; }
                 }
                 if (loading) continue;
                 // Flow first, as in the game
@@ -111,7 +123,7 @@ public class Timelines {
                             if (old) { oldSky++; ready = sky && (land >= 1 || oldSky >= 160); moving = ++steps <= 5; }
                             else ready = sky && calm.there(now, (float) land, !away);
                             if (moving) switch (flight.step(ready)) {
-                                case LEAVE -> { flight.glide(); s.down = now; s.landAtDown = land; }
+                                case LEAVE -> { flight.glide(); s.down = now; s.landAtDown = really / 9.0; s.silentAtDown = now - lastClock; s.calmAtDown = now - hiccup; }
                                 case OPEN -> flight.enter();
                                 case OVER -> { flight.stop(); s.over = now; }
                                 default -> {}
@@ -137,7 +149,7 @@ public class Timelines {
                     Latch.At before = latch.at();
                     if (before != Latch.At.NONE && s.cardAt < 0) s.cardAt = now;
                     if (before != Latch.At.NONE && !(spectator && before != Latch.At.WORD)) {
-                        if (latch.tick(now, !away, ground, () -> calm.there(t, (float) land, !away))) { leaving = true; if (told) shelter.enters(ms(now), 0, 0); }
+                        if (latch.tick(now, !away, ground, () -> calm.there(t, (float) land, !away))) { leaving = true; owes = told; }
                         if (latch.at() == Latch.At.ASKS && !spectator) {
                             if (!told) { told = true; shelter.card(0, 0); }
                             if (++settled >= 20 && cardAsks < 0) cardAsks = s.cardAsks = now;
@@ -156,6 +168,7 @@ public class Timelines {
                     }
                 }
                 if (!old && !sentLanded && !leaving && latch.at() == Latch.At.NONE && !pending && !flowBlind && flight.phase() == null && !filmOn && !spectator) { sentLanded = true; shelter.landed(ms(now), 0, 0); }
+                if (!old && owes && !leaving && latch.at() == Latch.At.NONE && !pending && flight.phase() != Flight.Phase.SKY) { owes = false; shelter.enters(ms(now), 0, 0); }
                 shelter.tick(ms(now), 0, 0);
             }
             // --- the picture
@@ -190,11 +203,23 @@ public class Timelines {
     static long ms(double s) { return (long) (s * 1000); }
 
     static void judge(Login l, Seen s) {
+        if (!l.flow) {
+            if (s.flights > 0) s.wrong.add("there should be no entrance");
+            if (l.speaks && l.card && (s.cardAsks < l.arrives.applyAsDouble(l.word) || s.clicked < s.cardAsks)) s.wrong.add("no click to play");
+            return;
+        }
         if (l.cut >= 0) { if (s.leftovers) s.wrong.add("something is left after the connection was cut"); return; }
         if (s.flights != 1) s.wrong.add("the entrance played " + s.flights + " times");
         if (s.over < 0) { s.wrong.add("it never came to its end"); return; }
         if (l.speaks && (l.card || l.film || l.password >= 0) && (s.clicked < 0 || s.begun < s.clicked)) s.wrong.add(s.clicked < 0 ? "all of it played before the click" : String.format("it began %.1f s before the click", s.clicked - s.begun));
         if (s.landAtDown < 0.6 && s.down - Math.max(s.clicked, s.loadingGone) < 29) s.wrong.add(String.format("down with %.0f percent of the land", s.landAtDown * 100));
+        if (s.silentAtDown > 5 && s.down - Math.max(s.clicked, s.loadingGone) < 29) s.wrong.add(String.format("down while the server has been silent for %.0f s", s.silentAtDown));
+        double waited = s.down - Math.max(s.clicked, s.loadingGone);
+        if (s.calmAtDown < 0.5 && waited < 5) s.wrong.add(String.format("down only %.2f s after a hiccup", s.calmAtDown));
+        boolean clicks = l.speaks && l.card && !l.film && l.password < 0;
+        if (clicks && l.word < 1e5 && s.cardAsks < 0) s.wrong.add("no click to play");
+        // The card is there to wait behind. In the sky one only waits for what comes up at the last moment.
+        if (clicks && s.down - s.begun > 2 && l.awayFrom < 0 && !l.name.startsWith("hiccup") && !l.name.startsWith("stutter")) s.wrong.add(String.format("%.0f s in the sky instead of on the card", s.down - s.begun));
         if (s.order > 0) s.wrong.add("phases out of order");
         if (s.jump > 4.3) s.wrong.add(String.format("a jump of %.1f ticks between two pictures", s.jump));
         if (Math.min(s.glide, Math.min(s.face, s.enter)) < 3) s.wrong.add("hardly a picture of it: " + s.glide + "/" + s.face + "/" + s.enter);
@@ -215,6 +240,7 @@ public class Timelines {
         all.add(login("the real one of 28 Dec 22:28: word after 56 s", l -> { l.arrives = slow(56, 50); l.latest = 90; }));
         all.add(login("slow server: 5 ticks a second", l -> { l.arrives = t -> t * 4 + 0.1; l.landTo = 4; l.latest = 45; }));
         all.add(login("the server hangs for 12 s after the click", l -> { l.arrives = t -> t < 3.4 ? t + 0.05 : Math.max(t + 0.05, 16); l.landTo = 5; l.latest = 32; }));
+        all.add(login("the server hangs for 12 s, all the land is there", l -> { l.click = 6; l.arrives = t -> t < 2.6 ? t + 0.05 : Math.max(t + 0.05, 14.6); l.latest = 25; }));
         all.add(login("slow computer: 6 pictures a second", l -> { l.picture = t -> 0.165; l.latest = 20; }));
         all.add(login("very slow computer: 3 pictures a second", l -> { l.picture = t -> 0.33; l.latest = 45; }));
         all.add(login("late card: the land is there, the word is not", l -> { l.word = 4; l.landFrom = 0.2; l.landTo = 1; l.latest = 20; }));
@@ -230,7 +256,12 @@ public class Timelines {
         all.add(login("a server without our mods", l -> { l.speaks = false; l.latest = 14; }));
         all.add(login("without our mods, and slow", l -> { l.speaks = false; l.arrives = slow(40, 30); l.latest = 75; }));
         all.add(login("card switched off", l -> { l.card = false; l.latest = 14; }));
+        all.add(login("entrance off, word after 56 s", l -> { l.flow = false; l.arrives = slow(56, 50); }));
+        all.add(login("land comes 100 s after the word", l -> { l.landFrom = 100; l.landTo = 103; l.latest = 125; }));
+        all.add(login("nothing comes for 140 s, then everything", l -> { l.arrives = slow(140, 130); l.latest = 170; }));
+        all.add(login("the land has come but is drawn 20 s later", l -> { l.drawn = 20; l.latest = 50; }));
         all.add(login("looks away for 60 s after the click", l -> { l.landTo = 8; l.awayFrom = 4.2; l.awayTo = 64; l.latest = 80; }));
+        all.add(login("looks away for 60 s while the camera waits in the sky", l -> { l.awayFrom = 3.9; l.awayTo = 64; l.latest = 80; }));
         for (double at = 1; at <= 12; at += 0.25) { double h = at; all.add(login("hiccup of 5 s at " + h, l -> { l.picture = t -> t < h && t + 1 / 60.0 >= h ? 5 : 1 / 60.0; l.latest = 25; })); }
         for (double at = 3; at <= 11; at += 0.5) { double h = at; all.add(login("stutter of 2 s (0.4 s each) at " + h, l -> { l.picture = t -> t >= h && t < h + 2 ? 0.4 : 1 / 60.0; l.latest = 30; })); }
         for (double at = 0.1; at <= 13; at += 0.3) { double h = at; all.add(login("cut off at " + h, l -> l.cut = h)); }

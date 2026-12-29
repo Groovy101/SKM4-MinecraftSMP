@@ -53,7 +53,7 @@ public final class Arrival {
     private Arrival() {}
 
     static void register() {
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn e) -> { stop(); joined = now(); stood = null; CALM.reset(joined); pending = FlowConfig.arrival(); });
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn e) -> { stop(); joined = now(); came = -1; stood = null; CALM.reset(joined); pending = FlowConfig.arrival(); });
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> stop());
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Opening e) -> latest = e.getNewScreen());
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Closing e) -> {
@@ -108,6 +108,9 @@ public final class Arrival {
     /** It is running, or will begin as soon as nothing is in front any more. SKM4 Intro asks this. */
     static boolean coming() { return pending || active() || password > 0 && blind; }
 
+    /** The way down to the player has not begun yet. SKM4 Intro asks this too: until then the time in which the server keeps the player from harm must not run out. */
+    static boolean high() { return pending || FLIGHT.phase == Phase.SKY || password > 0 && blind; }
+
     /**
      * Has the game caught up, so that the entrance would be seen from its first moment to its last? Asked by SKM4 Intro in every tick, from the click on its card on:
      * the card stays until then. The time that somebody has waited is counted here, and after Calm.MOST seconds the answer is always yes.
@@ -124,10 +127,18 @@ public final class Arrival {
      * The game takes its loading screen away after 30 seconds, also when nothing has arrived yet. On a slow connection the word of the server that the player is new,
      * or gets the card with the click, comes later than that, and the entrance would run over an empty world without anybody having clicked. there: the land has really come.
      */
-    public static boolean tooSoon(boolean there) { return !there && pending && now() - joined < LOADING && Minecraft.getInstance().getConnection() != null && Minecraft.getInstance().getConnection().getConnection().isConnected(); }
+    public static boolean tooSoon(boolean there) {
+        Minecraft mc = Minecraft.getInstance();
+        if (there || !pending || mc.player == null || mc.level == null || now() - joined > LOADING) return false;
+        // The land has come, but isn't drawn: that is what the 30 seconds were made for.
+        if (came < 0 && known(mc, mc.player.blockPosition())) came = now();
+        return came < 0 || now() - came < DRAWN;
+    }
 
-    /** So long the loading screen may stay in all. Then the player gets at least a screen that Escape works on. */
-    private static final double LOADING = 120;
+    /** So long the loading screen may stay in all. Then the player gets at least a screen that Escape works on. And so long after the land under the player has come. */
+    private static final double LOADING = 120, DRAWN = 5;
+    /** When that was. Below 0: not yet. */
+    private static double came;
 
     private static double now() { return System.nanoTime() / 1.0e9; }
 
@@ -170,7 +181,7 @@ public final class Arrival {
     static void popped() { if (active()) flashAt = FLIGHT.all; }
 
     /** A server with passwords keeps players as blind spectators until they have typed theirs. Their entrance comes right after that. */
-    private static final int PASSWORD = 6000;
+    private static final int PASSWORD = 6000, SIGHT = 40;
     private static int password;
     private static boolean blind;
 
@@ -179,6 +190,9 @@ public final class Arrival {
         if (mc.player.isSpectator()) {
             // Some look for their password for a long time. The server decides how long that may take.
             if (mc.player.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)) { blind = true; password = PASSWORD; }
+            // The password was right, and this is an admin who was a spectator before. The sight comes back a moment before the mode, so not at once.
+            else if (blind && password > SIGHT) password = SIGHT;
+            if (password <= 0) blind = false;
             return;
         }
         password = 0;
@@ -279,6 +293,11 @@ public final class Arrival {
         return true;
     }
 
+    /** Has this land come from the server? Not Level.hasChunkAt: in the player's game that always says yes. */
+    private static boolean known(Minecraft mc, BlockPos p) {
+        return mc.level.getChunkSource().getChunk(net.minecraft.core.SectionPos.blockToSectionCoord(p.getX()), net.minecraft.core.SectionPos.blockToSectionCoord(p.getZ()), net.minecraft.world.level.chunk.status.ChunkStatus.FULL, false) != null;
+    }
+
     /** How much of the land around the player can be drawn already, 0 to 1. */
     private static float land(Minecraft mc) {
         BlockPos p = mc.player.blockPosition();
@@ -286,16 +305,9 @@ public final class Arrival {
         int r = roofed ? 12 : (int) Math.min(36, Mth.clamp(mc.options.getEffectiveRenderDistance() * 16 * 0.5F, 40, 90) * 0.45F), done = 0, n = 0;
         for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++, n++) {
             BlockPos q = p.offset(x * r, 0, z * r);
-            if (!mc.level.hasChunkAt(q)) continue;
-            if (roofed) {
-                // Only what is in sight gets drawn at all, and in a room that is not much. Around the player it is enough that the land is known.
-                if (n != 4 || mc.level.isOutsideBuildHeight(q) || mc.levelRenderer.isSectionCompiled(q)) done++;
-                continue;
-            }
             // From above one sees the top of the land. What lies inside a hill at the height of the player may never be drawn at all.
-            q = q.atY(mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, q.getX(), q.getZ()) - 1);
-            // Nothing but air there: that is all there is to see.
-            if (mc.level.isOutsideBuildHeight(q) || mc.levelRenderer.isSectionCompiled(q)) done++;
+            if (!roofed) q = q.atY(mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, q.getX(), q.getZ()) - 1);
+            if (Calm.seen(known(mc, q), mc.level.isOutsideBuildHeight(q), mc.levelRenderer.isSectionCompiled(q), roofed, x == 0 && z == 0)) done++;
         }
         return done / (float) n;
     }

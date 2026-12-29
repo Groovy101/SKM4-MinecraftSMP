@@ -22,12 +22,12 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class IntroServer {
     /** What a client may report. */
     public static final int WATCHING = 0, DONE = 1, BROKEN_OFF = 2;
-    /** The same for "Click to play": it is up, and it lets the player in. LANDED: whatever came at this login is over, the player stands there and can act. */
-    public static final int WAITING = 3, ENTERED = 4, LANDED = 5;
+    /** The same for "Click to play": it is up, and the player is on the way in. */
+    public static final int WAITING = 3, ENTERED = 4;
     /** Longer than the film, with time to spare: the black card waits for the player's click, and so does the skip question. Then the protection ends, whatever the client says. */
     private static final long SHIELD_MILLIS = 600_000;
-    /** After the film, for SKM4 Flow's entrance. It waits until the player's game has caught up, and the player's game says when it is over: then MOMENT_MILLIS are left. */
-    private static final long LANDING_MILLIS = 45_000, MOMENT_MILLIS = 3_000;
+    /** After the film, for the moment until Doorway takes over. */
+    private static final long LANDING_MILLIS = 8_000;
     private static final String KEY = "skm4intro";
 
     /** After this many tries without an end (a crash, a lost connection) the player is left alone. */
@@ -96,12 +96,7 @@ public final class IntroServer {
     }
 
     static void state(ServerPlayer p, int state) {
-        if (state >= WAITING) {
-            Doorway.state(p, state);
-            Watcher w = WATCHERS.get(p.getUUID());
-            if (state == LANDED && w != null && w.over) WATCHERS.put(p.getUUID(), new Watcher(Math.min(w.until, System.currentTimeMillis() + MOMENT_MILLIS), w.at, true));
-            return;
-        }
+        if (state >= WAITING) { Doorway.state(p, state); return; }
         UUID id = p.getUUID();
         Films asked = Replay.state(p, state);
         // Only the introduction is remembered.
@@ -123,9 +118,12 @@ public final class IntroServer {
         if (state == DONE) memory(p).putInt(KEY, SKM4Intro.EDITION);
         if (w.over) return;
         // Stays in the list until the next login, so the protection can't be asked for twice. It ends a moment later than the film:
-        // SKM4 Flow's entrance still has to bring them into their body.
+        // SKM4 Flow's entrance still has to bring them into their body. That is Doorway's part, as after "Click to play".
+        if (shielded(p)) Doorway.watched(p);
         WATCHERS.put(id, new Watcher(shielded(p) ? Math.min(w.until, System.currentTimeMillis() + LANDING_MILLIS) : 0, w.at, true));
     }
+
+    static void landed(ServerPlayer p) { Doorway.landed(p); }
 
     /** Whoever walks about is not watching, so the protection is only there while the body stands where it was left. */
     private static boolean shielded(ServerPlayer p) {

@@ -7,7 +7,7 @@ import net.neoforged.fml.ModList;
 
 /** SKM4 Flow's entrance. Normally it waits for the film, but somebody can type /intro while it is already running. Then the film waits. */
 final class Entrance {
-    private static final MethodHandle ACTIVE = find("active"), COMING = find("coming"), SETTLED = find("settled");
+    private static final MethodHandle ACTIVE = find("active"), COMING = find("coming"), HIGH = find("high"), SETTLED = find("settled");
 
     private Entrance() {}
 
@@ -25,6 +25,9 @@ final class Entrance {
 
     /** Whether it is running, or will as soon as nothing is in front any more. */
     static boolean coming() { return COMING == null ? running() : ask(COMING, false); }
+
+    /** It is still to begin, or waits in the sky. */
+    static boolean high() { return HIGH != null && ask(HIGH, false); }
 
     /** Has the game caught up with the server, so that the entrance would be seen? Yes, if nobody can tell. Asked in every tick in which the player waits for it: that is what its patience is counted by. */
     static boolean settled() { return SETTLED == null || ask(SETTLED, true); }

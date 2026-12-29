@@ -86,7 +86,7 @@ public final class Intro {
         mod.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         mod.getEventBus().addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) -> e.enqueueWork(PackModels::keepOut));
         var bus = NeoForge.EVENT_BUS;
-        bus.addListener((ClientPlayerNetworkEvent.LoggingIn e) -> { stop(); waiting = false; turned = 0; landed = false; Password.clear(); PlayCard.begin(e.getPlayer().connection); });
+        bus.addListener((ClientPlayerNetworkEvent.LoggingIn e) -> { stop(); waiting = false; turned = 0; landed = owes = false; Password.clear(); PlayCard.begin(e.getPlayer().connection); });
         bus.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> { stop(); waiting = false; PlayCard.clear(); Password.clear(); });
         bus.addListener((net.neoforged.neoforge.client.event.ClientChatReceivedEvent.System e) -> guard("The password card", () -> { if (Password.heard(e.getMessage())) e.setCanceled(true); }));
         bus.addListener((ClientTickEvent.Post e) -> guard("The film", Intro::tick));
@@ -217,12 +217,20 @@ public final class Intro {
     private static void arrive() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
+        // While the entrance waits high up, perhaps because the player looks at another window, the time of the server's protection doesn't run.
+        if (owes && !PlayCard.busy() && !Entrance.high()) { owes = false; tell(IntroServer.ENTERED); }
         // Whoever still has to type a password begins anew after it.
         if (Password.needed() || mc.player.isSpectator() && mc.player.hasEffect(MobEffects.BLINDNESS)) { landed = false; return; }
         if (landed || mc.screen instanceof net.minecraft.client.gui.screens.ReceivingLevelScreen || PlayCard.busy() || playing() || waiting || Entrance.coming()) return;
         landed = true;
-        tell(IntroServer.LANDED);
+        var c = mc.getConnection();
+        if (c != null) dev.skm4.intro.IntroNet.landed(c);
     }
+
+    /** The card or the film is over, but the server hasn't been told yet that the player is on the way in. */
+    private static boolean owes;
+
+    static void owes() { owes = true; }
 
     /** One of the other films, because the player asked for it. */
     public static void offered(String film) {
@@ -475,6 +483,9 @@ public final class Intro {
         try {
             if (seen && which == Films.INTRO && mc.hasSingleplayerServer()) Seen.remember();
             tell(seen ? IntroServer.DONE : IntroServer.BROKEN_OFF);
+            if (!asked && !landed) { tell(IntroServer.WAITING); owes = true; }
+            // Said once more when this is over, too.
+            landed = false;
         } finally {
             if (seen) after = 1;
             stop();

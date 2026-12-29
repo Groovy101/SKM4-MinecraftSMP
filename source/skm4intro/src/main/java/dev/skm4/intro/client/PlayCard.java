@@ -75,7 +75,10 @@ final class PlayCard {
             return;
         }
         late = settled = 0;
-        if (film && seen) handOver();
+        if (!film || !seen) return;
+        var p = Minecraft.getInstance().player;
+        // Somebody new who has to choose a password first: the flower stays for that.
+        if (p != null && p.isSpectator()) LATCH.back(); else handOver();
     }
 
     /** Whatever happens: without it there is no card, and PlayScreen closes itself. */
@@ -137,14 +140,14 @@ final class PlayCard {
         if (leaving) { if (!film && mc.player != null && !shatter()) Intro.light(); clear(); Password.forget(); return; }
         if (!pending() || mc.player == null || mc.level == null) return;
         if (Password.needed()) {
-            if (up() || !ready(mc)) return;
-            if (named < 0) named = now();
-            open(mc);
+            if (!up() && ready(mc)) open(mc);
             return;
         }
         if (mc.screen instanceof net.minecraft.client.gui.screens.ReceivingLevelScreen) return;
         // Whoever is needed in the game is let in at once.
         if (!mc.player.isAlive() || mc.player.hurtTime > 0) { give("the player is needed in the game"); return; }
+        // The password was typed in the chat, and the film comes now. Never two cards.
+        if (LATCH.at() == Latch.At.ASKS && !mc.player.isSpectator() && Intro.expected()) { if (up()) handOver(); else clear(); return; }
         boolean word = LATCH.at() == Latch.At.WORD;
         if (word) {
             if (!up() && mc.screen == null && mc.getOverlay() == null && (!mc.player.isSpectator() || ++late > BLINK)) {
@@ -164,7 +167,7 @@ final class PlayCard {
             return;
         }
         Latch.At before = LATCH.at();
-        if (LATCH.tick(now(), up(), mc.level.hasChunkAt(mc.player.blockPosition()), Entrance::settled)) { enter(mc); return; }
+        if (LATCH.tick(now(), up(), Stage.here(mc.level, mc.player.chunkPosition().x, mc.player.chunkPosition().z), Entrance::settled)) { enter(mc); return; }
         if (word && LATCH.clicked()) SKM4Intro.LOG.info("[SKM4 Intro] The server never said what comes next, so the player is let in");
         if (before != Latch.At.OPENS && LATCH.at() == Latch.At.OPENS && !LATCH.typed()) Score.sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F, 0.8F);
         if (word) return;
@@ -196,7 +199,6 @@ final class PlayCard {
 
     /** The card asks for the click from now on. */
     private static void ask(Minecraft mc) {
-        if (named < 0) named = now();
         if (told) return;
         waits();
         SKM4Intro.LOG.info("[SKM4 Intro] Click to play");
@@ -228,7 +230,7 @@ final class PlayCard {
 
     private static void enter(Minecraft mc) {
         if (film) { handOver(); return; }
-        if (told) tell(IntroServer.ENTERED);
+        if (told) Intro.owes();
         leave(mc);
     }
 
@@ -263,6 +265,8 @@ final class PlayCard {
         leanY += (Mth.clamp(my, -1, 1) - leanY) * k;
         if (!armed && calls >= 0 && opened >= 0 && now - opened > DEAF && !PlayScreen.held()) armed = true;
         LATCH.picture(step);
+        // Decided here and nowhere else: whatever way it came to this, whoever has to click or type sees where.
+        if (named < 0 && (LATCH.at() == Latch.At.ASKS || Password.needed())) named = now;
         if (Password.checking()) spin += step * 7;
         String name = Minecraft.getInstance().player.getGameProfile().getName();
         boolean typed = LATCH.typed(), waits = !Password.needed() && (LATCH.at() == Latch.At.WORD || LATCH.at() == Latch.At.WAITS);

@@ -59,7 +59,7 @@ final class Doorway {
         if (s != null) s.acts();
     }
 
-    private static void joins(ServerPlayer p) { SHELTERS.computeIfAbsent(p.getUUID(), id -> new Shelter()).joins(System.currentTimeMillis(), p.getX(), p.getZ()); }
+    private static void joins(ServerPlayer p) { SHELTERS.computeIfAbsent(p.getUUID(), id -> new Shelter(p.connection.hasChannel(IntroNet.Landed.TYPE))).joins(System.currentTimeMillis(), p.getX(), p.getZ()); }
 
     private static void tick(ServerPlayer p) {
         // A server with passwords keeps players as blind spectators until they have typed theirs. Their time begins after that.
@@ -68,7 +68,7 @@ final class Doorway {
         Shelter s = SHELTERS.get(p.getUUID());
         if (s == null) return;
         // Also for somebody who clicked the card before the password was asked for: they get it once more.
-        if (blind && (ASKED.containsKey(p.getUUID()) || s.at() == Shelter.At.JOINS)) joins(p);
+        if (blind && (ASKED.containsKey(p.getUUID()) || s.fresh())) joins(p);
         s.tick(System.currentTimeMillis(), p.getX(), p.getZ());
     }
 
@@ -129,7 +129,17 @@ final class Doorway {
         long now = System.currentTimeMillis();
         if (state == IntroServer.WAITING) s.card(p.getX(), p.getZ());
         else if (state == IntroServer.ENTERED) s.enters(now, p.getX(), p.getZ());
-        else if (state == IntroServer.LANDED) s.landed(now, p.getX(), p.getZ());
+    }
+
+    /** The first film is over, and the player's body stands where it was left. */
+    static void watched(ServerPlayer p) {
+        Shelter s = SHELTERS.get(p.getUUID());
+        if (s != null) s.watched(System.currentTimeMillis(), p.getX(), p.getZ());
+    }
+
+    static void landed(ServerPlayer p) {
+        Shelter s = SHELTERS.get(p.getUUID());
+        if (s != null) s.landed(System.currentTimeMillis(), p.getX(), p.getZ());
     }
 
     static boolean here(ServerPlayer p) {

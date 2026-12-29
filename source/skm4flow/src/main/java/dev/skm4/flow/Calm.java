@@ -69,6 +69,12 @@ public final class Calm {
         return waited >= MOST || land >= enough() && flows(now) && server(now) && (waited > 4 || now - moved > STOOD);
     }
 
+    /**
+     * Is one place of the land there to be seen? known: it has come from the server at all. empty: there is no block, only sky or void. drawn: the game can draw it.
+     * roofed: a cave or a room, where only what is in sight gets drawn, and that is not much. There it is enough around the player that the land is known. middle: the player's own place.
+     */
+    public static boolean seen(boolean known, boolean empty, boolean drawn, boolean roofed, boolean middle) { return known && (empty || drawn || roofed && !middle); }
+
     /** The last corner of the land may never be drawn, if a hill hides it from the camera. */
     private float enough() { return waited < 4 ? 0.99F : waited < 12 ? 0.85F : 0.6F; }
 

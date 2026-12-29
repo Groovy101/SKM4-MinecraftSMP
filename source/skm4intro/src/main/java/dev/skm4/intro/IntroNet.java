@@ -52,6 +52,14 @@ public final class IntroNet {
         @Override public Type<State> type() { return TYPE; }
     }
 
+    /** Whatever came at this login is over: the player stands there and can act. A message of its own, so that each side can see whether the other one knows it. */
+    record Landed() implements CustomPacketPayload {
+        static final Type<Landed> TYPE = new Type<>(SKM4Intro.id("landed"));
+        static final StreamCodec<ByteBuf, Landed> CODEC = StreamCodec.unit(new Landed());
+
+        @Override public Type<Landed> type() { return TYPE; }
+    }
+
     private IntroNet() {}
 
     static void register(RegisterPayloadHandlersEvent e) {
@@ -62,7 +70,10 @@ public final class IntroNet {
         r.playToClient(Door.TYPE, Door.CODEC, (p, ctx) -> Intro.door(p.wanted, p.min));
         r.playToServer(Word.TYPE, Word.CODEC, (p, ctx) -> { if (ctx.player() instanceof ServerPlayer sp) Doorway.word(sp, p.password); });
         r.playToServer(State.TYPE, State.CODEC, (p, ctx) -> { if (ctx.player() instanceof ServerPlayer sp) IntroServer.state(sp, p.state); });
+        r.playToServer(Landed.TYPE, Landed.CODEC, (p, ctx) -> { if (ctx.player() instanceof ServerPlayer sp) IntroServer.landed(sp); });
     }
+
+    public static void landed(net.neoforged.neoforge.common.extensions.ICommonPacketListener c) { if (c.hasChannel(Landed.TYPE)) c.send(new Landed()); }
 
     /** Whether this server will say if the player is new. */
     public static boolean speaks(net.neoforged.neoforge.common.extensions.ICommonPacketListener c) { return c.hasChannel(Offer.TYPE); }
