@@ -53,7 +53,7 @@ public final class Arrival {
     private Arrival() {}
 
     static void register() {
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn e) -> { stop(); joined = now(); came = -1; stood = null; CALM.reset(joined); pending = FlowConfig.arrival(); });
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn e) -> { stop(); joined = now(); came = -1; stood = null; mouseX = Minecraft.getInstance().mouseHandler.xpos(); mouseY = Minecraft.getInstance().mouseHandler.ypos(); touched = -100; CALM.reset(joined); pending = FlowConfig.arrival(); });
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> stop());
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Opening e) -> latest = e.getNewScreen());
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Closing e) -> {
@@ -119,13 +119,13 @@ public final class Arrival {
      */
     static boolean settled() {
         Minecraft mc = Minecraft.getInstance();
-        return mc.player != null && mc.level != null && CALM.there(now(), land(mc), looks() && mc.getOverlay() == null);
+        return mc.player != null && mc.level != null && CALM.there(now(), land(mc), looks(), mc.getOverlay() == null);
     }
 
     /** Is somebody looking at this window? SKM4 Intro asks this too. */
     static boolean looks() {
         Minecraft mc = Minecraft.getInstance();
-        return Calm.looks(mc.isWindowActive(), focused(mc), now() - touched);
+        return Calm.looks(mc.isWindowActive(), focused(mc), now() - touched, mc.options.pauseOnLostFocus);
     }
 
     /** What the window itself says at this moment. The game only remembers what it was told last. */
@@ -141,8 +141,13 @@ public final class Arrival {
         if ((x != mouseX || y != mouseY) && !middle) touched = now();
         mouseX = x;
         mouseY = y;
+        if (focused(mc) && !mc.isWindowActive()) {
+            // The message that it came to the front was lost. Left like that, the game would not take the mouse and would open its pause menu in front of the entrance.
+            mc.setWindowActive(true);
+            Flow.LOG.info("[SKM4 Flow] The game took its window for one at the back, although it is in front. That is put right");
+        }
         // Only what comes after the window has gone to the back counts, not the keys that sent it there.
-        if (mc.isWindowActive() || focused(mc)) touched = -100;
+        if (mc.isWindowActive()) touched = -100;
     }
 
     /** From the server: its own time. */
@@ -244,7 +249,7 @@ public final class Arrival {
         if (pending && !(mc.screen instanceof ReceivingLevelScreen)) {
             pending = false;
             // Perhaps they still have to type their password. Then it begins after that.
-            if (mc.player.isSpectator()) { password = PASSWORD; blind = false; } else start(mc);
+            if (mc.player.isSpectator()) { password = PASSWORD; blind = false; CALM.again(); } else start(mc);
             return;
         }
         if (password > 0 && !active()) { afterPassword(mc); return; }
@@ -260,7 +265,7 @@ public final class Arrival {
             // The land above the player may come only now, or the server puts them somewhere else.
             if (roofed != inside()) aim(mc);
             real = land(mc);
-            ready = CALM.there(now(), real, !busy && looks() && mc.getOverlay() == null);
+            ready = CALM.there(now(), real, looks(), !busy && mc.getOverlay() == null);
         }
         if (!moving) return;
         if (FLIGHT.phase == Phase.SKY) {
@@ -414,11 +419,19 @@ public final class Arrival {
         var font = Minecraft.getInstance().font;
         if (phase == Phase.SKY && age > 8) {
             boolean busy = Minecraft.getInstance().screen != null && !(Minecraft.getInstance().screen instanceof ChatScreen);
-            Component c = Component.translatable(busy ? "skm4flow.waiting" : "skm4flow.loading");
+            Calm.Lacks lacks = CALM.lacks(real, looks());
+            // The bar only while there is something to load. When all is there and it goes on at once, nothing has to be said.
+            String say = lacks == Calm.Lacks.LOOK ? "skm4flow.window" : busy ? "skm4flow.waiting" : lacks == Calm.Lacks.LAND ? "skm4flow.loading" : lacks == Calm.Lacks.MOMENT ? "skm4flow.almost" : null;
+            boolean loads = lacks == Calm.Lacks.LAND && !busy;
             int len = 90, x = w - 24 - len, y = h - Math.round(h * BARS) - 18;
-            g.drawString(font, c, w - 24 - font.width(c), y - 11, Flow.CREAM | 0xFF000000, true);
-            g.fill(x, y, x + len, y + 3, 0x80000000);
-            g.fill(x, y, x + Math.round(len * Mth.lerp(partial, loadedO, loaded)), y + 3, 0xFF000000 | Flow.GOLD);
+            if (say != null) {
+                Component c = Component.translatable(say);
+                g.drawString(font, c, w - 24 - font.width(c), loads ? y - 11 : y - 5, Flow.CREAM | 0xFF000000, true);
+            }
+            if (loads) {
+                g.fill(x, y, x + len, y + 3, 0x80000000);
+                g.fill(x, y, x + Math.round(len * Mth.lerp(partial, loadedO, loaded)), y + 3, 0xFF000000 | Flow.GOLD);
+            }
         }
         if (all > 6 && leave == 0) {
             Component c = Component.translatable("skm4flow.skip", Minecraft.getInstance().options.keyJump.getTranslatedKeyMessage());

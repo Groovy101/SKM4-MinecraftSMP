@@ -31,10 +31,10 @@ final class Overlay {
 
     /**
      * "Click to play", or the place for the password. t, named: seconds the card and the name on it are there. spin: seconds the flower is ahead. burst, out: seconds since the flower may
-     * burst and since the words go, below 0 before. words, wait: how much of the request to click and of the line about loading is to be seen. bump: 0 to 1, a key was pressed.
+     * burst and since the words go, below 0 before. words, wait: how much of the request to click and of the line about loading is to be seen. looks: somebody is looking at the window; if not, that is what it waits for. bump: 0 to 1, a key was pressed.
      * leanX, leanY: where the mouse is, -1 to 1.
      */
-    static void play(GuiGraphics g, String name, float t, float named, float spin, float burst, float out, float words, float wait, float bump, float leanX, float leanY, int width, int height) {
+    static void play(GuiGraphics g, String name, float t, float named, float spin, float burst, float out, float words, float wait, boolean looks, float bump, float leanX, float leanY, int width, int height) {
         g.fill(0, 0, width, height, 0xFF000000);
         // Under the finger the flower gives way a little, then it bursts.
         float size = 1 + bump - 0.2F * Ease.window(burst, 0, 0.08F, 0.08F, 0.2F), x = width / 2F, y = height / 2F, far = height * 0.016F;
@@ -47,7 +47,7 @@ final class Overlay {
         float gone = 1 - Ease.smooth(out, 0, 0.2F), a = Ease.smooth(named, 0.1F, 0.6F) * gone;
         Titles.name(g, name, a, width, height);
         if (words > 0) Titles.prompt(g, Component.translatable("skm4intro.play"), a * words * (0.62F + 0.38F * beat(t)), 0.755F, width, height);
-        if (wait > 0) Titles.prompt(g, Component.translatable("skm4intro.wait"), wait * (0.42F + 0.2F * beat(t)), 0.755F, width, height);
+        if (wait > 0) Titles.prompt(g, Component.translatable(looks ? "skm4intro.wait" : "skm4intro.window"), wait * (0.42F + 0.2F * beat(t)), 0.755F, width, height);
     }
 
     /** One petal, golden or cream in turn, for a letter that nobody should read. */

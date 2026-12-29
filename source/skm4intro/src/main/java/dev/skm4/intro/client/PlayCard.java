@@ -41,6 +41,8 @@ final class PlayCard {
     private static PlayScreen screen;
     /** When it was first seen, last opened, and when the name came onto it. Below 0: not yet. */
     private static double since, opened, named;
+    /** When the game began to look around the player, in a cave. Below 0: not yet. */
+    private static double turns;
     /** How much of the line about loading is to be seen. */
     private static float loading;
     /** The server knows that the card is up. */
@@ -86,7 +88,7 @@ final class PlayCard {
         LATCH.clear();
         blind = armed = film = leaving = told = false;
         screen = null;
-        since = opened = named = calls = -1;
+        since = opened = named = calls = turns = -1;
         late = settled = 0;
         leanX = leanY = spin = loading = 0;
     }
@@ -132,8 +134,12 @@ final class PlayCard {
     static View view() {
         Minecraft mc = Minecraft.getInstance();
         if (!shows()) return null;
-        // Inside, one turn around the player every three seconds: then all that the entrance shows of the cave is there as well, and not only what lies in front of their eyes.
-        if (Entrance.inside()) return new View(mc.player.getEyePosition(), (float) (now() % 3 * 120), 0, 0, 100);
+        // Inside, two turns around the player: then all that the entrance shows of the cave is there as well, and not only what lies in front of their eyes. Not for longer, because the ears turn too.
+        if (Entrance.inside()) {
+            if (turns < 0) turns = now();
+            double t = now() - turns;
+            return new View(mc.player.getEyePosition(), mc.player.getYRot() + (t < 6 ? (float) (t * 120) : 0), 0, 0, 100);
+        }
         return new View(mc.player.position().add(0, Math.min(110, mc.options.getEffectiveRenderDistance() * 10), 0), mc.player.getYRot(), 90, 0, 100);
     }
 
@@ -280,7 +286,7 @@ final class PlayCard {
         // Only when it takes long enough to wonder about it.
         float wish = waits && (LATCH.at() == Latch.At.WORD ? t > 1.5F : out > 0.7F) ? 1 : 0;
         loading += Mth.clamp(wish - loading, -step * 5, step * 2.5F);
-        Overlay.play(g, name, t, name0, spin, film ? 0 : burst, typed ? out : burst, call, loading, 0.09F * Password.pulse(), leanX, leanY, width, height);
+        Overlay.play(g, name, t, name0, spin, film ? 0 : burst, typed ? out : burst, call, loading, LATCH.at() != Latch.At.WAITS || Entrance.looks(), 0.09F * Password.pulse(), leanX, leanY, width, height);
         if (Password.needed() || typed) Password.draw(g, Ease.smooth(name0, 0.1F, 0.6F), out, mouseX, mouseY, width, height);
     }
 

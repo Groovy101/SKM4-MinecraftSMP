@@ -36,6 +36,8 @@ public class Timelines {
         double top = 0, corner = Double.NaN;
         /** What the window system told the game last, what it says when asked, and when the mouse moved over the window. */
         boolean told = true, focused = true;
+        /** The game opens its pause menu in a window at the back, if no other screen is there. That is how it comes. */
+        boolean pauses = true;
         double[] mouse = {};
 
         double moved(double now) {
@@ -47,6 +49,8 @@ public class Timelines {
         /** What has to come out. */
         double latest = 60;
         boolean flies = true;
+        /** What has to stand in the log. */
+        String says;
 
         Login(String name) { this.name = name; }
     }
@@ -56,6 +60,7 @@ public class Timelines {
         int flights, pictures, sky, glide, face, enter, order;
         double silentAtDown, calmAtDown, safeUntil = -1, harm = -1;
         boolean leftovers;
+        String log = "";
         List<String> wrong = new ArrayList<>();
     }
 
@@ -109,7 +114,8 @@ public class Timelines {
                 if (old ? built : Calm.seen(known, empty, built, inside || known && Sight.above(l.chunks, top), i == 0)) got++;
             }
             double land = got / 9.0;
-            boolean ground = now >= l.arrives.applyAsDouble(l.landFrom), stands = ground && most > 0 && now >= l.arrives.applyAsDouble(l.landFrom) + l.drawn, away = now >= l.awayFrom && now < l.awayTo || !old && !Calm.looks(l.told, l.focused, now - l.moved(now));
+            boolean ground = now >= l.arrives.applyAsDouble(l.landFrom), stands = ground && most > 0 && now >= l.arrives.applyAsDouble(l.landFrom) + l.drawn, active = l.told || l.focused, menu = l.pauses && !active && !loading && latch.at() == Latch.At.NONE && !leaving,
+                    gone = now >= l.awayFrom && now < l.awayTo || !old && menu, looks = old || Calm.looks(active, l.focused, now - l.moved(now), l.pauses), away = gone || !looks;
             // --- cut off
             if (l.cut >= 0 && now >= l.cut) {
                 flight.stop(); latch.clear(); shelter.acts(); pending = false;
@@ -140,9 +146,9 @@ public class Timelines {
                         else {
                             boolean sky = flight.phase() == Flight.Phase.SKY, ready;
                             if (old) { oldSky++; ready = sky && (land >= 1 || oldSky >= 160); moving = ++steps <= 5; }
-                            else ready = sky && calm.there(now, (float) land, !away);
+                            else ready = sky && calm.there(now, (float) land, looks, !gone);
                             if (moving) switch (flight.step(ready)) {
-                                case LEAVE -> { flight.glide(); s.down = now; s.landAtDown = really / 9.0; s.silentAtDown = now - lastClock; s.calmAtDown = now - hiccup; }
+                                case LEAVE -> { flight.glide(); s.down = now; s.landAtDown = really / 9.0; s.silentAtDown = now - lastClock; s.calmAtDown = now - hiccup; s.log = calm.toString(); }
                                 case OPEN -> flight.enter();
                                 case OVER -> { flight.stop(); s.over = now; }
                                 default -> {}
@@ -168,7 +174,7 @@ public class Timelines {
                     Latch.At before = latch.at();
                     if (before != Latch.At.NONE && s.cardAt < 0) s.cardAt = now;
                     if (before != Latch.At.NONE && !(spectator && before != Latch.At.WORD)) {
-                        if (latch.tick(now, !away, ground, () -> calm.there(t, (float) land, !away))) { leaving = true; owes = told; }
+                        if (latch.tick(now, !gone, ground, () -> calm.there(t, (float) land, looks, !gone))) { leaving = true; owes = told; }
                         if (latch.at() == Latch.At.ASKS && !spectator) {
                             if (!told) { told = true; shelter.card(0, 0); }
                             if (++settled >= 20 && cardAsks < 0) cardAsks = s.cardAsks = now;
@@ -228,6 +234,7 @@ public class Timelines {
             return;
         }
         if (l.cut >= 0) { if (s.leftovers) s.wrong.add("something is left after the connection was cut"); return; }
+        if (l.says != null && !s.log.matches(".*" + l.says + ".*")) s.wrong.add("the log says: " + s.log);
         if (!l.flies) {
             if (s.flights > 0) s.wrong.add("it began although nobody was looking");
             if (s.clicked < 0) s.wrong.add("no click to play");
@@ -293,10 +300,11 @@ public class Timelines {
         all.add(login("beside a mountain", l -> { l.corner = 150; l.latest = 10; }));
         all.add(login("below the ground, and the land comes slowly", l -> { l.top = 129; l.landTo = 18; l.latest = 30; }));
         all.add(login("the game was told wrong: the window is in front", l -> { l.told = false; l.latest = 14; }));
-        all.add(login("window at the back, the mouse comes over it after 12 s", l -> { l.told = l.focused = false; l.mouse = new double[] {12, 12.5}; l.latest = 20; }));
+        all.add(login("window at the back without pause menu, the mouse comes over it after 12 s", l -> { l.pauses = false; l.told = l.focused = false; l.mouse = new double[] {12, 12.5}; l.latest = 20; l.says = "8\\.. s stood still because nobody looked"; }));
+        all.add(login("window at the back, only the mouse comes over it", l -> { l.told = l.focused = false; l.mouse = new double[] {12, 12.5}; l.flies = false; }));
         all.add(login("window at the back, nobody comes", l -> { l.told = l.focused = false; l.flies = false; }));
         all.add(login("looks away for 60 s after the click", l -> { l.landTo = 8; l.awayFrom = 4.2; l.awayTo = 64; l.latest = 80; }));
-        all.add(login("looks away for 60 s while the camera waits in the sky", l -> { l.awayFrom = 3.9; l.awayTo = 64; l.latest = 80; }));
+        all.add(login("looks away for 60 s while the camera waits in the sky", l -> { l.awayFrom = 3.9; l.awayTo = 64; l.latest = 80; l.says = "60\\.. s stood still behind another screen"; }));
         for (double at = 1; at <= 12; at += 0.25) { double h = at; all.add(login("hiccup of 5 s at " + h, l -> { l.picture = t -> t < h && t + 1 / 60.0 >= h ? 5 : 1 / 60.0; l.latest = 25; })); }
         for (double at = 3; at <= 11; at += 0.5) { double h = at; all.add(login("stutter of 2 s (0.4 s each) at " + h, l -> { l.picture = t -> t >= h && t < h + 2 ? 0.4 : 1 / 60.0; l.latest = 30; })); }
         for (double at = 0.1; at <= 13; at += 0.3) { double h = at; all.add(login("cut off at " + h, l -> l.cut = h)); }
