@@ -103,8 +103,42 @@ public class Bench {
         if (over.equals("first")) { front.opened = 0; front.first("STARTING UP  1/2"); }
         if (over.equals("open")) { front.opened = java.lang.Math.min(1, front.opened + dt / 1.6); front.loading(1, true, ""); for (Ui.Key k : keys) if (front.opened < .5) k.age = -.1 * java.util.Arrays.asList(keys).indexOf(k); front.menu(keys, front.opened < .5 ? 0 : 1, dt, "MINECRAFT 1.21.1"); }
         if (over.equals("note")) front.notice("SCHOOL'S FULL", List.of("EVERY SEAT IS TAKEN.", "TRY AGAIN WHEN SOMEONE LEAVES."), "Server is full! Max players 20.", Calc.ss(.9, 1.3, show.sentFor()));
+        if (over.equals("pause")) pause();
         if (over.equals("wait")) front.waiting("JOINING SKM4", "BIG MODPACK. THIS IS NORMAL.", 1);
         ui.end(); }
+    /* The pause menu as Pause and Menu lay it out, with a figure of plain blocks. pause:small keys,mouse on key|figure|none,new|seen */
+    static int smalls; static String mouse = "none"; static boolean calls = true; static double open = 1.3;
+    static void pause() {
+        String[] labels = {"OPEN TO LAN", "PLAYERS", "LINKS", "FEEDBACK", "REPORT BUGS", "MAP: SCHOOL", "FEEDBACK", "PLAYERS"};
+        stage.shadeLeft = 0;
+        PauseLook.ground(ui, 1, 0);
+        double[] widths = new double[smalls];
+        for (int i = 0; i < smalls; i++) widths[i] = java.lang.Math.min(120, Letters.width(labels[i]) + 13);
+        String hint = "CHANGE YOUR SKIN, YOUR CAPE AND HOW YOU ENTER";
+        double[][] small = PauseLook.small(widths, PauseLook.X + 26 + PauseLook.GAP, java.lang.Math.max(PauseLook.X + PauseLook.WIDE + 14, PauseLook.hintEnd(ui, hint) + PauseLook.GAP));
+        double[] key = PauseLook.key(small);
+        double feet = PauseLook.feet(ui, key), size = PauseLook.size(feet);
+        boolean lit = mouse.equals("figure"), over = lit || mouse.equals("key");
+        PauseLook.under(ui, feet, lit ? 1 : 0, 1, 1);
+        double u = ui.scale * size * 1.76 / 32, x = ui.x(PauseLook.FIGURE), y = ui.y(feet);
+        int[][] body = {{-4, 32, 4, 24, 0xc8906a}, {-4, 32, 4, 30, 0x3a2416}, {-4, 24, 4, 12, 0x2f8f8a}, {-8, 24, -4, 12, 0xc8906a}, {4, 24, 8, 12, 0xc8906a}, {-4, 12, 4, 0, 0x3b3f8c}};
+        for (int[] q : body) ui.rect(x + q[0] * u, y - q[1] * u, x + q[2] * u, y - q[3] * u, Ui.solid(q[4]));
+        PauseLook.plate(ui, "GROOVY101", "14 PLAYERS ONLINE  48 MS", feet, 1);
+        String[][] column = {{"BACK TO GAME", "play"}, {"ADVANCEMENTS", "credits"}, {"STATISTICS", "stats"}, {"OPTIONS", "options"}, {"KEYS", "keys"}, {"MODS", "mods"}, {"LEAVE SERVER", "quit"}};
+        Ui.Paint[] paint = {Ui.GOLD, Ui.BLUE, Ui.GREEN, Ui.CREAM, Ui.CREAM, Ui.CREAM, Ui.RED};
+        double[][] at = {{24, 110, 222, 34}, {24, 152, 108, 20}, {138, 152, 108, 20}, {24, 180, 76, 20}, {106, 180, 66, 20}, {178, 180, 66, 20}, {24, 208, 222, 20}};
+        for (int i = 0; i < at.length; i++) {
+            double[] b = {ui.x(at[i][0]), ui.y(at[i][1]), at[i][2] * ui.scale, at[i][3] * ui.scale};
+            ui.button(new Ui.Key(), column[i][0], column[i][1], paint[i], b[0], b[1], b[2], b[3], front.letter(column[i][0], column[i][1], i == 0 ? 2 : 1, b));
+        }
+        Ui.Key k = new Ui.Key(); k.over = over; for (int i = 0; i < 40; i++) k.update(1 / 60.);
+        PauseLook.wardrobe(ui, k, new double[] {ui.x(key[0]), ui.y(key[1]), key[2] * ui.scale, key[3] * ui.scale}, open, calls, false);
+        for (int i = 0; i < smalls; i++) {
+            double[] b = {ui.x(small[i][0]), ui.y(small[i][1]), small[i][2] * ui.scale, small[i][3] * ui.scale};
+            ui.button(new Ui.Key(), labels[i], null, Ui.CREAM, b[0], b[1], b[2], b[3], front.letter(labels[i], null, 1, b));
+        }
+        front.hint(over ? hint : "", 233, 1, 1);
+    }
     static Runnable beside;
     static void draw(boolean live, double dt) { if (beside != null) beside.run(); glBindFramebuffer(GL_FRAMEBUFFER, fbo); glViewport(0, 0, W, H); stage.draw(show, W, H, live ? atlas : 0, 0, dt); overlay(dt); }
 
@@ -118,6 +152,7 @@ public class Bench {
             case "cut" -> { show.cut(Show.Place.valueOf(v[0])); show.update(0); }
             case "over" -> over = v[0];
             case "key" -> { Ui.Key q = keys[Integer.parseInt(v[0])]; q.over = v[1].contains("o"); q.down = v[1].contains("d"); q.focus = v[1].contains("f"); q.enabled = !v[1].contains("x"); for (int i = 0; i < 30; i++) q.update(1 / 60.); }
+            case "pause" -> { smalls = Integer.parseInt(v[0]); mouse = v[1]; calls = v[2].equals("new"); if (v.length > 3) open = Double.parseDouble(v[3]); over = "pause"; }
             case "bar" -> { done = Double.parseDouble(v[0]); busy = done >= 1; }
             case "hover" -> show.hover(true);
             case "wait" -> step(Double.parseDouble(v[0]));

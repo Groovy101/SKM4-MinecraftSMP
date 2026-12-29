@@ -85,6 +85,11 @@ final class Bodies {
     private static final int CROWN = 52;
     private static final class Crown { final UUID id; int age; Crown(UUID id) { this.id = id; } }
     private static final List<Crown> CROWNS = new ArrayList<>();
+    /** What appears on those who have just arrived, and what stays on the ground where they came. */
+    private static final class Worn { final UUID id; final Outfit outfit; int age; Worn(UUID id, Outfit outfit) { this.id = id; this.outfit = outfit; } }
+    private static final class Left { final Vec3 at; final float yaw, scale; final Outfit outfit; int age; Left(Body b, Outfit o) { at = b.pos; yaw = b.yaw; scale = b.scale; outfit = o; } }
+    private static final List<Worn> WORN = new ArrayList<>();
+    private static final List<Left> LEFT = new ArrayList<>();
     private static final Map<UUID, Last> LAST = new HashMap<>();
     /** Since which tick somebody is not in the list. */
     private static final Map<UUID, Long> MISSING = new HashMap<>();
@@ -142,7 +147,7 @@ final class Bodies {
             }
         });
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent e) -> {
-            if (BODIES.isEmpty() && POPS.isEmpty() && CROWNS.isEmpty()) return;
+            if (BODIES.isEmpty() && POPS.isEmpty() && CROWNS.isEmpty() && WORN.isEmpty() && LEFT.isEmpty()) return;
             boolean solid = e.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES;
             // Light goes on top of water, glass and everybody standing behind, so it comes after them. In Fabulous graphics that
             // stage draws into a picture of its own where added light would turn into dark squares: there it stays with the bodies.
@@ -160,7 +165,7 @@ final class Bodies {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (RenderPlayerEvent.Pre e) -> {
             Pop pop = popOf(e.getEntity().getUUID());
             boolean squash = pop != null && pop.age < SQUASH;
-            lift = crownOf(e.getEntity().getUUID(), e.getPartialTick()) * 0.36F * e.getEntity().getBbHeight() / 1.8F;
+            lift = Math.max(crownOf(e.getEntity().getUUID(), e.getPartialTick()) * 0.36F, wornOf(e.getEntity().getUUID(), e.getPartialTick())) * e.getEntity().getBbHeight() / 1.8F;
             pushed = squash || lift > 0;
             if (pushed) e.getPoseStack().pushPose();
             if (squash) {
@@ -187,7 +192,7 @@ final class Bodies {
     }
 
     static void clear() {
-        BODIES.clear(); POPS.clear(); CROWNS.clear(); LAST.clear(); MISSING.clear(); ARRIVING.clear();
+        BODIES.clear(); POPS.clear(); CROWNS.clear(); WORN.clear(); LEFT.clear(); LAST.clear(); MISSING.clear(); ARRIVING.clear();
         // Nothing said may get lost, except when the chat is going away with the server anyway.
         sayNow(l -> true);
         online = null; settled = 0; selfGone = false; world = null;
@@ -240,6 +245,11 @@ final class Bodies {
         return 0;
     }
 
+    private static float wornOf(UUID id, float partial) {
+        for (Worn w : WORN) if (w.id.equals(id)) return w.outfit.reveal().high() * Reveal.there(w.age + between(id, partial));
+        return 0;
+    }
+
     /** In between two ticks. The own figure stands still while the entrance does, see Arrival. */
     private static float between(UUID id, float partial) { return Arrival.rests(id) ? 1 : partial; }
 
@@ -255,7 +265,7 @@ final class Bodies {
         if (mc.level != world) {
             // Through a portal, or back from death: what was playing belongs to the other place.
             world = mc.level;
-            BODIES.clear(); POPS.clear(); CROWNS.clear(); LAST.clear();
+            BODIES.clear(); POPS.clear(); CROWNS.clear(); WORN.clear(); LEFT.clear(); LAST.clear();
         }
         ticks++;
         for (Iterator<Body> it = BODIES.iterator(); it.hasNext(); ) {
@@ -269,8 +279,7 @@ final class Bodies {
                     continue;
                 }
                 if (rests) continue;
-                if (b.age == 0) mc.level.playLocalSound(b.pos.x, b.pos.y + 1, b.pos.z, SoundEvents.BREEZE_WHIRL, SoundSource.PLAYERS, 0.7F, 1.1F, false);
-                if (b.age % 4 == 0 && b.age >= 16) chime(b, 0.9F + 0.9F * b.age / GATHER, 0.35F);
+                Noise.gather(Style.of(b.id).wind(), b.age, Noise.at(b.pos));
             } else if (b.age == 6) {
                 chime(b, 0.8F, 0.9F);
                 mc.level.playLocalSound(b.pos.x, b.pos.y + 1, b.pos.z, SoundEvents.CHICKEN_EGG, SoundSource.PLAYERS, 0.6F, 0.8F, false);
@@ -279,10 +288,12 @@ final class Bodies {
                 it.remove();
                 if (b.gather) {
                     POPS.add(new Pop(b.id, b.pos, b.scale));
-                    chime(b, 1.6F, 0.9F);
-                    mc.level.playLocalSound(b.pos.x, b.pos.y + 1, b.pos.z, SoundEvents.CHERRY_LEAVES_BREAK, SoundSource.PLAYERS, 1, 0.9F, false);
-                    mc.level.playLocalSound(b.pos.x, b.pos.y + 1, b.pos.z, SoundEvents.CHICKEN_EGG, SoundSource.PLAYERS, 0.8F, 1.3F, false);
-                    if (Admins.KNOWN.contains(b.id)) {
+                    Outfit o = Style.of(b.id);
+                    Noise.pop(o.wind(), Noise.at(b.pos));
+                    WORN.removeIf(w -> w.id.equals(b.id));
+                    if (o.reveal() != Reveal.NONE) WORN.add(new Worn(b.id, o));
+                    if (o.mark() != Mark.NONE) LEFT.add(new Left(b, o));
+                    if (Admins.KNOWN.contains(b.id) && !o.reveal().head()) {
                         CROWNS.removeIf(c -> c.id.equals(b.id));
                         CROWNS.add(new Crown(b.id));
                         mc.level.playLocalSound(b.pos.x, b.pos.y + 1, b.pos.z, SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 1.2F, 1.0F, false);
@@ -293,6 +304,12 @@ final class Bodies {
         }
         POPS.removeIf(p -> !Arrival.rests(p.id) && ++p.age >= Petals.FALL);
         CROWNS.removeIf(c -> !Arrival.rests(c.id) && ++c.age >= CROWN);
+        WORN.removeIf(w -> {
+            if (Arrival.rests(w.id)) return false;
+            if (mc.level.getPlayerByUUID(w.id) instanceof AbstractClientPlayer p && !p.isInvisible()) w.outfit.reveal().sound(w.age, Noise.at(p.position()));
+            return ++w.age >= Reveal.LIFE;
+        });
+        LEFT.removeIf(l -> { l.outfit.mark().sound(l.age, Noise.at(l.at)); return ++l.age >= Mark.LIFE; });
         watch(mc);
         announceReady();
     }
@@ -419,6 +436,15 @@ final class Bodies {
         Minecraft mc = Minecraft.getInstance();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         Glow.faceCamera();
+        // First what lies on the ground: everybody else stands on it.
+        for (Left l : LEFT) if (seen(view, l.at, false)) {
+            ps.pushPose();
+            ps.translate(l.at.x - cam.x, l.at.y - cam.y, l.at.z - cam.z);
+            ps.scale(l.scale, l.scale, l.scale);
+            l.outfit.mark().draw(ps, buffers.getBuffer(Parts.soft()), l.age + partial, l.yaw, LevelRenderer.getLightColor(mc.level, BlockPos.containing(l.at.add(0, 0.5, 0))), l.outfit.wind().light, l.outfit.wind().trim);
+            buffers.endBatch(Parts.soft());
+            ps.popPose();
+        }
         for (Body b : BODIES) {
             boolean admin = Admins.KNOWN.contains(b.id);
             if (!seen(view, b.pos, admin)) continue;
@@ -427,34 +453,35 @@ final class Bodies {
             RenderType type = RenderType.entityCutoutNoCull(b.skin.texture());
             ps.pushPose();
             stand(ps, b, cam);
-            Skin.draw(ps, buffers.getBuffer(type), Skin.cells(b.skin), b.gather ? Skin.form(t) : Skin.leave(t), light,
+            Skin.draw(ps, buffers.getBuffer(type), Skin.cells(b.skin), b.gather ? Style.of(b.id).wind().form(t) : Style.of(b.id).wind().leave(t), light,
                     Skin.Stance.head(b.headYaw, b.headPitch), admin ? Skin.Look.GOLD : Skin.Look.PLAIN);
             buffers.endBatch(type);
             if (admin) {
                 RenderType white = RenderType.entityCutoutNoCull(WHITE);
-                Skin.draw(ps, buffers.getBuffer(white), Skin.cells(b.skin), b.gather ? Skin.form(t) : Skin.leave(t), light,
+                Skin.draw(ps, buffers.getBuffer(white), Skin.cells(b.skin), b.gather ? Style.of(b.id).wind().form(t) : Style.of(b.id).wind().leave(t), light,
                         Skin.Stance.head(b.headYaw, b.headPitch), Skin.Look.SHELL);
                 buffers.endBatch(white);
             }
             ps.popPose();
-            petals(ps, buffers, b.pos, cam, b.scale, b.gather ? Petals.Act.GATHER : Petals.Act.SCATTER, t, admin, light);
+            petals(Style.of(b.id).wind(), ps, buffers, b.pos, cam, b.scale, b.gather ? Petals.Act.GATHER : Petals.Act.SCATTER, t, admin, light);
         }
         for (Pop p : POPS) {
             boolean admin = Admins.KNOWN.contains(p.id);
-            if (seen(view, p.at, admin)) petals(ps, buffers, p.at, cam, p.scale, Petals.Act.FALL, p.age + between(p.id, partial), admin,
+            if (seen(view, p.at, admin)) petals(Style.of(p.id).wind(), ps, buffers, p.at, cam, p.scale, Petals.Act.FALL, p.age + between(p.id, partial), admin,
                     LevelRenderer.getLightColor(mc.level, BlockPos.containing(p.at.add(0, 0.5, 0))));
         }
         if (FlowConfig.cubes()) cubes(ps, buffers, cam, partial);
         for (Crown c : CROWNS) crown(ps, buffers, c, cam, partial, false);
+        for (Worn w : WORN) worn(ps, buffers, w, cam, partial, 0);
     }
 
-    private static void petals(PoseStack ps, MultiBufferSource.BufferSource buffers, Vec3 at, Vec3 cam, float scale, Petals.Act act, float t,
+    private static void petals(Style style, PoseStack ps, MultiBufferSource.BufferSource buffers, Vec3 at, Vec3 cam, float scale, Petals.Act act, float t,
                                boolean admin, int light) {
         ps.pushPose();
         ps.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
         ps.scale(scale, scale, scale);
-        Petals.draw(ps, buffers.getBuffer(Petals.TYPE), act, t, admin, light, sparse(at, cam));
-        buffers.endBatch(Petals.TYPE);
+        style.solid(ps, buffers.getBuffer(style.type()), act, t, admin, light, sparse(at, cam));
+        buffers.endBatch(style.type());
         ps.popPose();
     }
 
@@ -472,14 +499,14 @@ final class Bodies {
             if (!sparse) {
                 ps.pushPose();
                 stand(ps, b, cam);
-                Skin.halo(ps, vc, Skin.cells(b.skin), b.gather ? Skin::form : Skin::leave, t, b.scale * 0.9375F / 16,
-                        admin ? Petals.GOLD_LIGHT : Petals.PINK_LIGHT, strength * (admin ? 1.3F : 1));
+                Skin.halo(ps, vc, Skin.cells(b.skin), b.gather ? Style.of(b.id).wind()::form : Style.of(b.id).wind()::leave, t, b.scale * 0.9375F / 16,
+                        Style.of(b.id).wind().light(admin), strength * (admin ? 1.3F : 1));
                 ps.popPose();
             }
             ps.pushPose();
             ps.translate(b.pos.x - cam.x, b.pos.y - cam.y, b.pos.z - cam.z);
             ps.scale(b.scale, b.scale, b.scale);
-            Petals.shine(ps, vc, b.gather ? Petals.Act.GATHER : Petals.Act.SCATTER, t, admin, b.scale, strength, sparse);
+            Style.of(b.id).wind().shine(ps, vc, b.gather ? Petals.Act.GATHER : Petals.Act.SCATTER, t, admin, b.scale, strength, sparse);
             ps.popPose();
             bodyLight(ps, vc, b, cam, t, admin, strength);
         }
@@ -490,12 +517,13 @@ final class Bodies {
             ps.pushPose();
             ps.translate(p.at.x - cam.x, p.at.y - cam.y, p.at.z - cam.z);
             ps.scale(p.scale, p.scale, p.scale);
-            Petals.shine(ps, vc, Petals.Act.FALL, t, admin, p.scale, strength, sparse(p.at, cam));
-            Petals.wave(ps, vc, t, admin, strength);
+            Style.of(p.id).wind().shine(ps, vc, Petals.Act.FALL, t, admin, p.scale, strength, sparse(p.at, cam));
+            Style.of(p.id).wind().wave(ps, vc, t, admin, strength);
             ps.popPose();
             if (t < SPARKS) popLight(ps, vc, p, cam, t, admin, strength);
         }
         for (Crown c : CROWNS) crown(ps, buffers, c, cam, partial, true);
+        for (Worn w : WORN) worn(ps, buffers, w, cam, partial, strength);
         // Without a name on purpose: Iris only listens to this one, and nothing would draw its batches after this stage.
         if (Minecraft.useShaderTransparency()) buffers.endBatch(Glow.TYPE); else buffers.endBatch();
     }
@@ -555,7 +583,7 @@ final class Bodies {
 
     /** The big lights of a body: on the ground, inside it, and the beam of an admin. */
     private static void bodyLight(PoseStack ps, VertexConsumer vc, Body b, Vec3 cam, float t, boolean admin, float strength) {
-        int rgb = admin ? Petals.GOLD_LIGHT : Petals.PINK_LIGHT;
+        int rgb = Style.of(b.id).wind().light(admin);
         float charge = b.gather ? Flow.smooth(t * 1.4F) : 1 - Flow.smooth((t - 0.25F) / 0.6F);
         float full = b.gather ? Flow.smooth((t - 0.78F) / 0.2F) : Flow.smooth(t / 0.2F) * (1 - Flow.smooth((t - 0.3F) / 0.4F));
         ps.pushPose();
@@ -573,7 +601,7 @@ final class Bodies {
 
     /** The bloom when somebody stands there at last. t in ticks. */
     private static void popLight(PoseStack ps, VertexConsumer vc, Pop p, Vec3 cam, float t, boolean admin, float strength) {
-        int rgb = admin ? Petals.GOLD_LIGHT : Petals.PINK_LIGHT;
+        int rgb = Style.of(p.id).wind().light(admin);
         float k = Math.min(1, t / SPARKS), bloom = (float) Math.exp(-t * 0.3);
         ps.pushPose();
         ps.translate(p.at.x - cam.x, p.at.y - cam.y, p.at.z - cam.z);
@@ -582,6 +610,25 @@ final class Bodies {
         Glow.add(ps, vc, (1.7F + 2.2F * Flow.out(t / 6)) * p.scale * (admin ? 1.3F : 1), rgb, 0.85F * bloom * strength);
         // One thin flat streak of light, like a lens catching it.
         Glow.add(ps, vc, (2.5F + 3 * Flow.out(t / 6)) * p.scale, 0.16F * p.scale, 0xFFF6DC, 0.8F * bloom * strength);
+        ps.popPose();
+    }
+
+    /** strength 0: the thing itself, otherwise its light. It goes along with whoever wears it. */
+    private static void worn(PoseStack ps, MultiBufferSource.BufferSource buffers, Worn w, Vec3 cam, float partial, float strength) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!(mc.level.getPlayerByUUID(w.id) instanceof AbstractClientPlayer p) || p.isInvisible() || p.isSpectator() || hidden(w.id) || Disguise.on(p)) return;
+        if (p == mc.player && !mc.gameRenderer.getMainCamera().isDetached()) return;
+        Vec3 at = p.getPosition(partial);
+        float t = w.age + between(w.id, partial), scale = p.getBbHeight() / 1.8F, body = Mth.rotLerp(partial, p.yBodyRotO, p.yBodyRot);
+        int main = w.outfit.wind().light, trim = w.outfit.wind().trim;
+        ps.pushPose();
+        ps.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
+        ps.scale(scale, scale, scale);
+        if (strength > 0) w.outfit.reveal().shine(ps, buffers.getBuffer(Glow.TYPE), t, body, scale, strength, main, trim);
+        else {
+            w.outfit.reveal().draw(ps, buffers.getBuffer(Parts.solid()), t, body, p.getViewYRot(partial), p.getViewXRot(partial), LevelRenderer.getLightColor(mc.level, BlockPos.containing(at.add(0, 1, 0))), main, trim);
+            buffers.endBatch(Parts.solid());
+        }
         ps.popPose();
     }
 

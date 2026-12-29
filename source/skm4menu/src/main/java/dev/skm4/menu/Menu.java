@@ -454,7 +454,7 @@ public final class Menu {
         double gui = Minecraft.getInstance().getWindow().getGuiScale();
         boolean was = k.over || k.focus;
         k.enabled = b.active;
-        k.over = !typing && k.age >= 0 && x >= b.getX() * gui && y >= b.getY() * gui && x < b.getRight() * gui && y < b.getBottom() * gui;
+        k.over = !typing && k.age >= 0 && (x >= b.getX() * gui && y >= b.getY() * gui && x < b.getRight() * gui && y < b.getBottom() * gui || Pause.lights(b));
         Screen s = Minecraft.getInstance().screen;
         k.focus = typing && b.isFocused() && s != null && s.getFocused() == b;
         if (b instanceof KeyButton q) {
@@ -482,7 +482,8 @@ public final class Menu {
             // the game puts its rows close together, and our buttons have a side below the face
             double[] box = {b.getX() * gui, b.getY() * gui, b.getWidth() * gui, (b.getHeight() - (plain(s) && board(s) == null ? 2 : 0)) * gui};
             Look o = b instanceof KeyButton q ? new Look(q.label, q.icon, q.paint, q.letter) : look(b);
-            ui.button(k, o.label, o.icon, o.paint, box[0], box[1], box[2], box[3], front.letter(o.label, o.icon, o.letter, box));
+            if (b instanceof KeyButton q && q.id.equals("wardrobe")) Pause.draw(k, box);
+            else ui.button(k, o.label, o.icon, o.paint, box[0], box[1], box[2], box[3], front.letter(o.label, o.icon, o.letter, box));
         }
     }
 

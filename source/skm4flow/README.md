@@ -25,3 +25,13 @@ Settings: Mods > SKM4 Flow > Config. If joining ever makes trouble with another 
 ## Build
 
 `gradle build` in this folder, with Java 21 and Gradle 8.8 or newer. The jar is `build/libs/skm4flow-1.21.1-1.5.3.jar`.
+
+## Entrances (1.6.0)
+
+`Style` is a wind, `Reveal` what appears on somebody, `Mark` what stays on the ground; `Outfit` is one of each, written "wind,reveal,mark". SKM4 Core says who wears what by the public methods of `Style`, which it finds by name, so their names and parameters must stay. Everything is worked out from the time alone (`Winds`, `Petals`), wears one sheet of pictures (`tools/fx-art.js`) and takes its colours from the wind.
+
+`tools/lab.sh` draws pictures and films of all of it without the game, with the same code: `tools/lab.sh SKIN.png FOLDER NAME "codefall,wings,stamp" "6,18,29,41,56"`, `... icons`, `... film "name=codefall,wings,stamp=0=94"`.
+
+## The way down (1.6.0)
+
+`Way` looks for a path of the camera from the sky to the face that meets no block: straight, or beside the house and in under the roof. If there is none the player is indoors, and the sky is not shown at all. Before, every roof over the player ended in a cut.

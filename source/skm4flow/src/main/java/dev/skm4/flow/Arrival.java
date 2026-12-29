@@ -44,6 +44,8 @@ public final class Arrival {
     private static net.minecraft.world.phys.Vec3 stood;
     private static ClientLevel level;
     private static Rig.Orbit from, to;
+    /** From the sky to the face. Null: indoors, there is none. */
+    private static Way way;
     private static float sky, spin, loaded, loadedO;
     private static boolean roofed;
     private static int flashAt = -1;
@@ -273,7 +275,7 @@ public final class Arrival {
             loaded += (real - loaded) * 0.35F;
         }
         switch (FLIGHT.step(ready)) {
-            case LEAVE -> { Flow.LOG.info("[SKM4 Flow] The entrance goes down to the player: {}, {} percent of the land", CALM, Math.round(real * 100)); glide(mc); }
+            case LEAVE -> { Flow.LOG.info("[SKM4 Flow] The entrance goes down to the player: {}, {} percent of the land", CALM, Math.round(real * 100)); glide(mc); Flow.LOG.info("[SKM4 Flow] The camera {}", way == null ? "is indoors" : "comes down on way " + way.bend()); }
             case BUILD -> build(mc);
             case SETTLE -> from = to;
             case OPEN -> { from = drift(FLIGHT.age); FLIGHT.enter(); Flow.sound(SoundEvents.PHANTOM_FLAP, 1.5F, 0.35F); }
@@ -306,7 +308,27 @@ public final class Arrival {
         Minecraft mc = Minecraft.getInstance();
         var type = mc.level.dimensionType();
         BlockPos p = mc.player.blockPosition();
-        return type.hasCeiling() || !type.hasSkyLight() || known(mc, p) && Sight.inside(mc.options.getEffectiveRenderDistance(), top(mc, p) - mc.player.getEyeY());
+        return type.hasCeiling() || !type.hasSkyLight() || known(mc, p) && (Sight.inside(mc.options.getEffectiveRenderDistance(), top(mc, p) - mc.player.getEyeY()) || shut(mc, p));
+    }
+
+    /** Walls and roofs all around: no way for the camera from the sky to the player, so it does not begin up there. Asked in every picture, worked out twice a second. */
+    private static boolean shut(Minecraft mc, BlockPos p) {
+        if (!p.equals(shutAt) || mc.level != shutIn || now() - shutWhen > 0.5) {
+            shutAt = p;
+            shutIn = mc.level;
+            shutWhen = now();
+            shut = down(mc, new Rig.Orbit(mc.player.getYRot() + 60, 76, Sight.sky(mc.options.getEffectiveRenderDistance()), false)) == null;
+        }
+        return shut;
+    }
+
+    private static boolean shut;
+    private static BlockPos shutAt;
+    private static ClientLevel shutIn;
+    private static double shutWhen;
+
+    private static Way down(Minecraft mc, Rig.Orbit start) {
+        return Way.find(new Way.Spot(start.yaw(), start.pitch(), start.dist()), Rig.faceShots(FACE_DISTANCE), mc.player.getBbHeight() / 1.8F, Rig::clear);
     }
 
     /** The highest block at this place that one would see from above. */
@@ -314,33 +336,29 @@ public final class Arrival {
 
     private static void glide(Minecraft mc) {
         from = aerial(FLIGHT.age);
-        to = Rig.faceShot(FACE_DISTANCE);
-        to = new Rig.Orbit(from.yaw() + Mth.wrapDegrees(to.yaw() - from.yaw()), to.pitch(), to.dist(), true);
+        way = roofed ? null : down(mc, from);
         FLIGHT.glide();
-        if (roofed || !clear(mc)) {
-            // Something is in the way of the glide: change places behind the breaking picture instead of flying through it.
-            Cover.breakPicture();
-            from = to;
+        if (way == null) {
+            // Indoors the camera is at its place already and just goes on circling. From the sky it only gets here if a wall came up in the last moment: then behind the breaking picture.
+            if (!roofed) {
+                Cover.breakPicture();
+                from = Rig.faceShot(FACE_DISTANCE);
+            }
+            to = from;
             FLIGHT.face();
             build(mc);
         } else {
+            Way.Spot end = way.end();
+            to = new Rig.Orbit(end.yaw(), end.pitch(), end.dist(), true);
             Flow.sound(SoundEvents.ELYTRA_FLYING, 1.6F, 0.12F);
         }
     }
 
     private static void build(Minecraft mc) {
         built = FLIGHT.all;
+        FLIGHT.hold = Style.of(mc.player.getUUID()).reveal() == Reveal.NONE ? 0 : 18;
         // Riding, swimming, asleep: no figure of cubes, but the greeting still belongs to this moment.
         if (!Bodies.gather(mc.player)) popped();
-    }
-
-    private static boolean clear(Minecraft mc) {
-        Vec3 eye = mc.player.getEyePosition();
-        for (int i = 0; i <= 14; i++) {
-            Rig.Orbit o = gliding(i / 14F);
-            if (Rig.free(eye, Vec3.directionFromRotation(o.pitch(), o.yaw()), o.dist()) < o.dist() - 0.5F) return false;
-        }
-        return true;
     }
 
     /** Has this land come from the server? Not Level.hasChunkAt: in the player's game that always says yes. */
@@ -372,11 +390,13 @@ public final class Arrival {
     }
 
     private static Rig.Orbit gliding(float k) {
-        return Rig.Orbit.mix(from, new Rig.Orbit(to.yaw(), to.pitch(), to.dist(), false), Flow.smooth(k), Flow.smooth((k - 0.25F) / 0.75F), Flow.smooth(k));
+        Way.Spot s = way.at(k);
+        return new Rig.Orbit(s.yaw(), s.pitch(), s.dist(), false);
     }
 
     private static Rig.Orbit drift(float t) {
-        t = Math.max(0, t);
+        // Indoors it goes on from the circling before without a stop, while the figure still forms.
+        t = way == null ? Math.max(0, t + Flight.GATHER_WAIT) : t;
         return new Rig.Orbit(from.yaw() + t * 0.28F, from.pitch(), from.dist() * (1 - t * 0.002F), true);
     }
 

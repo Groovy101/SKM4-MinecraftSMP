@@ -61,7 +61,9 @@ final class Glow extends RenderStateShard {
     static boolean inWorld() { return world; }
 
     /** 0 right in front of the lens, 1 from a good step away: nothing small may fill the whole picture. */
-    static float clear(PoseStack ps) { return world ? Flow.smooth((ps.last().pose().getTranslation(AT).length() - 0.7F) / 1.1F) : 1; }
+    static float clear(PoseStack ps) { return clear(ps, 0.7F, 1.1F); }
+
+    static float clear(PoseStack ps, float from, float over) { return world ? Flow.smooth((ps.last().pose().getTranslation(AT).length() - from) / over) : 1; }
 
     /** Sprites face the camera of the world. */
     static void faceCamera() {
@@ -70,6 +72,12 @@ final class Glow extends RenderStateShard {
         RIGHT.set(cam.getLeftVector()).negate();
         UP.set(cam.getUpVector());
     }
+
+    /** How a card has to be turned round y to be seen from the front. */
+    static float yaw() { return (float) net.minecraft.util.Mth.atan2(-RIGHT.z, RIGHT.x); }
+
+    /** For pictures without the game (src/lab). */
+    static void face(Vector3f right, Vector3f up) { world = true; RIGHT.set(right); UP.set(up); }
 
     /** Sprites lie flat on the screen, for menus. */
     static void faceScreen() { world = false; RIGHT.set(1, 0, 0); UP.set(0, 1, 0); }
@@ -87,6 +95,26 @@ final class Glow extends RenderStateShard {
             vc.addVertex(AT.x + RIGHT.x * x + UP.x * y, AT.y + RIGHT.y * x + UP.y * y, AT.z + RIGHT.z * x + UP.z * y)
                     .setUv(i == 1 || i == 2 ? 1 : 0, i >= 2 ? 1 : 0).setColor(c);
         }
+    }
+
+    private static final Vector3f A = new Vector3f(), B = new Vector3f(), SIDE = new Vector3f(), AHEAD = new Vector3f();
+
+    /** A band of light between two places of the pose, as wide from every side. half is in the units of the pose. */
+    static void line(PoseStack ps, VertexConsumer vc, Vector3f from, Vector3f to, float half, int rgb, float alpha) {
+        if (alpha < 0.008F) return;
+        Matrix4f m = ps.last().pose();
+        m.transformPosition(from, A);
+        m.transformPosition(to, B);
+        float unit = m.getScale(SIDE).x;
+        RIGHT.cross(UP, AHEAD);
+        B.sub(A, SIDE).cross(AHEAD);
+        if (SIDE.lengthSquared() < 1.0e-9F) return;
+        SIDE.normalize(half * unit);
+        int c = shade(rgb, alpha);
+        vc.addVertex(A.x - SIDE.x, A.y - SIDE.y, A.z - SIDE.z).setUv(0.5F, 0).setColor(c);
+        vc.addVertex(B.x - SIDE.x, B.y - SIDE.y, B.z - SIDE.z).setUv(0.5F, 0).setColor(c);
+        vc.addVertex(B.x + SIDE.x, B.y + SIDE.y, B.z + SIDE.z).setUv(0.5F, 1).setColor(c);
+        vc.addVertex(A.x + SIDE.x, A.y + SIDE.y, A.z + SIDE.z).setUv(0.5F, 1).setColor(c);
     }
 
     /** A column of light that stands upright whatever way the camera looks. It starts a little below the origin of the pose. */

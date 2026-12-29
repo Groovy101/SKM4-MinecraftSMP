@@ -216,7 +216,8 @@ public final class Ui {
     /** Face, light edge, dark side, letters. */
     public record Paint(int face, int light, int side, int ink) {}
     public static final Paint GOLD = new Paint(0xf2b01e, 0xffe27a, 0xa85a0c, 0x4a1210), RED = new Paint(0xad3a34, 0xdd7566, 0x6a1c1a, 0xfff6dc), BLUE = new Paint(0x365ea8, 0x7a9fdb, 0x1d386c, 0xfff6dc),
-            GREEN = new Paint(0x418a38, 0x83c66a, 0x245420, 0xfff6dc), CREAM = new Paint(0xeadcb2, 0xfffbe6, 0x9a8453, 0x4a1210), OFF = new Paint(0x8d8a82, 0xa5a299, 0x5f5c56, 0x38352f);
+            GREEN = new Paint(0x418a38, 0x83c66a, 0x245420, 0xfff6dc), CREAM = new Paint(0xeadcb2, 0xfffbe6, 0x9a8453, 0x4a1210),
+            /* the bunga raya */ HIBISCUS = new Paint(0xbe2066, 0xea5898, 0x6e0c3a, 0xfff6dc), OFF = new Paint(0x8d8a82, 0xa5a299, 0x5f5c56, 0x38352f);
 
     /** One button: what the player does to it and how far it has moved. The movement is a spring, so it is quick, a little lively and never late. */
     public static final class Key {
@@ -253,11 +254,83 @@ public final class Ui {
     /** Draws a button. x, y, w, h: its resting face on the screen. The dark side below the face is what makes it look like a key that can be pushed. */
     public void button(Key k, String label, String icon, Paint p, double x, double y, double w, double h, int letter) {
         if (k.age < 0) return;
+        float was = alpha;
+        Face f = face(k, label, p, x, y, w, h);
+        p = f.paint;
+        int e = f.e, bx = f.x, fy = f.y, bw = f.w, bh = f.h;
+        // picture and letters move with the face
+        int ink = solid(p.ink), ik = icon == null ? 0 : letter, tw = Letters.width(label) * letter, gap = icon == null ? 0 : (tw + 16 * letter > bw - 10 * e ? 3 : 5) * letter, all = tw + 11 * ik + gap;
+        if (icon != null && all > bw - 4 * e) { ik = 0; gap = 0; all = tw; }
+        double tx = bx + (bw - all) / 2., ty = fy + (bh - 7 * letter) / 2.;
+        int under = !k.enabled ? 0 : p.ink == GOLD.ink() ? see(0xffffff, .38) : see(0x000000, .38);
+        if (ik > 0) {
+            double nod = Math.round(Math.sin(clamp(k.sweep / .35) * Math.PI) * 1.5) * letter * (k.enabled ? 1 : 0);
+            icon(icon, tx + ik, fy + (bh - 11 * ik) / 2. + ik - nod, ik, under);
+            icon(icon, tx, fy + (bh - 11 * ik) / 2. - nod, ik, ink);
+        }
+        shadowed(label, tx + 11 * ik + gap, ty, letter, ink, under);
+        alpha = was;
+    }
+
+    /**
+     * A key with a picture on the left, a big word and a line of small words under it.
+     * shine: 0 to 1 while a band of light runs over it, else below 0; strength: how bright that band is. badge: the word on a small tag at the corner, or null.
+     */
+    public void wide(Key k, String label, String icon, String[] words, Paint p, double x, double y, double w, double h, double shine, double strength, String badge, double bob) {
+        if (k.age < 0) return;
+        float was = alpha;
+        Face f = face(k, label, p, x, y, w, h);
+        p = f.paint;
+        int e = f.e, bx = f.x, fy = f.y, bw = f.w, bh = f.h, room = bw - 8 * e;
+        if (k.enabled && shine >= 0 && shine <= 1) sweep(bx + e, fy + e, bw - 2 * e, bh - 2 * e, shine, strength);
+        int letters = 0;
+        for (String s : words) letters += Letters.width(s);
+        int big = fit(label, room - 16 * px, 2 * px), small = px;
+        while (small > 1 && (letters + 5 * (words.length - 1)) * small > room) small--;
+        // the picture is as big as the two lines beside it allow
+        int ik = Math.max(1, big), gap = 6 * px, between = 9 * small;
+        int line = letters * small + between * (words.length - 1), block = Math.max(Letters.width(label) * big, line);
+        while (ik > 1 && 11 * ik + gap + block > room) ik--;
+        if (11 * ik + gap + block > room) { between = 7 * small; line = letters * small + between * (words.length - 1); block = Math.max(Letters.width(label) * big, line); }
+        boolean pic = 11 * ik + gap + block <= room;
+        int left = bx + (bw - block - (pic ? 11 * ik + gap : 0)) / 2 + (pic ? 11 * ik + gap : 0);
+        int ink = solid(p.ink), under = k.enabled ? see(0x000000, .45) : 0;
+        int tall = 7 * big + 4 * px + 7 * small, ty = fy + (bh - tall + 1) / 2;
+        if (pic) {
+            double nod = Math.round(Math.sin(clamp(k.sweep / .35) * Math.PI) * 1.5) * px * (k.enabled ? 1 : 0);
+            int ix = left - gap - 11 * ik, iy = (int) Math.round(fy + (bh - 11 * ik) / 2. - nod);
+            icon(icon, ix + px, iy + px, ik, under);
+            icon(icon, ix, iy, ik, ink);
+        }
+        shadowed(label, left + (block - Letters.width(label) * big) / 2, ty, big, ink, under);
+        int sx = left + (block - line) / 2, sy = ty + 7 * big + 4 * px;
+        for (int i = 0; i < words.length; i++) {
+            shadowed(words[i], sx, sy, small, 0xffffe4ef, under);
+            sx += Letters.width(words[i]) * small;
+            if (i < words.length - 1) { int dx = sx + (between - small) / 2; rect(dx, sy + 3 * small, dx + small, sy + 4 * small, 0xffffd84a); }
+            sx += between;
+        }
+        if (badge != null) {
+            int tw = Letters.width(badge) * px + 6 * px, th = 11 * px, tx = bx + bw - tw + 5 * px, top = fy - 7 * px + (int) Math.round(bob) * e;
+            rect(tx - e, top, tx + tw + e, top + th, 0xff2a120c);
+            rect(tx, top - e, tx + tw, top + th + e, 0xff2a120c);
+            rect(tx, top, tx + tw, top + th, 0xffffd84a);
+            rect(tx, top, tx + tw, top + e, 0xfffff3b0);
+            rect(tx, top + th - e, tx + tw, top + th, 0xffd8961a);
+            text(badge, tx + 3 * px, top + 2 * px, px, 0xff5a0a2c);
+        }
+        alpha = was;
+    }
+
+    /** Where the face of a key has come to rest or moved, and in which colours. */
+    private record Face(int e, int x, int y, int w, int h, Paint paint) {}
+
+    /** The key without what is written on it. Leaves alpha faded in for the writing: the caller puts it back. */
+    private Face face(Key k, String label, Paint p, double x, double y, double w, double h) {
         double in = k.age > .5 ? 1 : 1 - Math.pow(1 - k.age / .5, 3) * Math.cos(k.age / .5 * 5.2);
         int e = Math.max(1, Math.min(px, (int) (h / 9)));
         if (!k.enabled) p = OFF;
         double deep = 4 * e, a = clamp(k.age * 6);
-        float was = alpha;
         alpha *= (float) a;
         double drop = (1 - in) * h * .7;
         int bx = (int) Math.round(x), bw = (int) Math.round(w), bh = (int) Math.round(h), base = (int) Math.round(y + deep + drop);
@@ -286,18 +359,7 @@ public final class Ui {
         rect(bx + bw - e, fy + e, bx + bw, fy + bh - e, low);
         if (held > .02) { shade(bx, fy, bx + bw, fy + 4 * e, see(p.side, .9 * held), see(p.side, 0)); rect(bx, fy, bx + e, fy + bh, see(p.side, .6 * held)); }
         if (k.enabled && k.sweep < .45) sweep(bx + e, fy + e, bw - 2 * e, bh - 2 * e, k.sweep / .45);
-        // picture and letters move with the face
-        int ink = solid(p.ink), ik = icon == null ? 0 : letter, tw = Letters.width(label) * letter, gap = icon == null ? 0 : (tw + 16 * letter > bw - 10 * e ? 3 : 5) * letter, all = tw + 11 * ik + gap;
-        if (icon != null && all > bw - 4 * e) { ik = 0; gap = 0; all = tw; }
-        double tx = bx + (bw - all) / 2., ty = fy + (bh - 7 * letter) / 2.;
-        int under = !k.enabled ? 0 : p.ink == GOLD.ink() ? see(0xffffff, .38) : see(0x000000, .38);
-        if (ik > 0) {
-            double nod = Math.round(Math.sin(clamp(k.sweep / .35) * Math.PI) * 1.5) * letter * (k.enabled ? 1 : 0);
-            icon(icon, tx + ik, fy + (bh - 11 * ik) / 2. + ik - nod, ik, under);
-            icon(icon, tx, fy + (bh - 11 * ik) / 2. - nod, ik, ink);
-        }
-        shadowed(label, tx + 11 * ik + gap, ty, letter, ink, under);
-        alpha = was;
+        return new Face(e, bx, fy, bw, bh, p);
     }
 
     /** A groove with a knob in it. */
@@ -337,12 +399,13 @@ public final class Ui {
     }
 
     /** A band of light that runs over the face once. */
-    private void sweep(int x, int y, int w, int h, double u) {
+    private void sweep(int x, int y, int w, int h, double u) { sweep(x, y, w, h, u, .22); }
+    private void sweep(int x, int y, int w, int h, double u, double strength) {
         int e = Math.max(1, px);
         double at = -h + (w + 2 * h) * ss(0, 1, u), band = h * .8;
         for (int j = 0; j < h; j += e) {
             double a = Math.max(0, at - j * .6), b = Math.min(w, at - j * .6 + band);
-            if (b > a) rect(x + a, y + j, x + b, Math.min(y + h, y + j + e), 0x38ffffff);
+            if (b > a) rect(x + a, y + j, x + b, Math.min(y + h, y + j + e), see(0xffffff, strength));
         }
     }
 

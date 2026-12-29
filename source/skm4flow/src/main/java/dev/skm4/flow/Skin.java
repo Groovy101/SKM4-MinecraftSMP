@@ -278,6 +278,36 @@ final class Skin {
         };
     }
 
+    /** Built by a machine: line after line from the feet up, each one jumps into its place, and the whole picture fails twice before it holds. t runs 0 to 1. */
+    static Motion slices(float t) {
+        return (c, p) -> {
+            int line = (int) (c.rise * 16);
+            float k = (t - 0.3F - line * 0.032F) / 0.12F;
+            boolean fails = (t > 0.86F && t < 0.885F || t > 0.925F && t < 0.945F) && (line + (t > 0.9F ? 1 : 0)) % 2 == 0;
+            if (k <= 0 || fails) { p.size = 0; return; }
+            if (k < 1) {
+                float step = (float) Math.floor((1 - k) * 4) / 4;
+                p.dx = (line % 2 == 0 ? 9 : -9) * step + (c.r1 - 0.5F) * 6 * step;
+                p.dz = (c.r2 - 0.5F) * 10 * step;
+            }
+            p.glow = Math.max(1 - Flow.smooth((k - 0.4F) / 2), t > 0.84F && t < 0.95F ? 0.5F : 0);
+        };
+    }
+
+    /** And taken apart again, from the head down. */
+    static Motion unslice(float t) {
+        return (c, p) -> {
+            int line = (int) (c.rise * 16);
+            float k = (t - 0.12F - (16 - line) * 0.03F) / 0.14F;
+            p.glow = Flow.clamp(t / 0.14F);
+            if (k <= 0) return;
+            if (k >= 1) { p.size = 0; return; }
+            float step = (float) Math.ceil(k * 4) / 4;
+            p.dx = (line % 2 == 0 ? 12 : -12) * step;
+            p.size = 1 - 0.5F * step;
+        };
+    }
+
     /** What the cubes of the skin do while the wind blows. With cubes they join in a little after the petals. */
     static Motion form(float t) { return FlowConfig.cubes() ? gather(Flow.clamp((t - 0.24F) / 0.76F)) : grow(t); }
 

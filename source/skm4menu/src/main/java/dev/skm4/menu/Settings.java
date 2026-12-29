@@ -7,15 +7,47 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
-/** config/skm4menu.txt: name = value, one per line. */
+/** config/skm4menu.txt: name = value, one per line. What the mod has to remember by itself is in config/skm4menu-wardrobe.txt, written the same way. */
 final class Settings {
     /** Address behind the Join button. Empty: the SKM4 entry of the server list, and without one the list itself. */
     static String server = "";
     static boolean on = true, sounds = true, pause = true, inventory = true;
 
+    /** The player has had the wardrobe open at least once; something new has come into it since. */
+    private static boolean opened, news;
+
     private Settings() {}
 
+    /** True: the wardrobe key has a badge and calls for attention. */
+    static boolean calls() { return !opened || news; }
+    static void wardrobeOpened() { if (calls()) { opened = true; news = false; remember(); } }
+    static void fresh(boolean on) { if (news != on) { news = on; remember(); } }
+
+    private static Path memory() { return FMLPaths.CONFIGDIR.get().resolve("skm4menu-wardrobe.txt"); }
+
+    private static void remember() {
+        try {
+            Files.write(memory(), List.of("# Written by SKM4 menu: the NEW badge of the wardrobe key.", "opened = " + opened, "fresh = " + news));
+        } catch (IOException e) {
+            SKM4Menu.LOG.warn("[SKM4 Menu] Could not write {}", memory(), e);
+        }
+    }
+
+    private static void recall() {
+        try {
+            if (!Files.exists(memory())) return;
+            for (String line : Files.readAllLines(memory())) {
+                String v = line.replace(" ", "");
+                if (v.startsWith("opened=")) opened = v.endsWith("=true");
+                if (v.startsWith("fresh=")) news = v.endsWith("=true");
+            }
+        } catch (IOException e) {
+            SKM4Menu.LOG.warn("[SKM4 Menu] Could not read {}", memory(), e);
+        }
+    }
+
     static void load() {
+        recall();
         Path p = FMLPaths.CONFIGDIR.get().resolve("skm4menu.txt");
         try {
             if (!Files.exists(p)) {

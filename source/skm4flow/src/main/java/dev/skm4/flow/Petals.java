@@ -122,6 +122,13 @@ final class Petals {
         }
     }
 
+    /** One petal of the size of the pose, for a picture. */
+    static void one(PoseStack ps, VertexConsumer vc, int i) {
+        int tint = 0xFF000000 | PINK[i % PINK.length];
+        half(ps.last(), vc, -1, 0.32F, 0, 0, 0, 0.5F, 0xF000F0, tint);
+        half(ps.last(), vc, 0, 0, 1, 0.32F, 0.5F, 1, 0xF000F0, tint);
+    }
+
     private static void half(PoseStack.Pose p, VertexConsumer vc, float x0, float y0, float x1, float y1, float u0, float u1, int light, int tint) {
         vertex(p, vc, x0, y0, -1, u0, 0, light, tint);
         vertex(p, vc, x1, y1, -1, u1, 0, light, tint);
@@ -151,16 +158,15 @@ final class Petals {
                 ps.popPose();
             }
         }
-        if (act != Act.FALL) wind(ps, vc, act, t, admin, strength);
+        if (act != Act.FALL) wind(ps, vc, act, t, admin ? 0xFFDC96 : 0xFFE6F2, strength);
     }
 
     /** Streaks of air that run round the funnel, thin at both ends. */
-    private static void wind(PoseStack ps, VertexConsumer vc, Act act, float t, boolean admin, float strength) {
+    static void wind(PoseStack ps, VertexConsumer vc, Act act, float t, int rgb, float strength) {
         boolean in = act == Act.GATHER;
         float power = Flow.smooth(t / 0.3F) * (1 - Flow.smooth((t - (in ? 0.84F : 0.6F)) / 0.16F)) * 0.42F * strength;
         if (power < 0.01F) return;
         var m = ps.last().pose();
-        int rgb = admin ? 0xFFDC96 : 0xFFE6F2;
         for (int j = 0; j < 9; j++) {
             float h = 0.12F + j * 0.36F, g = in ? tight(t) : 0, low = in ? Mth.lerp(g, h * Flow.smooth(t / 0.45F), h * 0.62F) : h * 0.6F + t * t * 4;
             float reach = Mth.lerp(g, funnel(low) + 0.12F + (in ? (1 - Flow.smooth(t / 0.4F)) * 2.2F : 0), 0.72F);
@@ -181,13 +187,13 @@ final class Petals {
     }
 
     /** A flat ring of light that runs outwards over the ground when the wind lets go. t in ticks. */
-    static void wave(PoseStack ps, VertexConsumer vc, float t, boolean admin, float strength) {
+    static void wave(PoseStack ps, VertexConsumer vc, float t, boolean two, int rgb, float strength) {
         var m = ps.last().pose();
-        for (int w = 0; w < (admin ? 2 : 1); w++) {
+        for (int w = 0; w < (two ? 2 : 1); w++) {
             float k = Flow.clamp((t - w * 4) / 15);
             if (k <= 0 || k >= 1) continue;
-            float reach = 0.5F + Flow.out(k) * (admin ? 5 - w * 1.4F : 3.6F), wide = 0.45F * (1 - 0.5F * k);
-            int c = Glow.shade(admin ? Glow.AMBER : PINK_LIGHT, 0.8F * (1 - Flow.smooth(k)) * strength);
+            float reach = 0.5F + Flow.out(k) * (two ? 5 - w * 1.4F : 3.6F), wide = 0.45F * (1 - 0.5F * k);
+            int c = Glow.shade(rgb, 0.8F * (1 - Flow.smooth(k)) * strength);
             for (int i = 0; i < 40; i++) {
                 float a = i * Mth.TWO_PI / 40, b = (i + 1) * Mth.TWO_PI / 40, in = reach - wide, out = reach + wide;
                 vc.addVertex(m, Mth.cos(a) * in, 0.06F, Mth.sin(a) * in).setUv(0.5F, 0).setColor(c);

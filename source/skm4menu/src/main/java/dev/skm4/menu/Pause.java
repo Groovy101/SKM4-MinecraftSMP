@@ -26,8 +26,8 @@ import static dev.skm4.menu.stage.Calc.*;
  * The menu behind Escape, in the look of the main menu: keys on the left, on the right the player's own figure in front of the world.
  * The buttons stay the ones of the game and of other mods. Each gets a key of the school in front of it that presses it.
  */
-final class Pause {
-    /** How a button of the game is shown. row 1 to 4: the column on the left, 5: under the figure, 0: the small ones in the corner. wide: its share of the row. */
+public final class Pause {
+    /** How a button of the game is shown. row 1 to 4: the column on the left, 5: the wardrobe under the figure, 0: the small ones in the corner. wide: its share of the row. */
     private record Item(String label, String icon, Ui.Paint paint, int row, int wide, String hint) {}
     private record Pair(KeyButton key, Button real, Item item) {}
 
@@ -41,7 +41,7 @@ final class Pause {
         ITEMS.put("fml.menu.mods", new Item("MODS", "mods", Ui.CREAM, 3, 66, "WHAT IS IN THIS PACK"));
         ITEMS.put("menu.disconnect", new Item("LEAVE SERVER", "quit", Ui.RED, 4, 1, "BACK TO THE MAIN MENU"));
         ITEMS.put("menu.returnToMenu", new Item("SAVE AND LEAVE", "quit", Ui.RED, 4, 1, "SAVES THE WORLD, THEN THE MAIN MENU"));
-        ITEMS.put("screen.skm4core.skin.open", new Item("CHANGE SKIN", "skin", Ui.CREAM, 5, 1, "YOUR OWN PICTURE, OR A MINECRAFT NAME"));
+        ITEMS.put("screen.skm4core.skin.open", new Item("WARDROBE", "skin", Ui.HIBISCUS, 5, 1, "CHANGE YOUR SKIN, YOUR CAPE AND HOW YOU ENTER"));
         ITEMS.put("menu.shareToLan", new Item("OPEN TO LAN", null, Ui.CREAM, 0, 1, "LET OTHERS IN THIS HOUSE JOIN"));
         ITEMS.put("menu.playerReporting", new Item("PLAYERS", null, Ui.CREAM, 0, 1, "WHO IS HERE, MUTE OR REPORT SOMEBODY"));
         ITEMS.put("menu.server_links", new Item("LINKS", null, Ui.CREAM, 0, 1, "PAGES OF THIS SERVER"));
@@ -52,7 +52,6 @@ final class Pause {
         ITEMS.put("screen.skm4core.minimap.plain", new Item("MAP: PLAIN", null, Ui.CREAM, 0, 1, "THE FRAME AROUND THE SMALL MAP"));
     }
 
-    private static final int X = 24, WIDE = 222, GAP = 6, RIGHT = 472, FIGURE = 372, FEET = 182;
     /** Top and height of the four rows on the grid. */
     private static final int[][] ROWS = {{110, 34}, {152, 20}, {180, 20}, {208, 20}};
 
@@ -61,8 +60,16 @@ final class Pause {
     private static double shown, hop, hopSpeed, turn, nod;
     private static boolean ready;
     private static long last;
+    /** Seconds since the menu was opened, 0..1 how much the mouse is on the figure, where the figure stands. */
+    private static double open, lit, feet = 150;
+    private static boolean onFigure;
+    private static long hand;
+    private static boolean handShown;
 
     private Pause() {}
+
+    /** For SKM4 Core, by reflection: there is something new in the wardrobe, a new entrance for example. Opening the wardrobe clears it. */
+    public static void fresh(boolean on) { Settings.fresh(on); }
 
     /* ---------- which screens ---------- */
 
@@ -88,7 +95,7 @@ final class Pause {
             if (l instanceof StringWidget t) t.visible = false;
             if (!(l instanceof Button b) || b.getClass() != Button.class || b.getMessage().getString().isBlank()) continue;
             Item i = item(b);
-            KeyButton k = new KeyButton(i.row == 1 ? "resume" : "pause", i.label, i.icon, i.paint, i.row == 1 ? 2 : 1, () -> press(b));
+            KeyButton k = new KeyButton(i.row == 1 ? "resume" : i.row == 5 ? "wardrobe" : "pause", i.label, i.icon, i.paint, i.row == 1 ? 2 : 1, () -> press(b));
             if (i.hint == null) k.setTooltip(b.getTooltip());
             pairs.add(new Pair(k, b, i));
             e.removeListener(b);
@@ -98,14 +105,18 @@ final class Pause {
         for (Pair p : pairs) e.addListener(p.key);
         for (GuiEventListener l : new ArrayList<>(e.getListenersList())) if (l instanceof AbstractWidget w && !(l instanceof KeyButton) && !(l instanceof StringWidget)) { e.removeListener(w); e.addListener(w); }
         s.clearFocus();
-        if (on != s) { on = s; shown = 0; hop = -.35; hopSpeed = 0; }
+        if (on != s) { on = s; shown = 0; hop = -.35; hopSpeed = 0; open = lit = 0; }
+        onFigure = false;
         boolean back = shown > 0;
         for (Pair p : pairs) Menu.keyOf(p.key).age = back ? 9 : -.02 - .035 * (p.item.row == 0 ? 4 : p.item.row - 1);
     }
 
     private static void press(Button b) {
         // the player may have been sent out of the world, or have died, while the key went down
-        if (is(Minecraft.getInstance().screen) && b.active) b.onPress();
+        if (is(Minecraft.getInstance().screen) && b.active) {
+            if (Menu.key(b).equals("screen.skm4core.skin.open")) Settings.wardrobeOpened();
+            b.onPress();
+        }
     }
 
     private static Item item(Button b) {
@@ -128,28 +139,25 @@ final class Pause {
             p.key.active = p.real.active;
         }
         for (int row = 1; row <= ROWS.length; row++) {
-            double all = 0, n = 0, x = X;
+            double all = 0, n = 0, x = PauseLook.X;
             for (Pair p : pairs) if (p.item.row == row) { all += p.item.wide; n++; }
             for (Pair p : pairs) if (p.item.row == row) {
-                double w = (WIDE - GAP * (n - 1)) * p.item.wide / all;
+                double w = (PauseLook.WIDE - PauseLook.GAP * (n - 1)) * p.item.wide / all;
                 Menu.set(p.key, gui, x, ROWS[row - 1][0], w, ROWS[row - 1][1]);
-                x += w + GAP;
+                x += w + PauseLook.GAP;
             }
         }
-        // under the name board, which has whole pixels and not the size of the grid
-        for (Pair p : pairs) if (p.item.row == 5) Menu.set(p.key, gui, FIGURE - 50, Math.min(216, FEET - 2 + 30. * ui.px / ui.scale), 100, 14);
-        // the small ones: from the corner to the left, and up when a line is full
-        double x = RIGHT, y = 251;
-        for (int i = pairs.size() - 1; i >= 0; i--) {
-            Pair p = pairs.get(i);
-            if (p.item.row != 0) continue;
-            double w = Math.min(120, Letters.width(p.key.label) + 13);
-            if (x - w < X + WIDE + 14) { x = RIGHT; y -= 18; }
-            Menu.set(p.key, gui, x - w, y, w, 14);
-            x -= w + GAP;
-        }
+        List<Pair> corner = pairs.stream().filter(p -> p.item.row == 0).toList();
+        double hintEnd = 0, pictures = PauseLook.X - 1;
+        for (Pair p : pairs) if (item(p.real).hint != null) hintEnd = Math.max(hintEnd, PauseLook.hintEnd(ui, item(p.real).hint));
+        for (GuiEventListener l : s.children()) if (l instanceof AbstractWidget w && !(l instanceof KeyButton) && !(l instanceof StringWidget) && w.visible) pictures += (w.getWidth() + 3) * gui / ui.scale;
+        double[][] spots = PauseLook.small(corner.stream().mapToDouble(p -> Math.min(120, Letters.width(p.key.label) + 13)).toArray(), pictures + PauseLook.GAP, Math.max(PauseLook.X + PauseLook.WIDE + 14, hintEnd + PauseLook.GAP));
+        for (int i = 0; i < spots.length; i++) Menu.set(corner.get(i).key, gui, spots[i][0], spots[i][1], spots[i][2], spots[i][3]);
+        double[] key = PauseLook.key(spots);
+        feet = PauseLook.feet(ui, wardrobe() == null ? null : key);
+        for (Pair p : pairs) if (p.item.row == 5) Menu.set(p.key, gui, key[0], key[1], key[2], key[3]);
         // little pictures of other mods, in their own size, in the other corner. The one of Quark goes last: it has a speech bubble to its right.
-        double px = ui.x(X - 1) / gui, py = ui.y(268) / gui;
+        double px = ui.x(PauseLook.X - 1) / gui, py = ui.y(268) / gui;
         List<AbstractWidget> small = new ArrayList<>();
         for (GuiEventListener l : s.children()) if (l instanceof AbstractWidget w && !(l instanceof KeyButton) && !(l instanceof StringWidget) && w.visible) small.add(w);
         small.sort(Comparator.comparing(w -> w.getClass().getName().contains("quark")));
@@ -157,6 +165,46 @@ final class Pause {
             w.setPosition((int) Math.round(px), (int) Math.round(py - w.getHeight()));
             px += w.getWidth() + 3;
         }
+    }
+
+    /* ---------- the figure is a way into the wardrobe ---------- */
+
+    private static Pair wardrobe() {
+        for (Pair p : pairs) if (p.item.row == 5) return p;
+        return null;
+    }
+
+    /** True for the wardrobe key while the mouse is on the figure: the key lights up with it. */
+    static boolean lights(AbstractWidget w) { Pair p = wardrobe(); return onFigure && p != null && p.key == w; }
+
+    /** mx, my: the mouse in pixels of the window. Only if there is a wardrobe, and never where a key lies. */
+    private static boolean figureAt(double mx, double my) {
+        Pair w = wardrobe();
+        if (w == null || !w.real.active || shown < 1) return false;
+        Ui ui = Menu.ui;
+        double[] b = PauseLook.hit(ui, feet);
+        if (mx < ui.x(b[0]) || mx >= ui.x(b[2]) || my < ui.y(b[1]) || my >= ui.y(b[3])) return false;
+        double gui = Minecraft.getInstance().getWindow().getGuiScale();
+        for (GuiEventListener l : Minecraft.getInstance().screen.children()) if (l instanceof AbstractWidget q && q.visible && mx >= q.getX() * gui && my >= q.getY() * gui && mx < q.getRight() * gui && my < q.getBottom() * gui) return false;
+        return true;
+    }
+
+    /** A click of the left button on the figure presses the wardrobe key. */
+    static void click(ScreenEvent.MouseButtonPressed.Pre e) {
+        if (e.getButton() != 0 || !Menu.styled() || !is(e.getScreen()) || on != e.getScreen()) return;
+        double gui = Minecraft.getInstance().getWindow().getGuiScale();
+        if (!figureAt(e.getMouseX() * gui, e.getMouseY() * gui)) return;
+        e.setCanceled(true);
+        Sounds.down();
+        wardrobe().key.onPress();
+    }
+
+    /** The pointing hand over the figure and its key. */
+    static void hand(boolean on) {
+        if (on == handShown) return;
+        handShown = on;
+        if (on && hand == 0) hand = org.lwjgl.glfw.GLFW.glfwCreateStandardCursor(org.lwjgl.glfw.GLFW.GLFW_HAND_CURSOR);
+        org.lwjgl.glfw.GLFW.glfwSetCursor(Minecraft.getInstance().getWindow().getWindow(), on ? hand : 0);
     }
 
     /* ---------- pictures ---------- */
@@ -173,13 +221,9 @@ final class Pause {
         Ui ui = Menu.ui;
         shown = Math.min(1, shown + dt / .28);
         place(s);
+        open += dt;
         double a = ss(0, 1, shown), slide = Math.pow(1 - shown, 3);
-        ui.rect(0, 0, ui.width, ui.height, Ui.see(0x1a0c06, .16 * a));
-        double edge = ui.x(330);
-        ui.across(0, 0, edge * .45, ui.height, Ui.see(0x1a0c06, .74 * a), Ui.see(0x1a0c06, .62 * a));
-        ui.across(edge * .45, 0, edge, ui.height, Ui.see(0x1a0c06, .62 * a), Ui.see(0x1a0c06, 0));
-        ui.shade(0, ui.height * .72, ui.width, ui.height, Ui.see(0x1a0c06, 0), Ui.see(0x1a0c06, .5 * a));
-        ui.logo(27 - 14 * slide, 20, 216, a);
+        PauseLook.ground(ui, a, slide);
         ui.end();
         BufferUploader.invalidate();
         figure(g, dt, a);
@@ -204,19 +248,22 @@ final class Pause {
             hop += hopSpeed * h;
             if (hop < 0 && hopSpeed < -.6 && shown >= 1) { hopSpeed *= -.12; hop = 0; }
         }
-        double gui = mc.getWindow().getGuiScale(), x = ui.x(FIGURE), feet = ui.y(FEET), size = 74 * ui.scale;
+        double gui = mc.getWindow().getGuiScale(), x = ui.x(PauseLook.FIGURE), ground = ui.y(feet), size = PauseLook.size(feet) * ui.scale;
         double mx = mc.mouseHandler.xpos() * ui.width / Math.max(1, mc.getWindow().getScreenWidth()), my = mc.mouseHandler.ypos() * ui.height / Math.max(1, mc.getWindow().getScreenHeight());
+        boolean was = onFigure;
+        onFigure = !mc.getLastInputType().isKeyboard() && figureAt(mx, my);
+        if (onFigure && !was && Math.abs(hop) < .02) hopSpeed = .9;
+        lit = follow(lit, onFigure ? 1 : 0, 10, dt);
         turn = follow(turn, clamp((x - mx) / ui.width * 1.6, -1, 1), 12, dt);
-        nod = follow(nod, clamp((feet - 1.6 * size - my) / ui.height * 1.5, -1, 1), 12, dt);
+        nod = follow(nod, clamp((ground - 1.6 * size - my) / ui.height * 1.5, -1, 1), 12, dt);
         // shadow on the ground under the feet, smaller in the air
         ui.begin(ui.width, ui.height, 0);
-        double air = 1 - .4 * clamp(hop * 2);
-        for (int i = 0; i < 4; i++) { double r = (30 - i * 6) * air * ui.scale, v = (7 - i * 1.5) * ui.scale; ui.rect(x - r, feet - v, x + r, feet + v * .6, Ui.see(0x0a0503, .17 * a)); }
+        PauseLook.under(ui, feet, lit, 1 - .4 * clamp(hop * 2), a);
         ui.end();
         BufferUploader.invalidate();
 
         float body = p.yBodyRot, bodyO = p.yBodyRotO, yaw = p.getYRot(), pitch = p.getXRot(), head = p.yHeadRot, headO = p.yHeadRotO;
-        float base = 180 + 14;   // turned a little towards the buttons
+        float base = 180 + 14 - (float) lit * 30;   // turned a little towards the buttons, and with the mouse on it to the one who looks
         p.yBodyRot = p.yBodyRotO = base + (float) turn * 12;
         p.setYRot(base + (float) turn * 42);
         p.setXRot((float) -nod * 26);
@@ -225,7 +272,7 @@ final class Pause {
         pose.mul(tilt);
         float s = (float) (size / gui / p.getScale());
         try {
-            InventoryScreen.renderEntityInInventory(g, (float) (x / gui), (float) ((feet - hop * size) / gui), s, new Vector3f(), pose, tilt, p);
+            InventoryScreen.renderEntityInInventory(g, (float) (x / gui), (float) ((ground - hop * size) / gui), s, new Vector3f(), pose, tilt, p);
         } finally {
             p.yBodyRot = body; p.yBodyRotO = bodyO; p.setYRot(yaw); p.setXRot(pitch); p.yHeadRot = head; p.yHeadRotO = headO;
         }
@@ -249,13 +296,7 @@ final class Pause {
             PlayerInfo i = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(mc.player.getUUID());
             more = people + (i == null || i.getLatency() <= 0 ? "" : "  " + i.getLatency() + " MS");
         }
-        int k = ui.px;
-        double w = Math.max(Letters.width(name), Letters.width(more)) * k + 22 * k, x = ui.x(FIGURE), top = ui.y(FEET - 3), high = 30 * k;
-        ui.sign(Math.round(x - w / 2), Math.round(top), Math.round(x + w / 2), Math.round(top + high), a);
-        ui.alpha(a);
-        ui.shadowed(name, Math.round(x - Letters.width(name) * k / 2.), Math.round(top + 7 * k), k, 0xffffd84a, 0xff0a1512);
-        ui.shadowed(more, Math.round(x - Letters.width(more) * k / 2.), Math.round(top + 17 * k), k, 0xfffff3d0, 0xff0a1512);
-        ui.alpha(1);
+        PauseLook.plate(ui, name, more, feet, a);
     }
 
     /** After the buttons: the line that says what the one under the mouse does. */
@@ -263,7 +304,15 @@ final class Pause {
         String now = "";
         for (Pair p : pairs) { Ui.Key k = Menu.keyOf(p.key); if (k.enabled && (k.over || k.focus) && item(p.real).hint != null) now = item(p.real).hint; }
         Menu.front.hint(now, 233, 1, dt);
+        Pair w = wardrobe();
+        Ui.Key k = w == null ? null : Menu.keyOf(w.key);
+        hand(onFigure || k != null && k.over);
         for (Pair p : new ArrayList<>(pairs)) p.key.run();
+    }
+
+    /** The wardrobe key is its own picture. */
+    static void draw(Ui.Key k, double[] box) {
+        PauseLook.wardrobe(Menu.ui, k, box, open, Settings.calls(), Minecraft.getInstance().options.hideLightningFlash().get());
     }
 
     /** The ground of the pages behind the pause menu: the same shade over everything, with the world blurred by the game. */

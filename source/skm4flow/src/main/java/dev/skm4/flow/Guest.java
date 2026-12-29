@@ -179,39 +179,46 @@ final class Guest {
         g.flush();
         RenderSystem.setShaderLights(new Vector3f(-0.35F, -0.55F, 0.8F).normalize(), new Vector3f(0.5F, -0.2F, 0.85F).normalize());
         RenderType type = RenderType.entityCutoutNoCull(skin.texture());
-        Skin.draw(ps, g.bufferSource().getBuffer(type), Skin.cells(skin), off > 0 ? Skin.leave(off) : build < 1 ? Skin.form(build) : Skin.STILL,
+        Skin.draw(ps, g.bufferSource().getBuffer(type), Skin.cells(skin), off > 0 ? Style.own().wind().leave(off) : build < 1 ? Style.own().wind().form(build) : Skin.STILL,
                 0xF000F0, st, Skin.Look.PLAIN);
         g.bufferSource().endBatch(type);
         float light = Glow.strength();
         Glow.faceScreen();
         if (light > 0) {
             var glow = g.bufferSource().getBuffer(Glow.TYPE);
-            if (build < 1) Skin.halo(ps, glow, Skin.cells(skin), Skin::form, build, px, Petals.PINK_LIGHT, light);
+            if (build < 1) Skin.halo(ps, glow, Skin.cells(skin), Style.own().wind()::form, build, px, Style.own().wind().light, light);
             float bloom = off > 0 ? Flow.smooth(off / 0.12F) * (1 - Flow.smooth((off - 0.2F) / 0.6F)) : build < 1 ? Flow.smooth((build - 0.8F) / 0.2F) : 1 - Flow.out(after / 700);
             ps.pushPose();
             ps.translate(0, 8, 0);
-            Glow.add(ps, glow, px * 34, Petals.PINK_LIGHT, 0.75F * bloom * light);
+            Glow.add(ps, glow, px * 34, Style.own().wind().light, 0.75F * bloom * light);
             ps.popPose();
             g.bufferSource().endBatch(Glow.TYPE);
         }
         ps.popPose();
 
         float block = px * 17, ticks = after / 50;
-        if (off > 0) wind(g, x, feet, block, Petals.Act.SCATTER, off, light);
-        else if (ticks < Petals.FALL) wind(g, x, feet, block, build < 1 ? Petals.Act.GATHER : Petals.Act.FALL, build < 1 ? build : ticks, light);
+        if (off > 0) wind(g, x, feet, block, Petals.Act.SCATTER, off, light, 0, 0);
+        else if (ticks < Reveal.LIFE) wind(g, x, feet, block, build < 1 ? Petals.Act.GATHER : Petals.Act.FALL, build < 1 ? build : ticks, light, -12 - lookX * awake, lookY * awake);
         Lighting.setupFor3DItems();
     }
 
-    private static void wind(GuiGraphics g, float x, float feet, float block, Petals.Act act, float when, float light) {
+    private static void wind(GuiGraphics g, float x, float feet, float block, Petals.Act act, float when, float light, float look, float down) {
+        Outfit o = Style.own();
+        boolean stands = act == Petals.Act.FALL, blows = !stands || when < Petals.FALL;
         PoseStack ps = g.pose();
         ps.pushPose();
         ps.translate(x, feet, 300);
         ps.mulPose(Axis.XP.rotationDegrees(-8));
         ps.scale(block, -block, block);
-        Petals.draw(ps, g.bufferSource().getBuffer(Petals.TYPE), act, when, false, 0xF000F0, false);
-        g.bufferSource().endBatch(Petals.TYPE);
+        g.flush();
+        if (blows) o.wind().solid(ps, g.bufferSource().getBuffer(o.wind().type()), act, when, false, 0xF000F0, false);
+        g.bufferSource().endBatch();
+        if (stands && o.reveal() != Reveal.NONE) o.reveal().draw(ps, g.bufferSource().getBuffer(Parts.solid()), when, -12, look, down, 0xF000F0, o.wind().light, o.wind().trim);
+        g.bufferSource().endBatch();
         if (light > 0) {
-            Petals.shine(ps, g.bufferSource().getBuffer(Glow.TYPE), act, when, false, block, light, false);
+            var glow = g.bufferSource().getBuffer(Glow.TYPE);
+            if (blows) o.wind().shine(ps, glow, act, when, false, block, light, false);
+            if (stands) o.reveal().shine(ps, glow, when, -12, block, light, o.wind().light, o.wind().trim);
             g.bufferSource().endBatch(Glow.TYPE);
         }
         ps.popPose();

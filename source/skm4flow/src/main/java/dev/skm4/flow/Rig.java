@@ -1,5 +1,7 @@
 package dev.skm4.flow;
 
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
@@ -44,16 +46,33 @@ public final class Rig {
         return hit.getType() == HitResult.Type.MISS ? dist : Math.max(0, (float) hit.getLocation().distanceTo(eye) - 0.3F);
     }
 
+    /** For {@link Way}: the blocks around the player, seen from their eyes. */
+    static boolean clear(double x0, double y0, double z0, double x1, double y1, double z1) {
+        Minecraft mc = Minecraft.getInstance();
+        Vec3 eye = mc.player.getEyePosition();
+        return mc.level.clip(new ClipContext(eye.add(x0, y0, z0), eye.add(x1, y1, z1), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, mc.player)).getType() == HitResult.Type.MISS;
+    }
+
     static float ownYaw(float partial) { return Minecraft.getInstance().player.getViewYRot(partial); }
 
     static float ownPitch(float partial) { return Minecraft.getInstance().player.getViewXRot(partial); }
 
     /** The best place to see the whole player: from the front if there is room, else from the side or from higher up. */
-    static Orbit faceShot(float dist) {
+    static Orbit faceShot(float dist) { return shots(dist).getFirst().from; }
+
+    /** The same and the next best ones, for the camera to choose from by the way there. */
+    static List<Way.Spot> faceShots(float dist) {
+        return shots(dist).stream().map(Shot::from).filter(o -> o.dist > dist * 0.55F).limit(10).map(o -> new Way.Spot(o.yaw, o.pitch, o.dist)).toList();
+    }
+
+    private record Shot(Orbit from, float score) {}
+
+    /** Best first. */
+    private static List<Shot> shots(float dist) {
         Minecraft mc = Minecraft.getInstance();
         Vec3 eye = mc.player.getEyePosition(), knee = mc.player.position().add(0, 0.35, 0);
-        float own = mc.player.getYRot(), top = -1;
-        Orbit best = null;
+        float own = mc.player.getYRot();
+        List<Shot> all = new ArrayList<>();
         for (float pitch : new float[]{9, 24, 38}) for (float off : new float[]{205, 155, 230, 130, 180, 255, 105, 280, 80}) {
             Vec3 look = Vec3.directionFromRotation(pitch, own + off);
             float d = free(eye, look, dist);
@@ -61,10 +80,12 @@ public final class Rig {
                     ClipContext.Fluid.NONE, mc.player)).getType() == HitResult.Type.MISS;
             float hidden = plants(mc, eye.subtract(look.scale(d)), own + off);
             float score = 2 * d / dist + (legs ? 1 : 0) - pitch / 90 - 2 * hidden;
-            if (score > top + 0.01F) { top = score; best = new Orbit(own + off, pitch, d, true); }
-            if (legs && d >= dist && pitch < 10 && hidden < 0.12F) return new Orbit(own + off, pitch, d, true);
+            // Nothing in the way at all: then the order above decides, which begins in front.
+            boolean perfect = legs && d >= dist && pitch < 10 && hidden < 0.12F;
+            all.add(new Shot(new Orbit(own + off, pitch, d, true), perfect ? 10 : score));
         }
-        return best;
+        all.sort((a, b) -> Float.compare(b.score, a.score));
+        return all;
     }
 
     /** How much of the player is behind tall grass, ferns and the like, seen from here: 0 to 1. They are no obstacle for the camera, but they can fill the picture. */

@@ -9,13 +9,15 @@ public final class Flight {
     /** What has to happen now. LEAVE: from the sky to the player. BUILD: the figure begins to form. OPEN: into the eyes. OVER: that was all. */
     public enum Cue { NONE, LEAVE, BUILD, SETTLE, OPEN, OVER }
 
-    static final int GLIDE = 30, FACE = 26, ENTER = 14;
+    static final int GLIDE = 34, FACE = 26, ENTER = 14;
     /** The figure starts this long before the camera has arrived. */
     private static final int EARLY = 28;
+    /** So much longer in front of the figure, when something appears on it that wants to be seen. */
+    int hold;
     /** The sky is shown at least this long. */
     private static final int SKY = 12;
     /** Without a way down the figure gets this long in front of the camera before the greeting. */
-    private static final int GATHER_WAIT = 28;
+    static final int GATHER_WAIT = 28;
 
     /** null: there is no entrance. */
     Phase phase;
@@ -43,7 +45,7 @@ public final class Flight {
                 if (age >= GLIDE) { next(Phase.FACE); return Cue.SETTLE; }
                 if (age == GLIDE - EARLY) return Cue.BUILD;
             }
-            case FACE -> { if (age >= FACE) return Cue.OPEN; }
+            case FACE -> { if (age >= FACE + hold) return Cue.OPEN; }
             case ENTER -> { if (age >= ENTER) return Cue.OVER; }
         }
         return Cue.NONE;

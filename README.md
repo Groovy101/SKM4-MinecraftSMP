@@ -48,7 +48,17 @@ Part of SKM4 Core. An admin hands it out, once per player: `/starter box` (or `/
 
 ## Skins
 
-Escape menu, "Change skin", or the shirt on the own card of the Tab screen: a PNG from the computer or the skin of a Minecraft name. The waiting time between two changes is 10 minutes (`config/skm4core/skins.json` on the server). `/skins reset|block|unblock <player>` is for operators. Own pictures go to this server only and are shown to its players.
+Escape menu, "Wardrobe" (or a click on your own figure there), or the shirt on the own card of the Tab screen: a PNG from the computer or the skin of a Minecraft name. The waiting time between two changes is 10 minutes (`config/skm4core/skins.json` on the server). `/skins reset|block|unblock <player>` is for operators. Own pictures go to this server only and are shown to its players.
+
+## Entrances
+
+How somebody arrives is theirs to choose: a **wind** that brings them, a **reveal** that appears on them, a **mark** that stays on the ground for eight seconds. The wind gives the other two their colours. Friends nearby see it, and leaving plays the wind backwards. Only looks, no advantage. Everybody has the petals and the chalk circle.
+
+- **Wardrobe**, page "Entrance": your own figure on a stage plays whatever you point at. A locked part says how to get it and how far you are.
+- **Earned:** Fireflies (3 days in a row), Exam Papers (5 quests), Wau Bulan (level 20), Dragon Fire (help to beat a dragon), Halo (sit through an assembly), Graduate (level 10), Tanjak (7th rank), Nakal (come out of jail), Teng-Teng (5 Gerak rides), Chop (5 letters), First Bell (the opening day, never again), Ong Mali and Pelita Raya (be online in their season), and one that nobody is told about.
+- **Weekend trader**, tab "Entrances": Desert Wind, Teh Tarik, Thunder, Wings, Batik, and Lion Dance around New Year. Four of them at a time, one a fifth cheaper, cash only.
+- Prices, seasons and the opening day: `config/skm4core/entrances.json` on the server, then `/trader reload`. **Put next year's dates for New Year and Raya in there.**
+- Operators: `/entrance give|learn|forget <player> <part|all>`, `list <player>`, `wear <player> <wind,reveal,mark>`. `give` hands out a bottle, as a prize.
 
 ## Notices and the daily closing
 
