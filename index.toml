@@ -1193,11 +1193,11 @@ hash = "0f754d1c14d2efe01bc988ba3f71b682e7f9394a50acc1fc88ba69c5141bcc33"
 
 [[files]]
 file = "mods/skm4cctv-1.21.1-1.0.0.jar"
-hash = "c017a90838f9e814cf5c36e451ee4645bf0da5596e427d2c9158d0951db5c1af"
+hash = "56ca356d207b358659d765a6bb640beb35b08dbfe85357e548e7916203136511"
 
 [[files]]
 file = "mods/skm4core-1.21.1-1.0.0.jar"
-hash = "bea6c52c39c1cda7c869ffe4de09d5272d0866de2e748f70a40735ce9a9572b1"
+hash = "60b96a41594ec5006c6c5c1a70e320f049e138c924ab8b30e20f1fb47f8abdfc"
 
 [[files]]
 file = "mods/skm4fair-1.21.1-1.0.0.jar"
@@ -1213,7 +1213,7 @@ hash = "2a32852ee1c9c41d1bf3c063779162d3af6505a5d5f20ac6b68555c1f1d62912"
 
 [[files]]
 file = "mods/skm4holo-1.21.1-1.0.0.jar"
-hash = "3c338a6cff891739b0ce663f37f33d6d2b595db652d677c145cec6ddb4498ce0"
+hash = "c3402bb8b59166796f3c6b9a3e21f157b9d29c006857b02756c9096ccf3b06f4"
 
 [[files]]
 file = "mods/skm4intro-1.21.1-1.2.4.jar"
@@ -1245,7 +1245,7 @@ hash = "52ec4ca3c466fb6a33faf28192d3b713cc3763922c350759967936040bec8d15"
 
 [[files]]
 file = "mods/skm4tv-1.21.1-1.1.0.jar"
-hash = "049ed3da2836355fa09a65ca44184b8266da24e373bc952b3c36b02f31994bc1"
+hash = "8d909fec51283f0b69171bb9f6079052a177aee17b135ce6f9640afda93f922c"
 
 [[files]]
 file = "mods/slice-and-dice.pw.toml"

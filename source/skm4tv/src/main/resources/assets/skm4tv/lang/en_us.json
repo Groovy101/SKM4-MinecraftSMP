@@ -24,7 +24,7 @@
   "gui.skm4tv.channel.4": "4 CCTV",
   "gui.skm4tv.watch.short": "IN BROWSER",
   "gui.skm4tv.cameras": "CAMERAS",
-  "gui.skm4tv.cctv": "This TV shows cameras. Only admins and viewers see the picture.",
+  "gui.skm4tv.cctv": "This TV shows the cameras paired with it. Everybody nearby sees the picture.",
   "gui.skm4tv.cctv.none": "The cameras are not on this server.",
   "gui.skm4tv.play.press": "PLAY ON THE TV",
   "gui.skm4tv.play.loading": "LOADING %s%%",
