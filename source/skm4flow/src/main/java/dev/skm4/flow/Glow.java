@@ -76,6 +76,9 @@ final class Glow extends RenderStateShard {
 
     static boolean hot() { return hot; }
 
+    /** With a shader pack: 0 at night and under a roof, 1 at noon in the open. The sun washes out whatever one sees through. */
+    static float noon;
+
     /** Where to draw light in the world to. */
     static VertexConsumer light(net.minecraft.client.renderer.MultiBufferSource buffers, RenderType type) {
         if (!hot || type == TINT) return buffers.getBuffer(type);
@@ -104,7 +107,9 @@ final class Glow extends RenderStateShard {
     static void faceCamera() {
         world = true;
         hot = shaders();
-        var cam = Minecraft.getInstance().gameRenderer.getMainCamera();
+        var mc = Minecraft.getInstance();
+        var cam = mc.gameRenderer.getMainCamera();
+        noon = !hot || mc.level == null ? 0 : Flow.clamp((mc.level.getSkyDarken(1) - 0.3F) / 0.6F) * mc.level.getBrightness(net.minecraft.world.level.LightLayer.SKY, cam.getBlockPosition()) / 15F;
         RIGHT.set(cam.getLeftVector()).negate();
         UP.set(cam.getUpVector());
     }

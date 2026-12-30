@@ -779,19 +779,23 @@ final class SceneCrawl extends Scene {
         // The last light goes through the gap that is left, and that is all the brighter.
         float thin = t < SLAM - 4 ? 1 : t < SLAM ? Math.max(0.16F, shut(t)) : 0.16F, a = Math.min(1.55F, s.room.sides() + 0.1F) * Math.max(0.35F, t < SLAM ? open(t) : 1) * 0.92F, b = (front(s.room) - rear(s.room)) / 2 * Math.max(0.35F, t < SLAM ? open(t) : 1) * thin * 0.92F;
         power *= 1 + 0.7F * (1 - thin);
+        // Seen in the game with Complementary: what one sees through is paler there, so the light itself has to do more. In the sun it is the other way round: light on bright sand is only white, the body has to carry the colour.
+        float noon = Glow.noon;
+        if (Glow.hot() && !Glow.tint) power *= 1.55F - 0.4F * noon;
         // Between walls it goes straight up, in the open it gets wider.
         float beside = s.room.sides(), behind = s.room.back() + mid, leans = 0.035F * Mth.clamp((Math.min(beside, behind) - 1.5F) / 3, 0, 1);
         ps.pushPose();
         ps.translate(0, 0, mid);
         for (int l = s.few ? 1 : 0; l < LAYERS.length; l++) {
-            float wide = LAYERS[l][0], strong = (Glow.tint ? TINTS[l] : LAYERS[l][1]) * Math.min(Glow.tint ? 1.15F : 9, power);
+            float wide = LAYERS[l][0], strong = (Glow.tint ? TINTS[l] * (1 + 0.75F * noon) : LAYERS[l][1]) * Math.min(Glow.tint ? 1.15F : 9, power);
             float y0 = from;
             for (int i = 0; i < UP; i++) {
                 float k = (i + 1F) / UP, y1 = from + (top - from) * k * (0.35F + 0.65F * k), mean = (y0 + y1) / 2 / HIGHEST;
                 // Strong at the ground, and a long way up still something.
-                float fade = (float) Math.pow(1 - Math.min(1, mean), 1.7F) * (i == UP - 1 && most == HIGHEST ? 0.4F : 1);
+                float fade = (float) Math.pow(1 - Math.min(1, mean), Glow.tint ? 1.7F - 0.8F * noon : 1.7F) * (i == UP - 1 && most == HIGHEST ? 0.4F : 1);
                 int[] fire = (Glow.tint ? REDS : FIRES)[l];
                 int rgb = Parts.mix(fire[0], fire[1], mean * 2.4F);
+                if (Glow.tint && noon > 0) rgb = Parts.mix(rgb, 0x8A0A00, 0.6F * noon);
                 for (int j = 0; j < ROUND; j++) {
                     float p = j * Mth.TWO_PI / ROUND + l * 0.26F, q = p + Mth.TWO_PI / ROUND, flare0 = 1 + leans * y0 * wide, flare1 = 1 + leans * y1 * wide;
                     // The mouth of the pit is not round, and every wall of the pillar has its own strength.
@@ -832,7 +836,7 @@ final class SceneCrawl extends Scene {
             ROOT.set(x * a * 0.45F, 0.05F, z * b * 0.45F);
             TIP.set(ROOT).add(x * lean * far, far, z * lean * far);
             float blink = 0.65F + 0.35F * Mth.sin(t * (0.2F + 0.15F * r[4]) + i * 1.7F);
-            Glow.shaft(ps, vc, ROOT, TIP, 0.1F, 0.24F + 0.3F * r[5], Glow.tint ? 0xFF6A18 : 0xFF9430, Glow.tint ? 0xA81608 : 0xC8200A, (Glow.tint ? 0.42F : 0.55F) * Math.min(Glow.tint ? 1 : 9, power) * blink, Glow.tint ? -0.25F : 0, 9, run * 1.6F);
+            Glow.shaft(ps, vc, ROOT, TIP, 0.1F, 0.24F + 0.3F * r[5], Glow.tint ? Parts.mix(0xFF6A18, 0xC03000, Glow.noon) : 0xFF9430, Glow.tint ? Parts.mix(0xA81608, 0x7A0800, Glow.noon) : 0xC8200A, (Glow.tint ? 0.42F + 0.3F * Glow.noon : 0.55F) * Math.min(Glow.tint ? 1 : 9, power) * blink, Glow.tint ? -0.25F : 0, 9, run * 1.6F);
         }
     }
 

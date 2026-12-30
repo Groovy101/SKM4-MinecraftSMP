@@ -96,6 +96,8 @@ public final class Lab {
                 if (add) { r[i] += tr * ta; g[i] += tg * ta; b[i] += tb * ta; continue; }
                 if (ta < .1F) continue;
                 // Seen through, always bright, and nothing behind it is hidden.
+                // The pack lights what one sees through like a block, so the sun makes it paler.
+                if (tint && PACK) { tr *= packed(0, 15, 15, 1); tg *= packed(1, 15, 15, 1); tb *= packed(2, 15, 15, 1); }
                 if (tint) { r[i] = Mth.lerp(ta, r[i], tr); g[i] = Mth.lerp(ta, g[i], tg); b[i] = Mth.lerp(ta, b[i], tb); continue; }
                 if (PACK) {
                     float white = m[10] * .75F, al = m[6] < .99F ? m[6] : 1;
@@ -188,6 +190,7 @@ public final class Lab {
         java.util.Arrays.fill(depth, 0);
         for (int i = 0; i < W * H; i++) { float k = (i / W) / (float) H; r[i] = day ? .52F + .2F * k : .03F + .03F * k; g[i] = day ? .7F + .14F * k : .04F + .05F * k; b[i] = day ? .95F : .1F + .06F * k; }
         night = !day; lamp = 0; if (o.scene() != Scene.NONE && !OLD && System.getProperty("lamp", "on").equals("on") && ticks < o.scene().before + o.scene().after) lamp = o.scene().lit(ticks, Showing.room, new Vector3f(), PACK) - 1;
+        Glow.noon = PACK && !OLD && !night ? sun : 0;
         if (PACK) for (int i = 0; i < W * H; i++) { r[i] = (float) Math.pow(r[i], .9); g[i] = (float) Math.pow(g[i], .9); b[i] = (float) Math.pow(b[i], .9); }
         Hot.forget();
         float l = day ? 15 : 3; int around = PACK ? (day ? 0xF00000 : 0x400000 | 3 << 4) : (int) l << 4; Sink ground = new Sink(pixels, false, 1);
