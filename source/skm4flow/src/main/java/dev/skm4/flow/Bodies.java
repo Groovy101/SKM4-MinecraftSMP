@@ -87,7 +87,7 @@ final class Bodies {
     private static final List<Crown> CROWNS = new ArrayList<>();
     /** What appears on those who have just arrived, and what stays on the ground where they came. */
     private static final class Worn { final UUID id; final Outfit outfit; int age; Worn(UUID id, Outfit outfit) { this.id = id; this.outfit = outfit; } }
-    private static final class Left { final Vec3 at; final float yaw, scale; final Outfit outfit; int age; Left(Body b, Outfit o) { at = b.pos; yaw = b.yaw; scale = b.scale; outfit = o; } }
+    private static final class Left { final Vec3 at; final float yaw, scale; final Outfit outfit; final boolean admin; int age; Left(Body b, Outfit o) { admin = Admins.KNOWN.contains(b.id); at = b.pos; yaw = b.yaw; scale = b.scale; outfit = o; } }
     private static final List<Worn> WORN = new ArrayList<>();
     private static final List<Left> LEFT = new ArrayList<>();
     private static final Map<UUID, Last> LAST = new HashMap<>();
@@ -446,7 +446,7 @@ final class Bodies {
             ps.pushPose();
             ps.translate(l.at.x - cam.x, l.at.y - cam.y, l.at.z - cam.z);
             ps.scale(l.scale, l.scale, l.scale);
-            l.outfit.mark().draw(ps, buffers.getBuffer(Parts.soft()), l.age + partial, l.yaw, LevelRenderer.getLightColor(mc.level, BlockPos.containing(l.at.add(0, 0.5, 0))), l.outfit.wind().light, l.outfit.wind().trim);
+            l.outfit.mark().draw(ps, buffers.getBuffer(Parts.soft()), l.age + partial, l.yaw, LevelRenderer.getLightColor(mc.level, BlockPos.containing(l.at.add(0, 0.5, 0))), l.outfit.wind().light(l.admin), l.outfit.wind().trim);
             buffers.endBatch(Parts.soft());
             ps.popPose();
         }
@@ -627,7 +627,7 @@ final class Bodies {
         if (!seen(view, at, false)) return;
         Reveal.few = WORN.size() > 6 || at.distanceToSqr(cam) > 32 * 32;
         float t = w.age + between(w.id, partial), scale = p.getScale(), body = Mth.rotLerp(partial, p.yBodyRotO, p.yBodyRot);
-        int main = w.outfit.wind().light, trim = w.outfit.wind().trim;
+        int main = w.outfit.wind().light(Admins.KNOWN.contains(w.id)), trim = w.outfit.wind().trim;
         ps.pushPose();
         // Whoever sneaks holds the head lower.
         ps.translate(at.x - cam.x, at.y - cam.y - (p.isCrouching() ? 0.24 * scale : 0), at.z - cam.z);

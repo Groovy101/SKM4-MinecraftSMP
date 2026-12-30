@@ -79,6 +79,7 @@ public final class Lab {
     static BufferedImage skin, glow, white, petal, parts;
 
     public static void main(String[] a) throws Exception {
+        Showing.admin = System.getenv("ADMIN") != null; // an admin's gold
         skin = ImageIO.read(new File(a[0])); glow = tex("glow"); petal = tex("petal"); parts = tex("parts"); white = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB); white.setRGB(0, 0, -1);
         new File(a[1]).mkdirs();
         if (a[2].equals("icons")) { icons(new File(a[1], "icons.png")); return; }

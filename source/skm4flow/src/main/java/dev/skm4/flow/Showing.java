@@ -29,6 +29,9 @@ final class Showing {
         void done();
     }
 
+    /** The stage shows an admin the gold that everybody will see at the join. */
+    static boolean admin;
+
     static Petals.Act act(float t) { return t < Bodies.GATHER ? Petals.Act.GATHER : Petals.Act.FALL; }
 
     static float when(float t) { return t < Bodies.GATHER ? t / Bodies.GATHER : t - Bodies.GATHER; }
@@ -47,7 +50,7 @@ final class Showing {
         if (plays && !in && o.mark() != Mark.NONE) {
             // The stage has less time than the ground outside.
             float m = ticks < LENGTH - 16 ? pop : Mark.LIFE - 40 + (ticks - LENGTH + 16) / 16 * 40;
-            o.mark().draw(ps, l.soft(), m, yaw, light, o.wind().light, o.wind().trim);
+            o.mark().draw(ps, l.soft(), m, yaw, light, o.wind().light(admin), o.wind().trim);
             l.done();
         }
         ps.pushPose();
@@ -57,11 +60,11 @@ final class Showing {
         l.done();
         ps.popPose();
         if (!plays) return;
-        o.wind().solid(ps, l.wind(o.wind()), act(ticks), t, false, light, false);
+        o.wind().solid(ps, l.wind(o.wind()), act(ticks), t, admin, light, false);
         l.done();
         if (!in) {
             Reveal.few = false;
-            o.reveal().draw(ps, l.solid(), pop, yaw, headYaw, 0, light, o.wind().light, o.wind().trim);
+            o.reveal().draw(ps, l.solid(), pop, yaw, headYaw, 0, light, o.wind().light(admin), o.wind().trim);
             l.done();
         }
     }
@@ -73,17 +76,17 @@ final class Showing {
         if (in) {
             ps.pushPose();
             model(ps, yaw);
-            Skin.halo(ps, vc, cells, o.wind()::form, t, unit * 0.9375F / 16, o.wind().light, strength);
+            Skin.halo(ps, vc, cells, o.wind()::form, t, unit * 0.9375F / 16, o.wind().light(admin), strength);
             ps.popPose();
         }
-        o.wind().shine(ps, vc, act(ticks), t, false, unit, strength, false);
+        o.wind().shine(ps, vc, act(ticks), t, admin, unit, strength, false);
         if (in) return;
-        o.wind().wave(ps, vc, t, false, strength);
-        o.reveal().shine(ps, vc, t, yaw, unit, strength, o.wind().light, o.wind().trim);
+        o.wind().wave(ps, vc, t, admin, strength);
+        o.reveal().shine(ps, vc, t, yaw, unit, strength, o.wind().light(admin), o.wind().trim);
         // The bloom of the moment itself.
         ps.pushPose();
         ps.translate(0, 1, 0);
-        Glow.add(ps, vc, unit * (1.7F + 2.2F * Flow.out(t / 6)), o.wind().light, 0.7F * (float) Math.exp(-t * 0.3) * strength);
+        Glow.add(ps, vc, unit * (1.7F + 2.2F * Flow.out(t / 6)), o.wind().light(admin), 0.7F * (float) Math.exp(-t * 0.3) * strength);
         ps.popPose();
     }
 
@@ -117,6 +120,8 @@ final class Showing {
 
     static void stage(GuiGraphics g, float x, float feet, float block, float yaw, PlayerSkin skin, Outfit o, float ticks) {
         PoseStack ps = begin(g, x, feet, block, TILT, 300);
+        var me = net.minecraft.client.Minecraft.getInstance().player;
+        admin = me != null && Admins.KNOWN.contains(me.getUUID());
         try {
             Layers l = new Screen(g.bufferSource(), skin);
             float breath = Mth.sin((float) (Flow.now() / 900));
@@ -129,6 +134,7 @@ final class Showing {
                 g.bufferSource().endBatch(Glow.TYPE);
             }
         } finally {
+            admin = false;
             end(ps);
         }
     }
