@@ -21,6 +21,25 @@ public final class Check {
         @Override public VertexConsumer setNormal(float x, float y, float z) { if (!Float.isFinite(x + y + z)) fail("normal"); return this; }
     };
 
+    /** Light must end at the ceiling, and its picture repeats. */
+    static final class Rays implements VertexConsumer {
+        final Matrix4f back; final Room room; final Vector3f at = new Vector3f();
+        Rays(Matrix4f pose, Room room) { back = pose.invert(new Matrix4f()); this.room = room; }
+        @Override public VertexConsumer addVertex(float x, float y, float z) {
+            corners++;
+            back.transformPosition(at.set(x, y, z));
+            if (!Float.isFinite(x + y + z)) fail("light at " + x + " " + y + " " + z);
+            else if (at.y > room.up() + 0.6F || at.y < -1.5F) fail("light at a height of " + at.y);
+            else if (Math.abs(at.x) > Math.max(2.4F, room.sides() + 0.7F) || at.z < -Math.max(2.4F, room.back() + 0.9F)) fail("light behind a wall: " + at.x + " " + at.z);
+            return this;
+        }
+        @Override public VertexConsumer setColor(int r, int g, int b, int a) { return LOOK.setColor(r, g, b, a); }
+        @Override public VertexConsumer setUv(float u, float v) { if (!Float.isFinite(u + v)) fail("picture of the light"); return this; }
+        @Override public VertexConsumer setUv1(int u, int v) { return this; }
+        @Override public VertexConsumer setUv2(int u, int v) { return this; }
+        @Override public VertexConsumer setNormal(float x, float y, float z) { return this; }
+    }
+
     static void fail(String what) { if (bad++ < 25) System.out.println("BAD " + where + ": " + what); }
 
     /** The scene must end up in front of the camera, whichever way the player looks, and whoever stands between the two is found, from every side. */
@@ -75,6 +94,16 @@ public final class Check {
                             switch (pass) { case 0 -> s.ground(ps, LOOK, set); case 1 -> s.solid(ps, LOOK, set); case 2 -> s.soft(ps, LOOK, set); default -> s.shine(ps, LOOK, set, flat ? 60 : 1, 1); }
                             Scene.done();
                         }
+                        for (int pass = 0; pass < 2 && s.rays(); pass++) {
+                            set.at(s, t, room, ps);
+                            Glow.tint = pass == 0;
+                            // In the way of the scene itself: what it is turned by belongs to it.
+                            s.rays(ps, new Rays(ps.last().pose(), room), set, 1);
+                            Glow.tint = false;
+                            Scene.done();
+                        }
+                        float lamp = s.lit(t, room, new Vector3f(), t % 1 == 0);
+                        if (!(lamp >= 0 && lamp <= 14)) fail("a lamp of " + lamp);
                     } catch (RuntimeException e) { fail(e + " at " + e.getStackTrace()[0]); }
                     if (!was.equals(ps.last().pose(), 1e-4F)) fail("the pose was not put back");
                     if (Parts.airy) { fail("airy was left on"); Parts.airy = false; }

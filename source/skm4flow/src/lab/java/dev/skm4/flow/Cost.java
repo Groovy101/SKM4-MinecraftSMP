@@ -45,5 +45,12 @@ public final class Cost {
             switch (pass) { case 0 -> s.ground(ps, NOTHING, set); case 1 -> s.solid(ps, NOTHING, set); case 2 -> s.soft(ps, NOTHING, set); default -> s.shine(ps, NOTHING, set, 1, 1); }
             Scene.done();
         }
+        for (int pass = 0; pass < 2 && s.rays(); pass++) {
+            set.at(s, t, Room.OPEN, ps);
+            Glow.tint = pass == 0;
+            s.rays(ps, NOTHING, set, 1);
+            Glow.tint = false;
+            Scene.done();
+        }
     }
 }

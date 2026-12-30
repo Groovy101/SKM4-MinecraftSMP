@@ -103,6 +103,7 @@ final class Bodies {
     }
 
     private static final List<Play> PLAYS = new ArrayList<>();
+    private static final org.joml.Vector3f LAMP = new org.joml.Vector3f();
 
     /** The own scene, for the camera: t, or -1 without one. */
     static float sceneTime(UUID id, float partial) {
@@ -344,7 +345,10 @@ final class Bodies {
                 }
                 if (b.play != null && (rests || b.age < 4)) b.play.begun = b.pos;
                 if (rests) continue;
-                if (b.play == null) Noise.gather(Style.of(b.id).wind(), b.age, Noise.at(b.pos)); else b.play.pos = b.pos;
+                if (b.play == null) {
+                    Noise.gather(Style.of(b.id).wind(), b.age, Noise.at(b.pos));
+                    lit(b.id, b.pos, 11 * Flow.smooth(b.age / (float) GATHER));
+                } else b.play.pos = b.pos;
             } else if (b.age == 6) {
                 chime(b, 0.8F, 0.9F);
                 mc.level.playLocalSound(b.pos.x, b.pos.y + 1, b.pos.z, SoundEvents.CHICKEN_EGG, SoundSource.PLAYERS, 0.6F, 0.8F, false);
@@ -372,9 +376,17 @@ final class Bodies {
         PLAYS.removeIf(p -> {
             if (Arrival.rests(p.id)) return false;
             p.scene.sound(p.age, p.room, Noise.at(p.pos));
+            LAMP.set(0, 1.2F, 0);
+            float lamp = p.scene.lit(p.age, p.room, LAMP, Glow.hot());
+            LAMP.mul(p.scale).rotateY(-p.yaw * Mth.DEG_TO_RAD);
+            if (lamp >= 1) Lamp.put(p.id.getMostSignificantBits(), p.pos.x + LAMP.x, p.pos.y + LAMP.y, p.pos.z + LAMP.z, lamp);
             return ++p.age >= p.scene.before + p.scene.after;
         });
-        POPS.removeIf(p -> !Arrival.rests(p.id) && ++p.age >= Petals.FALL);
+        POPS.removeIf(p -> {
+            if (Arrival.rests(p.id)) return false;
+            lit(p.id, p.at, 11 * (1 - Flow.smooth(p.age / (Petals.FALL * 0.8F))));
+            return ++p.age >= Petals.FALL;
+        });
         CROWNS.removeIf(c -> !Arrival.rests(c.id) && ++c.age >= CROWN);
         WORN.removeIf(w -> {
             if (Arrival.rests(w.id)) return false;
@@ -508,6 +520,7 @@ final class Bodies {
         Minecraft mc = Minecraft.getInstance();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         Glow.faceCamera();
+        Hot.forget();
         // First what lies on the ground: everybody else stands on it.
         for (Left l : LEFT) if (seen(view, l.at, false)) {
             ps.pushPose();
@@ -559,18 +572,27 @@ final class Bodies {
         ps.translate(p.pos.x - cam.x, p.pos.y - cam.y, p.pos.z - cam.z);
         ps.scale(p.scale, p.scale, p.scale);
         ps.mulPose(Axis.YP.rotationDegrees(-p.yaw));
-        p.set.light = LevelRenderer.getLightColor(Minecraft.getInstance().level, BlockPos.containing(p.pos.add(0, 1, 0)));
+        var level = Minecraft.getInstance().level;
+        p.set.light = Lamp.mix(LevelRenderer.getLightColor(level, BlockPos.containing(p.pos.add(0, 1, 0))), level, p.pos.x, p.pos.y + 1, p.pos.z);
         p.set.few = PLAYS.size() > 3 || p.pos.distanceToSqr(cam) > 32 * 32;
         return p.set.at(p.scene, p.age + between(p.id, partial), p.room, ps);
     }
+
+    /** The other entrances have a lamp too: it gets brighter while the petals come together, and goes out with the last of them. */
+    private static void lit(UUID id, Vec3 at, float level) {
+        if (level >= 1 && Glow.strength() > 0) Lamp.put(id.getMostSignificantBits(), at.x, at.y + 1.2, at.z, Glow.hot() ? Math.min(14, level * 1.35F) : level);
+    }
+
+    /** With a shader pack on, whatever shines by itself is drawn once more as light. */
+    private static VertexConsumer heard(VertexConsumer vc) { return Glow.hot() ? new Hot.Ear(vc) : vc; }
 
     /** pass 0: what lies on the ground and what one could touch. 1: what is seen through. */
     private static void scene(PoseStack ps, MultiBufferSource.BufferSource buffers, Play p, Vec3 cam, float partial, int pass) {
         Scene.Set s = open(ps, p, cam, partial);
         try {
-            if (pass == 0) p.scene.ground(ps, buffers.getBuffer(Sheet.soft()), s); else p.scene.soft(ps, buffers.getBuffer(Sheet.soft()), s);
+            if (pass == 0) p.scene.ground(ps, heard(buffers.getBuffer(Sheet.soft())), s); else p.scene.soft(ps, buffers.getBuffer(Sheet.soft()), s);
             buffers.endBatch(Sheet.soft());
-            if (pass == 0) { p.scene.solid(ps, buffers.getBuffer(Sheet.solid()), s); buffers.endBatch(Sheet.solid()); }
+            if (pass == 0) { p.scene.solid(ps, heard(buffers.getBuffer(Sheet.solid())), s); buffers.endBatch(Sheet.solid()); }
         } finally {
             Scene.done();
             ps.popPose();
@@ -615,10 +637,22 @@ final class Bodies {
         Glow.faceCamera();
         for (Play p : PLAYS) if (inSight(view, p)) {
             Scene.Set s = open(ps, p, cam, partial);
-            try { p.scene.shine(ps, buffers.getBuffer(Glow.PIXEL), s, p.scale, strength); } finally { Scene.done(); ps.popPose(); }
+            try {
+                p.scene.shine(ps, Glow.light(buffers, Glow.PIXEL), s, p.scale, strength);
+                for (int i = 0; i < 2 && p.scene.rays(); i++) {
+                    Glow.tint = i == 0;
+                    p.scene.rays(ps, Glow.light(buffers, i == 0 ? Glow.TINT : Glow.RAY), s, strength);
+                    buffers.endBatch(i == 0 ? Glow.TINT : Glow.RAY);
+                }
+            } finally {
+                Glow.tint = false;
+                Scene.done();
+                ps.popPose();
+            }
         }
+        if (Glow.hot() && Hot.any()) Hot.shine(buffers.getBuffer(HotTypes.SHEET));
         buffers.endBatch(Glow.PIXEL);
-        VertexConsumer vc = buffers.getBuffer(Glow.TYPE);
+        VertexConsumer vc = Glow.light(buffers, Glow.TYPE);
         for (Body b : BODIES) {
             if (b.play != null) continue;
             boolean admin = Admins.KNOWN.contains(b.id), sparse = sparse(b.pos, cam);
@@ -755,7 +789,7 @@ final class Bodies {
         // Whoever sneaks holds the head lower.
         ps.translate(at.x - cam.x, at.y - cam.y - (p.isCrouching() ? 0.24 * scale : 0), at.z - cam.z);
         ps.scale(scale, scale, scale);
-        if (strength > 0) w.outfit.reveal().shine(ps, buffers.getBuffer(Glow.TYPE), t, body, scale, strength, main, trim);
+        if (strength > 0) w.outfit.reveal().shine(ps, Glow.light(buffers, Glow.TYPE), t, body, scale, strength, main, trim);
         else {
             w.outfit.reveal().draw(ps, buffers.getBuffer(Parts.solid()), t, body, p.getViewYRot(partial), p.getViewXRot(partial), LevelRenderer.getLightColor(mc.level, BlockPos.containing(at.add(0, 1, 0))), main, trim);
             buffers.endBatch(Parts.solid());
@@ -777,7 +811,7 @@ final class Bodies {
         ps.pushPose();
         ps.translate(at.x - cam.x, at.y - cam.y + p.getBbHeight() + (0.2 + (1 - come) * 0.9 + gone * 0.35 + 0.03 * Mth.sin(t * 0.16F)) * scale, at.z - cam.z);
         if (onlyLight) {
-            VertexConsumer glow = buffers.getBuffer(Glow.TYPE);
+            VertexConsumer glow = Glow.light(buffers, Glow.TYPE);
             float pulse = 0.9F + 0.1F * Mth.sin(t * 0.5F), strength = Glow.strength();
             ps.translate(0, 0.08 * scale, 0);
             Glow.add(ps, glow, 0.62F * scale * pulse, Glow.AMBER, 0.5F * alpha * strength);

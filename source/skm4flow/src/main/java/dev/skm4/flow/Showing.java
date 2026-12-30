@@ -131,6 +131,15 @@ final class Showing {
         ps.popPose();
     }
 
+    /** The walls and shafts of light of a scene. */
+    static void rays(PoseStack ps, VertexConsumer vc, Outfit o, float ticks, float yaw, float strength) {
+        Scene scene = o.scene();
+        if (!scene.rays() || ticks < 0 || ticks >= scene.before + scene.after) return;
+        scene.rays(ps, vc, open(ps, o, ticks, yaw, Parts.BRIGHT), strength);
+        Scene.done();
+        ps.popPose();
+    }
+
     static void light(PoseStack ps, VertexConsumer vc, Skin.Cell[] cells, Outfit o, float ticks, float yaw, float unit, float strength) {
         Scene scene = o.scene();
         if (ticks < 0 || ticks >= length(o)) return;
@@ -213,8 +222,14 @@ final class Showing {
                 RenderType type = o.scene() == Scene.NONE ? Glow.TYPE : Glow.PIXEL;
                 light(ps, g.bufferSource().getBuffer(type), Skin.cells(skin), o, ticks, yaw, block * k, strength);
                 g.bufferSource().endBatch(type);
+                if (o.scene().rays()) for (RenderType ray : new RenderType[] {Glow.TINT, Glow.RAY}) {
+                    Glow.tint = ray == Glow.TINT;
+                    rays(ps, g.bufferSource().getBuffer(ray), o, ticks, yaw, strength);
+                    g.bufferSource().endBatch(ray);
+                }
             }
         } finally {
+            Glow.tint = false;
             admin = false;
             end(ps);
         }

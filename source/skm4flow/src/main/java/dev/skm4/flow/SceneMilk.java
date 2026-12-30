@@ -48,6 +48,9 @@ final class SceneMilk extends Scene {
         }
     }
 
+    /** Milk has to be white. */
+    @Override float lamp(float t, Room room, org.joml.Vector3f at) { return super.lamp(t, room, at) * 1.2F; }
+
     @Override float far() { return big ? 4.3F : 3.1F; }
 
     @Override float wide() { return big ? 6.5F : 4.5F; }

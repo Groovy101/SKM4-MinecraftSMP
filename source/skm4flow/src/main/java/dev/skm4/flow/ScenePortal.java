@@ -48,6 +48,8 @@ final class ScenePortal extends Scene {
         }
     }
 
+    @Override float lamp(float t, Room room, org.joml.Vector3f at) { return super.lamp(t, room, at) * 1.2F; }
+
     @Override float far() { return big ? 4.7F : 4; }
 
     @Override float wide() { return big ? 6.5F : 5; }
@@ -367,9 +369,9 @@ final class ScenePortal extends Scene {
         dot(p, vc, x0, y0, z, cell, u, w + high, argb);
     }
 
-    /** u, v: pixels on the surface. Shines by itself. */
+    /** u, v: pixels on the surface. As bright as day, but a view and no lamp. */
     private static void dot(PoseStack.Pose p, VertexConsumer vc, float x, float y, float z, int cell, float u, float v, int argb) {
-        vc.addVertex(p, x, y, z).setColor(argb).setUv(Parts.u(cell, u), Parts.v(cell, v)).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(Parts.BRIGHT)
+        vc.addVertex(p, x, y, z).setColor(argb).setUv(Parts.u(cell, u), Parts.v(cell, v)).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(Parts.SHOWN)
                 .setNormal(0, Glow.inWorld() ? 1 : -0.5F, Glow.inWorld() ? 0 : 0.85F);
     }
 
@@ -491,7 +493,7 @@ final class ScenePortal extends Scene {
             // A touch closer to the lens than what was painted before.
             k *= 1 - lift;
             float px = ex + (x - ex) * k, py = ey + (y - ey) * k, pz = ez + (g.z - ez) * k;
-            if (cell < 0) Parts.vertex(p, vc, Parts.WHITE, px, py, pz, 0.5F, 0.5F, Parts.BRIGHT, argb); else dot(p, vc, px, py, pz, cell, now[i * 4 + 2], now[i * 4 + 3], argb);
+            if (cell < 0) Parts.vertex(p, vc, Parts.WHITE, px, py, pz, 0.5F, 0.5F, Parts.SHOWN, argb); else dot(p, vc, px, py, pz, cell, now[i * 4 + 2], now[i * 4 + 3], argb);
         }
 
         static int shade(int rgb, float k) { return 0xFF000000 | Parts.mix(0, rgb, k); }

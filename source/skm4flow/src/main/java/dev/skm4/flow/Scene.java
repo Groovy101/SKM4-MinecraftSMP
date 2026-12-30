@@ -119,6 +119,23 @@ abstract class Scene {
     /** Only light, added to the picture. unit: blocks in the units outside of the pose, for the sizes of {@link Glow}.add. Multiply every strength with `strength`. */
     void shine(PoseStack ps, VertexConsumer vc, Set s, float unit, float strength) {}
 
+    /** Walls and shafts of light, see {@link Glow#wall} and {@link Glow#shaft}. It is asked twice: first with {@link Glow#tint} for the colour one sees through, then for the light itself. */
+    void rays(PoseStack ps, VertexConsumer vc, Set s, float strength) {}
+
+    /** Has it any? Then nothing is asked for the others. */
+    boolean rays() { return false; }
+
+    /**
+     * The scene is a lamp for everything around it, as bright as a block of the game: 0 to 14. at: from where, blocks in the pose. SKM4 Light does it, with a shader pack and
+     * without. So nobody comes in the dark either, and the props are lit like on a stage.
+     */
+    float lamp(float t, Room room, Vector3f at) { return STAGE * (1 - ease(t, before + 4, before + Math.max(after, 20))); }
+
+    static final float STAGE = 10;
+
+    /** Shader packs let lamps fall off much faster. */
+    float lit(float t, Room room, Vector3f at, boolean pack) { float l = Math.max(0, lamp(t, room, at)); return pack ? Math.min(14, l * 1.35F) : l; }
+
     /** Once in every whole tick. */
     void sound(int t, Room room, Noise.At at) {}
 

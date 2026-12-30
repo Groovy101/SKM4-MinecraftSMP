@@ -55,6 +55,9 @@ final class SceneParcel extends Scene {
         return new Quaternionf().setFromNormalized(new Matrix3f(ax, ay, az, bx, by, bz, 0, 1, 0));
     }
 
+    /** The lamp in the container lights up the place when the doors open. */
+    @Override float lamp(float t, Room room, org.joml.Vector3f at) { return super.lamp(t, room, at) * (!big ? 1 : 0.7F + 0.6F * ease(t, OPENS, OPENS + 8)); }
+
     @Override float far() { return big ? 4.8F : 3.9F; }
 
     @Override float wide() { return big ? 7 : 4.5F; }

@@ -29,7 +29,7 @@ final class Sheet {
     /** The block under the scene that is being drawn. */
     static int here;
 
-    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(Flow.ID, "pixels");
+    static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(Flow.ID, "pixels");
     private static RenderType solid, soft;
     private static DynamicTexture texture;
     private static final Map<ResourceLocation, Integer> GROUNDS = new LinkedHashMap<>();

@@ -13,6 +13,8 @@ final class Parts {
     static final int SAND = 0, FLY = 1, PAPER = 2, FLAME = 3, CLOUD = 4, BUBBLE = 5, KITE = 6, PACKET = 7, COIN = 8, KETUPAT = 9, LEAF = 10, BIT = 11, WHITE = 12, GLYPH = 16, GLYPHS = 16;
     private static final int ROW = 8;
     static final int BRIGHT = 0xF000F0;
+    /** As bright, but only to be seen well, like a painting: with a shader pack on it does not shine, see {@link Hot}. */
+    static final int SHOWN = 0xEF00EF;
 
     private static RenderType solid, soft;
 

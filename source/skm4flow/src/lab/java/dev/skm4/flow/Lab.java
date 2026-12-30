@@ -21,6 +21,8 @@ import org.joml.Vector3f;
  * Lab SKIN.png FOLDER film "name=wind,reveal,mark=from=to;..."                     films of 30 pictures a second, by ffmpeg
  * Lab SKIN.png FOLDER film "name=petals,none,none,hero=0=end"                      a whole scene with everything after it
  * -Droom=3,2: only so much room above, and on every side; there is a ceiling then. -Dyaw=200: where the camera stands, -Ddist: how far away, -Dsize, -Dout: pixels
+ * -Dshader=comp: as with the shader pack Complementary (its formulas for creatures, eyes, bloom and tones), -Dshader=old: the same with the light as it was before {@link Hot}
+ * -Dsun=0.35: how much of the sun gets there, 1 in the open, about 0.35 under a roof
  * Lab SKIN.png FOLDER icons ""                                                    the small pictures of all parts
  */
 public final class Lab {
@@ -33,16 +35,35 @@ public final class Lab {
     static int faces;
 
     /** Takes the corners as the game's buffers do, four for a face. */
+    static final String SHADER = System.getProperty("shader", "");
+    static final boolean PACK = !SHADER.isEmpty(), OLD = SHADER.equals("old");
+    /** How bright the sun is there, and the lamp of the scene, 0 to 15. */
+    static float sun = Float.parseFloat(System.getProperty("sun", "1")), lamp;
+
+    /** What the pack makes of the light of torches, and of all light together: by this it multiplies colours. */
+    static float block(float l) { l = Math.max(l, 0) / 15; float s = l * l; s *= s; s *= s; return (float) Math.pow((s * 2.8F + l * 1.8F) / 4.6F, 2.25); }
+    /** Measured on pictures of the game with everything at its brightest, 2026-12-30. */
+    static final float[] TORCH = {1.25F, 1.08F, 1.02F};
+    static float packed(int rgb, float torch, float sky, float side) {
+        float around = night ? new float[] {0.016F, 0.02F, 0.03F}[rgb] : new float[] {1.25F, 1.15F, 1.05F}[rgb] * sun * (0.45F + 0.55F * side) + new float[] {0.16F, 0.2F, 0.26F}[rgb] * (1 - sun);
+        return (float) Math.sqrt((0.55F + 0.45F * side) * block(torch) * TORCH[rgb] * (night ? 1 : 1 - 0.6F * sun) + around * sky / 15 + 0.012F);
+    }
+    static boolean night;
+
     static final class Sink implements VertexConsumer {
         final BufferedImage t; final boolean add; final float day;
+        /** Drawn like the eyes of a spider, or like dust with the light as it was before. */
+        boolean eyes, dust, same, tint;
+        Sink eyes() { eyes = true; return this; }
+        Sink dust() { dust = true; return this; }
         final List<float[]> v = new ArrayList<>();
         float[] now;
         Sink(BufferedImage t, boolean add, float day) { this.t = t; this.add = add; this.day = day; }
-        @Override public VertexConsumer addVertex(float x, float y, float z) { flush(); now = new float[] {x, y, z, 1, 1, 1, 1, 0, 0, 15, 0, 1, 0}; return this; }
+        @Override public VertexConsumer addVertex(float x, float y, float z) { flush(); now = new float[] {x, y, z, 1, 1, 1, 1, 0, 0, 15, 0, 1, 0, 15}; return this; }
         @Override public VertexConsumer setColor(int cr, int cg, int cb, int ca) { now[3] = cr / 255F; now[4] = cg / 255F; now[5] = cb / 255F; now[6] = ca / 255F; return this; }
         @Override public VertexConsumer setUv(float u, float w) { now[7] = u; now[8] = w; return this; }
         @Override public VertexConsumer setUv1(int u, int w) { now[10] = u / 15F; return this; }
-        @Override public VertexConsumer setUv2(int u, int w) { now[9] = Math.max(u >> 4, day * (w >> 4)); return this; }
+        @Override public VertexConsumer setUv2(int u, int w) { if (PACK) { now[9] = Math.max(u >= 239 ? 15 : u >> 4, lamp); now[13] = w >= 239 ? 15 : w >> 4; } else now[9] = Math.max(Math.max(u >> 4, lamp), day * (w >> 4)); return this; }
         @Override public VertexConsumer setNormal(float x, float y, float z) {
             // As in the game: the first one counts.
             if (now[12] == 1) return this;
@@ -66,12 +87,21 @@ public final class Lab {
                 float X = x + .5F, Y = y + .5F, wa = ((c[0] - X) * (d[1] - Y) - (c[1] - Y) * (d[0] - X)) / area, wb = ((d[0] - X) * (a[1] - Y) - (d[1] - Y) * (a[0] - X)) / area, wc = 1 - wa - wb;
                 if (wa < 0 || wb < 0 || wc < 0) continue;
                 float iz = wa / a[2] + wb / c[2] + wc / d[2]; int i = y * W + x;
-                if (iz <= depth[i] * (add ? 1.0F : 1.0001F)) continue;
+                if (iz <= depth[i] * (same ? 0.9999F : add ? 1.0F : 1.0001F)) continue;
                 float[] m = new float[12]; for (int k = 3; k < 12; k++) m[k] = (wa * p[k] / a[2] + wb * q[k] / c[2] + wc * s[k] / d[2]) / iz;
-                int px = t.getRGB(Mth.clamp((int) (m[7] * t.getWidth()), 0, t.getWidth() - 1), Mth.clamp((int) (m[8] * t.getHeight()), 0, t.getHeight() - 1));
+                int px = t == ray ? t.getRGB(Math.floorMod((int) Math.floor(m[7] * t.getWidth()), t.getWidth()), Math.floorMod((int) Math.floor(m[8] * t.getHeight()), t.getHeight())) : t.getRGB(Mth.clamp((int) (m[7] * t.getWidth()), 0, t.getWidth() - 1), Mth.clamp((int) (m[8] * t.getHeight()), 0, t.getHeight() - 1));
                 float ta = (px >>> 24) / 255F * (add ? 1 : m[6]), tr = (px >> 16 & 255) / 255F * m[3], tg = (px >> 8 & 255) / 255F * m[4], tb = (px & 255) / 255F * m[5];
+                if (eyes) { r[i] += (float) Math.pow(tr, 1.5) * ta; g[i] += (float) Math.pow(tg, 1.5) * ta; b[i] += (float) Math.pow(tb, 1.5) * ta; continue; }
+                if (dust) { r[i] += tr * ta * .4F; g[i] += tg * ta * .37F; b[i] += tb * ta * .36F; continue; }
                 if (add) { r[i] += tr * ta; g[i] += tg * ta; b[i] += tb * ta; continue; }
                 if (ta < .1F) continue;
+                // Seen through, always bright, and nothing behind it is hidden.
+                if (tint) { r[i] = Mth.lerp(ta, r[i], tr); g[i] = Mth.lerp(ta, g[i], tg); b[i] = Mth.lerp(ta, b[i], tb); continue; }
+                if (PACK) {
+                    float white = m[10] * .75F, al = m[6] < .99F ? m[6] : 1;
+                    r[i] = Mth.lerp(al, r[i], Mth.lerp(white, tr, 1) * packed(0, m[9], p[13], m[11])); g[i] = Mth.lerp(al, g[i], Mth.lerp(white, tg, 1) * packed(1, m[9], p[13], m[11])); b[i] = Mth.lerp(al, b[i], Mth.lerp(white, tb, 1) * packed(2, m[9], p[13], m[11])); depth[i] = iz;
+                    continue;
+                }
                 float l = (0.12F + 0.88F * m[9] / 15F) * m[11], white = m[10] * .75F, al = m[6] < .99F ? m[6] : 1;
                 r[i] = Mth.lerp(al, r[i], Mth.lerp(white, tr, 1) * l); g[i] = Mth.lerp(al, g[i], Mth.lerp(white, tg, 1) * l); b[i] = Mth.lerp(al, b[i], Mth.lerp(white, tb, 1) * l); depth[i] = iz;
             }
@@ -80,7 +110,7 @@ public final class Lab {
 
     static BufferedImage tex(String n) throws Exception { return ImageIO.read(new File("src/main/resources/assets/skm4flow/textures/fx/" + n + ".png")); }
 
-    static BufferedImage skin, glow, white, petal, parts, pixels, steps;
+    static BufferedImage skin, glow, white, petal, parts, pixels, steps, ray;
 
     /** The sheet of the special entrances, from the pictures of the game itself. */
     static BufferedImage sheet() {
@@ -101,7 +131,7 @@ public final class Lab {
 
     public static void main(String[] a) throws Exception {
         Showing.admin = System.getenv("ADMIN") != null; // an admin's gold
-        skin = ImageIO.read(new File(a[0])); glow = tex("glow"); petal = tex("petal"); parts = tex("parts"); white = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB); white.setRGB(0, 0, -1); pixels = sheet(); steps = tex("glow_pixels");
+        skin = ImageIO.read(new File(a[0])); glow = tex("glow"); petal = tex("petal"); parts = tex("parts"); white = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB); white.setRGB(0, 0, -1); pixels = sheet(); steps = tex("glow_pixels"); ray = tex("glow_ray");
         floor = Tex.valueOf(System.getProperty("floor", "SAND")); Showing.here = floor.cell; Showing.turned = (float) Math.toRadians(Float.parseFloat(System.getProperty("turn", "0")));
         new File(a[1]).mkdirs();
         Showing.who = System.getProperty("who", "GROOVY101");
@@ -140,7 +170,9 @@ public final class Lab {
         @Override public VertexConsumer wind(Style s) { return open(s == Style.PETALS ? petal : parts); }
         @Override public VertexConsumer solid() { return open(parts); }
         @Override public VertexConsumer soft() { return open(parts); }
-        @Override public VertexConsumer pixels(boolean soft) { return open(pixels); }
+        /** What is seen through comes twice: first what lies on the ground, then smoke and glass, which nobody listens to. */
+        private int softs;
+        @Override public VertexConsumer pixels(boolean soft) { Sink s = open(pixels); return PACK && !OLD && !(soft && softs++ > 0) ? new Hot.Ear(s) : s; }
         @Override public void done() { if (last != null) last.end(); last = null; }
     }
 
@@ -155,18 +187,50 @@ public final class Lab {
         F.set((float) look.x, (float) look.y, (float) look.z); F.cross(new Vector3f(0, 1, 0), R).normalize(); R.cross(F, U).normalize(); lens = H / 2F / (float) Math.tan(Math.toRadians(35)); Glow.face(R, U);
         java.util.Arrays.fill(depth, 0);
         for (int i = 0; i < W * H; i++) { float k = (i / W) / (float) H; r[i] = day ? .52F + .2F * k : .03F + .03F * k; g[i] = day ? .7F + .14F * k : .04F + .05F * k; b[i] = day ? .95F : .1F + .06F * k; }
-        float l = day ? 15 : 3; int around = (int) l << 4; Sink ground = new Sink(pixels, false, 1);
-        for (int x = -7; x < 7; x++) for (int z = -7; z < 7; z++) { for (float[] q : new float[][] {{x, z}, {x + 1, z}, {x + 1, z + 1}, {x, z + 1}}) ground.addVertex((float) (q[0] - cam.x), (float) -cam.y, (float) (q[1] - cam.z)).setColor(floor == Tex.GRASS_SIDE ? 0xFF7DB85A : -1).setUv(Parts.u(floor.cell, q[0] == x ? .02F : 15.98F), Parts.v(floor.cell, q[1] == z ? .02F : 15.98F)).setUv1(0, 0).setUv2(around, 0); }
+        night = !day; lamp = 0; if (o.scene() != Scene.NONE && !OLD && System.getProperty("lamp", "on").equals("on") && ticks < o.scene().before + o.scene().after) lamp = o.scene().lit(ticks, Showing.room, new Vector3f(), PACK) - 1;
+        if (PACK) for (int i = 0; i < W * H; i++) { r[i] = (float) Math.pow(r[i], .9); g[i] = (float) Math.pow(g[i], .9); b[i] = (float) Math.pow(b[i], .9); }
+        Hot.forget();
+        float l = day ? 15 : 3; int around = PACK ? (day ? 0xF00000 : 0x400000 | 3 << 4) : (int) l << 4; Sink ground = new Sink(pixels, false, 1);
+        for (int x = -7; x < 7; x++) for (int z = -7; z < 7; z++) { for (float[] q : new float[][] {{x, z}, {x + 1, z}, {x + 1, z + 1}, {x, z + 1}}) ground.addVertex((float) (q[0] - cam.x), (float) -cam.y, (float) (q[1] - cam.z)).setColor(floor == Tex.GRASS_SIDE ? 0xFF7DB85A : -1).setUv(Parts.u(floor.cell, q[0] == x ? .02F : 15.98F), Parts.v(floor.cell, q[1] == z ? .02F : 15.98F)).setUv1(0, 0).setUv2(around & 0xFFFF, around >> 16).setNormal(0, 1, 0); }
         ground.end();
-        if (Showing.room.roofed()) { Sink roof = new Sink(pixels, false, 1); for (int x = -5; x < 5; x++) for (int z = -5; z < 1; z++) for (float[] q : new float[][] {{x, z}, {x + 1, z}, {x + 1, z + 1}, {x, z + 1}}) roof.addVertex((float) (q[0] - cam.x), (float) (Showing.room.up() - cam.y), (float) (q[1] - cam.z)).setColor(-1).setUv(Parts.u(Tex.SPRUCE.cell, q[0] == x ? .02F : 15.98F), Parts.v(Tex.SPRUCE.cell, q[1] == z ? .02F : 15.98F)).setUv1(0, 0).setUv2(around, 0); roof.end(); }
+        if (Showing.room.roofed()) { Sink roof = new Sink(pixels, false, 1); for (int x = -5; x < 5; x++) for (int z = -5; z < 1; z++) for (float[] q : new float[][] {{x, z}, {x + 1, z}, {x + 1, z + 1}, {x, z + 1}}) roof.addVertex((float) (q[0] - cam.x), (float) (Showing.room.up() - cam.y), (float) (q[1] - cam.z)).setColor(-1).setUv(Parts.u(Tex.SPRUCE.cell, q[0] == x ? .02F : 15.98F), Parts.v(Tex.SPRUCE.cell, q[1] == z ? .02F : 15.98F)).setUv1(0, 0).setUv2(around & 0xFFFF, around >> 16).setNormal(0, 1, 0); roof.end(); }
         PoseStack ps = new PoseStack(); ps.translate(-cam.x, -cam.y, -cam.z);
         PlayerSkin who = new PlayerSkin(ResourceLocation.withDefaultNamespace("x"), null, null, null, PlayerSkin.Model.WIDE, true);
         Showing.solid(ps, new Sheets(1), Skin.cells(who), o, ticks, 0, 0, around, Skin.Stance.head(0, 0));
-        Sink light = new Sink(o.scene() == Scene.NONE ? glow : steps, true, 1); Showing.light(ps, light, Skin.cells(who), o, ticks, 0, 1, 1); light.end();
+        Sink light = new Sink(o.scene() == Scene.NONE ? glow : steps, true, 1); if (PACK) { if (OLD) light.dust(); else light.eyes(); }
+        Showing.light(ps, PACK && !OLD ? new Hot.Light(light) : light, Skin.cells(who), o, ticks, 0, 1, 1); light.end();
+        if (!OLD) {
+            Sink body = new Sink(ray, false, 1); body.tint = true; Glow.tint = true; Showing.rays(ps, body, o, ticks, 0, 1); body.end(); Glow.tint = false;
+            Sink rays = new Sink(ray, true, 1); if (PACK) rays.eyes(); Showing.rays(ps, PACK ? new Hot.Light(rays) : rays, o, ticks, 0, 1); rays.end();
+        }
+        if (PACK && !OLD) { Sink more = new Sink(pixels, true, 1).eyes(); more.same = true; Hot.shine(more); more.end(); }
         return picture();
     }
 
-    static BufferedImage picture() { BufferedImage o = new BufferedImage(W, H, BufferedImage.TYPE_INT_RGB); for (int i = 0; i < W * H; i++) o.setRGB(i % W, i / W, c(r[i]) << 16 | c(g[i]) << 8 | c(b[i])); return o; }
+    /** The end of the pack: bloom, then the curve that turns light into a picture. */
+    static BufferedImage develop() {
+        float[][] c = {r, g, b}; BufferedImage o = new BufferedImage(W, H, BufferedImage.TYPE_INT_RGB); float[][] out = new float[3][W * H];
+        for (int k = 0; k < 3; k++) {
+            float[] in = new float[W * H], sum = new float[W * H]; for (int i = 0; i < W * H; i++) in[i] = (float) Math.pow(Math.max(0, c[k][i]), 2.2);
+            for (int n = 0; n < 6; n++) { float[] blur = blur(in, Math.max(1, W * (2 << n) / 640)); for (int i = 0; i < W * H; i++) sum[i] += blur[i] * .155F; }
+            for (int i = 0; i < W * H; i++) out[k][i] = Mth.lerp(.12F, in[i], sum[i]);
+        }
+        double a = 1.05, mA = Math.pow(8, a), iA = Math.pow(.25, a), HM1 = mA * .25, HM2 = mA - iA, B = (-iA + HM1) / (HM2 * .25), C = (mA * iA - HM1 * iA) / (HM2 * .25);
+        for (int i = 0; i < W * H; i++) {
+            double lum = .299 * out[0][i] + .587 * out[1][i] + .114 * out[2][i], w = Mth.clamp(lum / 16, 0, 1), white = w * w * (3 - 2 * w); int rgb = 0;
+            for (int k = 0; k < 3; k++) { double x = out[k][i], y = Math.pow(x, a) / (Math.pow(x, a) * B + C); y = y < .0031308 ? 12.92 * y : 1.055 * Math.pow(y, 1 / 2.4) - .055; rgb = rgb << 8 | c((float) (y + (1 - y) * white)); }
+            o.setRGB(i % W, i / W, rgb);
+        }
+        return o;
+    }
+    static float[] blur(float[] in, int n) { float[] a = in.clone(); for (int pass = 0; pass < 2; pass++) { a = row(a, n, 1, W, H, W); a = row(a, n, W, H, W, 1); } return a; }
+    static float[] row(float[] in, int n, int step, int len, int rows, int next) {
+        float[] o = new float[in.length];
+        for (int j = 0; j < rows; j++) { float sum = 0; int base = j * next; for (int i = -n; i <= n; i++) sum += in[base + Mth.clamp(i, 0, len - 1) * step]; for (int i = 0; i < len; i++) { o[base + i * step] = sum / (2 * n + 1); sum += in[base + Math.min(len - 1, i + n + 1) * step] - in[base + Math.max(0, i - n) * step]; } }
+        return o;
+    }
+
+    static BufferedImage picture() { if (PACK && !flat) return develop(); BufferedImage o = new BufferedImage(W, H, BufferedImage.TYPE_INT_RGB); for (int i = 0; i < W * H; i++) o.setRGB(i % W, i / W, c(r[i]) << 16 | c(g[i]) << 8 | c(b[i])); return o; }
 
     static void icons(File out) throws Exception {
         flat = true; Glow.face(new Vector3f(1, 0, 0), new Vector3f(0, 1, 0)); Glow.faceScreen(); lens = 1;

@@ -34,7 +34,46 @@ public final class Lights {
     /** Set while entities, block entities and the things of other mods are drawn: only then does the game's own question about light get our answer too. */
     public static boolean drawing;
 
+    /** Lights that other mods of ours put somewhere for a while. SKM4 Flow does it for the special entrances. */
+    private static final class Lamp {
+        double x, y, z;
+        float level;
+        int left;
+        Glow glow;
+    }
+
+    private static final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<Lamp> LAMPS = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+
     private Lights() {}
+
+    /** A light at this place, 0 to 14. It has to be said again in every tick, otherwise it fades away after three. id: any number that nobody else uses. */
+    public static void lamp(long id, double x, double y, double z, float level) {
+        if (!Minecraft.getInstance().isSameThread()) return;
+        Lamp l = LAMPS.computeIfAbsent(id, i -> new Lamp());
+        l.x = x;
+        l.y = y;
+        l.z = z;
+        l.level = Math.min(level, Glow.BRIGHTEST);
+        l.left = 3;
+    }
+
+    private static void lamps() {
+        for (var it = LAMPS.values().iterator(); it.hasNext(); ) {
+            Lamp l = it.next();
+            if (--l.left < 0 || !LightConfig.enabled()) {
+                it.remove();
+                continue;
+            }
+            double side = Math.max(Math.abs(l.x - eye.x), Math.abs(l.z - eye.z)), room = Math.min(FAR - side, TALL - Math.abs(l.y - eye.y));
+            float light = room < FADE ? l.level * (float) (room / FADE) : l.level;
+            if (light < 1) continue;
+            if (l.glow == null || !GLOWS.contains(l.glow)) GLOWS.add(l.glow = new Glow(null));
+            l.glow.x = l.x;
+            l.glow.y = l.y;
+            l.glow.z = l.z;
+            l.glow.level = light;
+        }
+    }
 
     private record Found(Entity entity, float light, float full, double distance) {}
 
@@ -47,6 +86,7 @@ public final class Lights {
         } finally {
             GLOWS.clear();
             BY_ID.clear();
+            LAMPS.clear();
             CELLS.clear();
         }
     }
@@ -77,6 +117,7 @@ public final class Lights {
                 g.level = f.light;
             }
         }
+        lamps();
         for (int i = GLOWS.size() - 1; i >= 0; i--) {
             Glow g = GLOWS.get(i);
             if (g.level > 0) continue;

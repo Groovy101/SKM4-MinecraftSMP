@@ -8,6 +8,7 @@ the light and the graphics card draws it.
 
 - **What glows:** glowing items in either hand (any block that gives light, also from other mods, plus lava buckets, blaze rods and powder, glow berries
   and magma cream), burning entities, entities with the Glowing effect, lit TNT, creepers about to explode, dropped items and item frames.
+- **Lamps of other mods of ours:** `Lights.lamp(id, x, y, z, level)`, said again in every tick. The special entrances of SKM4 Flow light up floor and walls with it.
 - **Walls stop it.** So do slabs and stairs on their closed side. A torch goes out under water, a lantern does not.
 - **Players who are disguised** (SKM4 Props) or spectating give no light.
 - **Range:** lights up to about 110 blocks to the side and 47 up or down from the camera, at most 64 at a time, the nearest first.

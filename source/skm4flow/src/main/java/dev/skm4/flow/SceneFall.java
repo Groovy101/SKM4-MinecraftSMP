@@ -38,6 +38,9 @@ final class SceneFall extends Scene {
     /** How high it begins: out of the sky, or out of a hole in the ceiling. */
     private static float from(Room room) { return room.roofed() ? room.up() + 0.4F : 14; }
 
+    /** Dark until the hit. */
+    @Override float lamp(float t, Room room, org.joml.Vector3f at) { return super.lamp(t, room, at) * (!big ? 1 : t < HIT ? 0.6F : 1 + 0.4F * (float) Math.exp(-(t - HIT) * 0.05F)); }
+
     @Override float far() { return big ? 4.8F : 4.2F; }
 
     @Override float wide() { return big ? 6.5F : 5; }

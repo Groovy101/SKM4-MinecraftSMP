@@ -267,7 +267,10 @@ final class SceneCrawl extends Scene {
         c.z = mid * 0.6F * look + (front(room) + 0.1F) * climb;
         // High enough to look into it, then down to whoever comes out.
         c.y = (1.2F - 1.7F * start) * look - 0.5F * climb - 0.25F * end;
-        c.near = 1 - 0.12F * look - 0.27F * start - 0.34F * climb - 0.24F * end;
+        // A step back when the light comes, to see how high it goes.
+        float back = during(t, BREAK - 1, GRAB + 1, 6);
+        c.y += 0.55F * back;
+        c.near = 1 - 0.12F * look - 0.27F * start - 0.34F * climb - 0.24F * end + 0.42F * back;
         c.shake = 0.015F * during(t, 0, CRACK, 4) + 0.1F * after(t, CRACK, 0.35F) + 0.035F * part(t, CRACK + 3, BREAK) * (t < BREAK ? 1 : 0) + 0.16F * after(t, BREAK, 0.2F) + 0.1F * after(t, BREAK + 7, 0.25F)
                 + 0.05F * after(t, GRAB, 0.5F) + 0.05F * after(t, GRAB2, 0.5F) + 0.06F * after(t, FOOT, 0.5F) + 0.06F * after(t, STEP, 0.5F) + 0.06F * after(t, STEP2, 0.5F) + 0.24F * after(t, SLAM, 0.24F) + 0.05F * after(t, LICK + 8, 0.5F);
         c.shake *= 1 - part(t, before, before + 5);
@@ -731,7 +734,7 @@ final class SceneCrawl extends Scene {
         ps.pushPose();
         ps.translate(0, 0, mid);
         float cracks = part(t, CRACK, CRACK + 5) * (1 - ease(t, SLAM + 2, before + 14));
-        Glow.pool(ps, vc, 1.4F + 1.8F * cracks, HOT, (0.3F * cracks + 0.5F * after(t, CRACK, 0.3F) + 0.35F * open) * beat * strength);
+        Glow.pool(ps, vc, 1.4F + 1.8F * cracks, HOT, (0.3F * cracks + 0.5F * after(t, CRACK, 0.3F) + 0.6F * open) * beat * strength);
         ps.translate(0, 0.5F, 0);
         Glow.add(ps, vc, unit * 1.6F, HOT, 0.22F * open * hard * strength);
         Glow.add(ps, vc, unit * (1.4F + 1.4F * Flow.out((t - BREAK) / 6)), HOT, 0.45F * after(t, BREAK + 1, 0.4F) * strength);
@@ -742,6 +745,117 @@ final class SceneCrawl extends Scene {
         foot(ps, vc, s, unit, strength, -0.12F, place / 2, STEP);
         foot(ps, vc, s, unit, strength, 0.12F, 0, STEP2);
         foot(ps, vc, s, unit, strength, -0.12F, 0, CLOSE);
+    }
+
+    // ---- the ray ----------------------------------------------------------------------------------
+
+    /** From inside to outside: how wide compared to the pit, how strong, and the colour below and above. */
+    private static final float[][] LAYERS = {{0.34F, 0.42F}, {0.66F, 0.26F}, {1, 0.2F}};
+    private static final int[][] FIRES = {{0xFFA83C, 0xFF3A0A}, {0xFF5A10, 0xD01A06}, {0xF02E06, 0x8C0A06}};
+    /** The same for what one sees through: the colour of the pillar, whatever is behind it. */
+    private static final float[] TINTS = {0.5F, 0.42F, 0.46F};
+    private static final int[][] REDS = {{0xFF8A2A, 0xF03A0A}, {0xFF5210, 0xB81408}, {0xD02A08, 0x780A08}};
+    /** Around the pit, and up: the pieces get longer, like the light gets calmer. */
+    private static final int ROUND = 12, UP = 11;
+    private static final float HIGHEST = 22;
+    /** The light needs so long to get up, and to leave when the pit has shut. */
+    private static final int RISE = 5, LEAVE = 9;
+
+    /** How strong the light out of the pit is: it bursts out, beats like a heart, and flares up once more behind whoever walks away from it, until it is cut off. */
+    private static float ray(float t) {
+        float beat = Math.max(after(t % 14, 0, 0.35F), 0.7F * after(t % 14, 4, 0.35F));
+        return part(t, BREAK, BREAK + 2) * (0.72F + 0.5F * after(t, BREAK + 1, 0.16F) + 0.14F * beat + 0.3F * ease(t, STOOD - 3, STEP + 3)) * (1 - ease(t, SLAM + 1, SLAM + LEAVE));
+    }
+
+    /** Hell shines out of the hole: a pillar of light up into the sky, with shafts all round that swing slowly, and streaks that run up in it. When the pit shuts, it is cut off below and flies away. */
+    @Override boolean rays() { return big; }
+
+    @Override void rays(PoseStack ps, VertexConsumer vc, Set s, float strength) {
+        float t = s.t, mid = middle(s.room), power = ray(t) * strength;
+        leaks(ps, vc, s, strength);
+        if (power <= 0.01F || t > SLAM + LEAVE) return;
+        float most = Math.min(s.room.up() - 0.03F, HIGHEST), top = most * Flow.out(part(t, BREAK, BREAK + RISE)), from = t < SLAM ? 0 : most * part(t, SLAM, SLAM + LEAVE) * part(t, SLAM, SLAM + LEAVE), run = t * 0.42F;
+        if (top - from < 0.2F) return;
+        // The last light goes through the gap that is left, and that is all the brighter.
+        float thin = t < SLAM - 4 ? 1 : t < SLAM ? Math.max(0.16F, shut(t)) : 0.16F, a = Math.min(1.55F, s.room.sides() + 0.1F) * Math.max(0.35F, t < SLAM ? open(t) : 1) * 0.92F, b = (front(s.room) - rear(s.room)) / 2 * Math.max(0.35F, t < SLAM ? open(t) : 1) * thin * 0.92F;
+        power *= 1 + 0.7F * (1 - thin);
+        // Between walls it goes straight up, in the open it gets wider.
+        float beside = s.room.sides(), behind = s.room.back() + mid, leans = 0.035F * Mth.clamp((Math.min(beside, behind) - 1.5F) / 3, 0, 1);
+        ps.pushPose();
+        ps.translate(0, 0, mid);
+        for (int l = s.few ? 1 : 0; l < LAYERS.length; l++) {
+            float wide = LAYERS[l][0], strong = (Glow.tint ? TINTS[l] : LAYERS[l][1]) * Math.min(Glow.tint ? 1.15F : 9, power);
+            float y0 = from;
+            for (int i = 0; i < UP; i++) {
+                float k = (i + 1F) / UP, y1 = from + (top - from) * k * (0.35F + 0.65F * k), mean = (y0 + y1) / 2 / HIGHEST;
+                // Strong at the ground, and a long way up still something.
+                float fade = (float) Math.pow(1 - Math.min(1, mean), 1.7F) * (i == UP - 1 && most == HIGHEST ? 0.4F : 1);
+                int[] fire = (Glow.tint ? REDS : FIRES)[l];
+                int rgb = Parts.mix(fire[0], fire[1], mean * 2.4F);
+                for (int j = 0; j < ROUND; j++) {
+                    float p = j * Mth.TWO_PI / ROUND + l * 0.26F, q = p + Mth.TWO_PI / ROUND, flare0 = 1 + leans * y0 * wide, flare1 = 1 + leans * y1 * wide;
+                    // The mouth of the pit is not round, and every wall of the pillar has its own strength.
+                    float own = 0.75F + 0.5F * BITS[(j * 5 + l * 7) % BITS.length][3] + 0.18F * Mth.sin(t * 0.35F + j * 2.1F + l);
+                    // Its lower end is ragged, and so is the upper one.
+                    float torn = from > 0 && i == 0 ? Math.min(y1 - y0, 2.6F * BITS[(j * 7 + l * 11) % BITS.length][2]) : 0, low = y0 + torn, high = i == UP - 1 && top < most ? y1 - (y1 - y0) * BITS[(j * 3 + l) % BITS.length][4] : y1;
+                    float x0 = Mth.sin(p) * a * wide, z0 = Mth.cos(p) * b * wide, x1 = Mth.sin(q) * a * wide, z1 = Mth.cos(q) * b * wide, u = j * 0.5F + l * 0.3F;
+                    Glow.wall(ps, vc, x0 * flare0, low, z0 * flare0, x1 * flare0, low, z1 * flare0, x1 * flare1, high, z1 * flare1, x0 * flare1, high, z0 * flare1, u, u + 0.5F, low - run * (1 + 0.4F * l), high - run * (1 + 0.4F * l), rgb, strong * fade * own);
+                }
+                y0 = y1;
+            }
+        }
+        // A ceiling stops it, and lights up there.
+        if (most < HIGHEST && top > most - 0.05F && from < most - 0.3F) for (int l = 0; l < 3; l++) {
+            float x = a * (0.5F + 0.4F * l), z = Math.min(b * (0.6F + 0.45F * l), Math.max(b, behind));
+            x = Math.min(x, Math.max(a, beside));
+            float y = most - 0.01F * l, k = (Glow.tint ? 0.4F : 0.5F) * power * (1 - 0.28F * l);
+            Glow.wall(ps, vc, -x, y, -z, x, y, -z, x, y, z, -x, y, z, 0, x * 2, 0, z * 2, (Glow.tint ? REDS : FIRES)[l][0], k);
+        }
+        shafts(ps, vc, s, power * (t < SLAM ? 1 : 0), a, b, run, beside, behind);
+        ps.popPose();
+    }
+
+    private static final Vector3f ROOT = new Vector3f(), TIP = new Vector3f();
+
+    /** Shafts that lean out of the pit on all sides, longer and shorter ones, and swing. */
+    private static void shafts(PoseStack ps, VertexConsumer vc, Set s, float power, float a, float b, float run, float beside, float behind) {
+        if (power <= 0.01F) return;
+        float t = s.t, come = Flow.out(part(t, BREAK + 1, BREAK + 8));
+        for (int i = 0; i < (s.few ? 5 : 11); i++) {
+            float[] r = BITS[i * 3 + 1];
+            float at = i * Mth.TWO_PI / 11 + 0.5F * r[1] + 0.012F * t * (i % 2 == 0 ? 1 : -1), lean = 0.3F + 0.55F * r[2] + 0.07F * Mth.sin(t * 0.09F + i), far = Math.min(s.room.up() - 0.05F, (3.2F + 4.8F * r[3]) * come);
+            // Those that would point into the lens lean less.
+            if (Mth.cos(at) > 0.4F) lean *= 0.45F;
+            float x = Mth.sin(at), z = Mth.cos(at);
+            // They stay on this side of the walls.
+            lean = Math.min(lean, Math.min(Math.max(0.05F, beside - a * 0.45F) / Math.max(0.05F, Math.abs(x) * far), z > 0 ? 9 : Math.max(0.05F, behind - b * 0.45F) / Math.max(0.05F, -z * far)));
+            ROOT.set(x * a * 0.45F, 0.05F, z * b * 0.45F);
+            TIP.set(ROOT).add(x * lean * far, far, z * lean * far);
+            float blink = 0.65F + 0.35F * Mth.sin(t * (0.2F + 0.15F * r[4]) + i * 1.7F);
+            Glow.shaft(ps, vc, ROOT, TIP, 0.1F, 0.24F + 0.3F * r[5], Glow.tint ? 0xFF6A18 : 0xFF9430, Glow.tint ? 0xA81608 : 0xC8200A, (Glow.tint ? 0.42F : 0.55F) * Math.min(Glow.tint ? 1 : 9, power) * blink, Glow.tint ? -0.25F : 0, 9, run * 1.6F);
+        }
+    }
+
+    /** Before the ground breaks, light already comes out of the cracks, thin and high, in time with the shaking. */
+    private static void leaks(PoseStack ps, VertexConsumer vc, Set s, float strength) {
+        float t = s.t, k = part(t, CRACK, BREAK) * (1 - part(t, BREAK + 1, BREAK + 4));
+        if (k <= 0.01F) return;
+        float mid = middle(s.room);
+        for (int i = 0; i < 9; i++) {
+            float[] r = BITS[i * 4 + 2];
+            float at = i * Mth.TWO_PI / 9 + r[1], out = 0.15F + 0.75F * r[2] * k, high = Math.min(s.room.up(), (0.5F + 2.2F * r[3]) * k * (0.7F + 0.3F * Mth.sin(t * 2.3F + i * 2)));
+            ROOT.set(Mth.sin(at) * out, 0.02F, mid + Mth.cos(at) * out);
+            TIP.set(ROOT).add(Mth.sin(at) * 0.25F * high, high, Mth.cos(at) * 0.25F * high);
+            Glow.shaft(ps, vc, ROOT, TIP, 0.035F, 0.09F, 0xFFC060, 0xE03A0A, 0.9F * k * strength, 0, 4, t * 0.5F);
+        }
+    }
+
+    /** It lights up everything around, from the pit. */
+    @Override float lamp(float t, Room room, Vector3f at) {
+        if (!big) return super.lamp(t, room, at);
+        float hell = Math.min(1, ray(t)) + 0.35F * part(t, CRACK, CRACK + 3) * (t < BREAK + 2 ? 1 : 0);
+        at.set(0, 1.1F, Mth.lerp(ease(t, SLAM, SLAM + 6), middle(room) * 0.6F, 0));
+        return Math.max(super.lamp(t, room, at) * (t < BREAK ? 0.55F : 1), 14 * Math.min(1, hell));
     }
 
     private static void foot(PoseStack ps, VertexConsumer vc, Set s, float unit, float strength, float x, float z, int at) {
@@ -769,6 +883,11 @@ final class SceneCrawl extends Scene {
         if (t == POKE) at.play(SoundEvents.ROOTED_DIRT_BREAK, 0.9F, 0.9F);
         if (t == CRACK) { at.play(SoundEvents.DEEPSLATE_BREAK, 1, 0.5F); at.play(SoundEvents.WARDEN_HEARTBEAT, 1, 0.6F); }
         if (t == BREAK) { at.play(SoundEvents.GENERIC_EXPLODE, 0.8F, 0.6F); at.play(SoundEvents.DEEPSLATE_BREAK, 1, 0.7F); }
+        // The ray: it shoots up, hums, and is switched off by the ground.
+        if (t == BREAK) at.play(SoundEvents.BEACON_ACTIVATE, 1, 0.5F);
+        if (t == BREAK + 1) at.play(SoundEvents.WARDEN_SONIC_BOOM, 0.55F, 0.7F);
+        if (t == GRAB + 4) at.play(SoundEvents.BEACON_AMBIENT, 1, 0.5F);
+        if (t == SLAM) at.play(SoundEvents.BEACON_DEACTIVATE, 1, 0.6F);
         if (t == BREAK + 6) at.play(SoundEvents.FIRECHARGE_USE, 1, 0.5F);
         if (t == GRAB || t == GRAB2) at.play(SoundEvents.ANCIENT_DEBRIS_PLACE, 1, 0.7F);
         if (t == PUSH + 2) at.play(SoundEvents.GRAVEL_BREAK, 0.8F, 0.6F);
