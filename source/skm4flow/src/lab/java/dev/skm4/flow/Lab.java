@@ -26,7 +26,7 @@ import org.joml.Vector3f;
  * Lab SKIN.png FOLDER icons ""                                                    the small pictures of all parts
  */
 public final class Lab {
-    static final int W = Integer.getInteger("size", 300), H = W;
+    static final int W = Integer.getInteger("size", 300), H = Integer.getInteger("high", W);
     static float[] r = new float[W * H], g = new float[W * H], b = new float[W * H], depth = new float[W * H];
     static final Vector3f F = new Vector3f(), R = new Vector3f(), U = new Vector3f();
     static float lens;
