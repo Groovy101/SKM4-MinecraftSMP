@@ -89,8 +89,8 @@ final class Bodies {
         Vec3 pos, begun;
         int age;
 
-        Play(Body b, AbstractClientPlayer p, Outfit o) {
-            id = b.id; scene = o.scene(); pos = begun = b.pos; yaw = b.yaw; scale = b.scale;
+        Play(Body b, AbstractClientPlayer p, Outfit o, float turned) {
+            id = b.id; scene = o.scene(); pos = begun = b.pos; yaw = turned; scale = b.scale;
             Room r = Room.of(p.level(), pos, yaw, p);
             room = scale == 1 ? r : new Room(r.up() / scale, r.front() / scale, r.back() / scale, r.left() / scale, r.right() / scale);
             set.seed = id.getLeastSignificantBits() ^ p.level().getGameTime() / 20;
@@ -259,12 +259,15 @@ final class Bodies {
         return p.hurtTime > 0 || p.swinging || x * x + z * z > 0.8 * 0.8;
     }
 
-    static boolean gather(AbstractClientPlayer p) {
+    static boolean gather(AbstractClientPlayer p) { return gather(p, p.yBodyRot); }
+
+    /** turned: which way a scene looks. */
+    static boolean gather(AbstractClientPlayer p, float turned) {
         if (!fits(p)) return false;
         Body b = new Body(p, true);
         Outfit o = Style.of(b.id);
         PLAYS.removeIf(x -> x.id.equals(b.id));
-        if (o.scene() != Scene.NONE) PLAYS.add(b.play = new Play(b, p, o));
+        if (o.scene() != Scene.NONE) PLAYS.add(b.play = new Play(b, p, o, turned));
         return BODIES.add(b);
     }
 

@@ -107,6 +107,27 @@ public final class Arrival {
         return e instanceof net.minecraft.client.player.AbstractClientPlayer && Bodies.onlyWind(e.getUUID());
     }
 
+    /** Who is left out of the picture. They stay out until it is over: coming and going would be seen even more. */
+    private static final it.unimi.dsi.fastutil.ints.IntOpenHashSet ASIDE = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
+
+    /**
+     * Whether somebody stands in the picture of the own entrance. The students of the school come to look at whoever arrives, right in front of the camera. Only this
+     * player does not see them, and only until the camera goes into the eyes. Asked for every entity, once per frame; SKM4 Core asks it for the speech bubbles.
+     */
+    public static boolean aside(net.minecraft.world.entity.Entity e) {
+        if (FLIGHT.phase == null || FLIGHT.phase == Phase.SKY || built < 0 || FLIGHT.phase == Phase.ENTER && FLIGHT.age > Flight.ENTER / 2) {
+            if (!ASIDE.isEmpty()) ASIDE.clear();
+            return false;
+        }
+        net.minecraft.client.player.LocalPlayer me = Minecraft.getInstance().player;
+        if (me == null || e == me || e == me.getVehicle() || !(e instanceof net.minecraft.world.entity.LivingEntity)) return false;
+        if (ASIDE.contains(e.getId())) return true;
+        if (FLIGHT.phase == Phase.ENTER || Math.abs(e.getY() - me.getY()) > 6) return false;
+        if (!Stage.inWay(e.getX() - me.getX(), e.getZ() - me.getZ(), to.yaw(), wanted(), Bodies.sceneTime(me.getUUID(), 0), e.getBbWidth() / 2)) return false;
+        ASIDE.add(e.getId());
+        return true;
+    }
+
     static boolean active() { return FLIGHT.phase != null; }
 
     /** It is running, or will begin as soon as nothing is in front any more. SKM4 Intro asks this. */
@@ -380,7 +401,7 @@ public final class Arrival {
         built = FLIGHT.all;
         FLIGHT.hold = scene().before - (FLIGHT.phase == Phase.GLIDE ? FLIGHT.early : Flight.GATHER_WAIT) - 8 + (scene() != Scene.NONE ? scene().stay() - 18 : Style.of(mc.player.getUUID()).reveal() == Reveal.NONE ? 0 : 18);
         // Riding, swimming, asleep: no figure of cubes, but the greeting still belongs to this moment.
-        if (!Bodies.gather(mc.player)) { FLIGHT.hold = 0; popped(); }
+        if (!Bodies.gather(mc.player, Stage.turned(mc.player.yBodyRot, to.yaw()))) { FLIGHT.hold = 0; popped(); }
     }
 
     /** Has this land come from the server? Not Level.hasChunkAt: in the player's game that always says yes. */

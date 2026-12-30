@@ -1197,7 +1197,7 @@ hash = "56ca356d207b358659d765a6bb640beb35b08dbfe85357e548e7916203136511"
 
 [[files]]
 file = "mods/skm4core-1.21.1-1.0.0.jar"
-hash = "8c404d236269b8cb318d053f3e023bbb40feea26137c999541f6ef3d57ae2042"
+hash = "205a226fbf46662b1e6b56e51f356f9b8edfc365ed52dc9708dcdcbb89e50509"
 
 [[files]]
 file = "mods/skm4fair-1.21.1-1.0.0.jar"
@@ -1209,7 +1209,7 @@ hash = "5b1e7f3db7726513ee81bf9bb6b083ebc322907b3b3ce2e12011b65197bfcf97"
 
 [[files]]
 file = "mods/skm4flow-1.21.1-1.6.0.jar"
-hash = "3f8d4f1cec29af96cfa5b94a653ce67e512288d37720c2adb892fcfa7469c3bf"
+hash = "a3437404d827ae2ccd2a454ff9a588b21eb0e4f647fe8d272a1eb261888479d1"
 
 [[files]]
 file = "mods/skm4holo-1.21.1-1.0.0.jar"

@@ -23,7 +23,28 @@ public final class Check {
 
     static void fail(String what) { if (bad++ < 25) System.out.println("BAD " + where + ": " + what); }
 
+    /** The scene must end up in front of the camera, whichever way the player looks, and whoever stands between the two is found, from every side. */
+    private static void stage() {
+        where = "stage";
+        for (int own = -540; own <= 540; own += 7) for (int camera = -720; camera <= 720; camera += 5) {
+            float scene = Stage.turned(own, camera), off = Stage.wrap(camera - scene - 180), was = Stage.wrap(camera - own - 180);
+            if (off < Stage.LEFT - 0.01F || off > Stage.RIGHT + 0.01F) fail("player " + own + ", camera " + camera + ": " + off + " degrees beside the front");
+            if (was >= Stage.LEFT && was <= Stage.RIGHT && Math.abs(scene - own) > 0.01F) fail("player " + own + ", camera " + camera + ": turned for nothing");
+        }
+        for (int yaw = -180; yaw < 180; yaw += 15) {
+            // Where the camera is, seen from the player, as in Rig.view.
+            double a = Math.toRadians(yaw), x = Math.sin(a), z = -Math.cos(a), sx = Math.cos(a), sz = Math.sin(a);
+            if (!Stage.inWay(x * 4.2, z * 4.2, yaw, 4.7, 50, 0.3)) fail("yaw " + yaw + ": somebody right before the lens is seen");
+            if (!Stage.inWay(x * 4 + sx, z * 4 + sz, yaw, 4.7, 50, 0.3)) fail("yaw " + yaw + ": somebody beside the line is seen");
+            if (!Stage.inWay(-x * 2, -z * 2, yaw, 4.7, 50, 0.3)) fail("yaw " + yaw + ": somebody in the middle of the scene is seen");
+            if (Stage.inWay(-x * 4, -z * 4, yaw, 4.7, 50, 0.3)) fail("yaw " + yaw + ": somebody well behind is gone");
+            if (Stage.inWay(-x * 2, -z * 2, yaw, 3.6, -1, 0.3)) fail("yaw " + yaw + ": somebody behind is gone although there is no scene");
+            if (Stage.inWay(x * 7, z * 7, yaw, 4.7, 50, 0.3)) fail("yaw " + yaw + ": somebody behind the camera is gone");
+        }
+    }
+
     public static void main(String[] a) {
+        stage();
         Random r = new Random(5);
         String[] names = {"ALI", "GROOVY101", "XX_DRAGON_KING_X", "A-B!", "ÉÑ字 X"};
         for (Scene s : Scene.ALL) {
