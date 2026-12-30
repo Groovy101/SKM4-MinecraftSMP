@@ -3,6 +3,7 @@ package dev.skm4.flow;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.List;
+import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -150,6 +151,44 @@ abstract class Scene {
     static float wobble(float t, float at, float speed, float calm) { return t < at ? 0 : (float) (Math.exp(-(t - at) * calm) * Math.cos((t - at) * speed)); }
 
     /** The height of something thrown: 0 at a and at b, `high` in the middle. */
+    /** From the sole to the hip, and from the middle of a leg to its edge, in blocks. */
+    private static final float LEG = 0.703F, HALF = 0.117F;
+
+    /**
+     * Walks straight ahead in `steps` steps, the first and the last one only halves, so that it begins and ends with the feet together. The foot on the ground stays on its spot and
+     * the body goes over it; everything else follows from that. s: 0 to steps, how far it is; whatever the pace, nothing slides. length: of the whole way, in blocks.
+     * sway: how far it leans over the foot it stands on, degrees. Sets legs, height and hips; the lean of the body (d.pitch) has to be there before. Gives the blocks still to go.
+     * The right foot goes first and comes down at s = 0.5, the left one at 1.5, and so on: arms and head can follow sin(PI * s).
+     */
+    static float walk(Doll d, float s, int steps, float length, float sway) {
+        float unit = length / steps, hip = s * unit;
+        int i = Mth.clamp(Mth.floor(s + 0.5F), 0, steps);
+        // The other foot swings from the last place to the next one.
+        float swung = Flow.smooth(part(s, Math.max(0, i - 0.5F), Math.min(steps, i + 0.5F))), foot = Mth.lerp(0.25F * part(s, Math.max(0, i - 0.5F), Math.min(steps, i + 0.5F)) + 0.75F * swung, Math.max(0, i - 1), Math.min(steps, i + 1)) * unit;
+        float stands = (float) Math.asin(Mth.clamp((i * unit - hip) / LEG, -0.8F, 0.8F)), swings = (float) Math.asin(Mth.clamp((foot - hip) / LEG, -0.8F, 0.8F));
+        float full = Flow.smooth(2 * s) * Flow.smooth(2 * (steps - s)), over = Mth.cos(Mth.PI * s) * full, hipX = 0.045F * over, side = (float) Math.toDegrees(Math.atan(hipX / LEG));
+        boolean left = i % 2 == 0;
+        d.pivot = LEG;
+        d.roll = -sway * over;
+        d.x += hipX;
+        d.yaw += 5 * Mth.sin(Mth.PI * s) * full;
+        float right = left ? swings : stands, other = left ? stands : swings;
+        d.st.rightLeg = -right * Mth.RAD_TO_DEG - d.pitch;
+        d.st.leftLeg = -other * Mth.RAD_TO_DEG - d.pitch;
+        d.st.rightApart = d.roll + side;
+        d.st.leftApart = -d.roll - side;
+        // As high as the leg that needs it; the hip over the free foot is a little higher.
+        float tilt = HALF * Mth.sin(Math.abs(d.roll) * Mth.DEG_TO_RAD);
+        d.y += Math.max(high(stands) + tilt, high(swings) - tilt) - LEG;
+        return length - hip;
+    }
+
+    /** As many steps as go into a way of this length without running or shuffling. */
+    static int steps(float length, int most) { return Mth.clamp(Math.round(length / 0.42F), 1, most); }
+
+    /** How high the hip is over the ground with the leg turned like this. */
+    private static float high(float turned) { return LEG * Mth.cos(turned) + HALF * Math.abs(Mth.sin(turned)); }
+
     static float hop(float t, float a, float b, float high) { float k = part(t, a, b); return 4 * k * (1 - k) * high; }
 
     /** Falls from 1 to 0 between a and b, faster and faster, and jumps up again a little, twice. */

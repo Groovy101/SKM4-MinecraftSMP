@@ -131,29 +131,26 @@ final class SceneParcel extends Scene {
     /** A wobble that does not begin in the middle of a tick with its full strength, for the figure. */
     private static float hit(float t, float at, float speed, float calm) { return wobble(t, at, speed, calm) * part(t, at, at + 0.9F); }
 
-    /** Out of the light, slowly. Three steps, a stop, something flies back over the shoulder, and a nod. */
+    /** Out of the light, slowly. Three long steps, a stop, something flies back over the shoulder, and a nod. */
     private static void boss(float t, Plan p, Doll d) {
         d.gone = t < OPENS - 1;
         float k = part(t, WALK, STOP), way = Mth.lerp(0.5F, k, k * k * (3 - 2 * k)), a = p.turn * Mth.DEG_TO_RAD, from = 1.25F;
         float x0 = -Mth.sin(a) * from, z0 = p.doorZ - Mth.cos(a) * from;
-        d.x = x0 * (1 - way);
-        d.z = z0 * (1 - way);
+        float s = 3 * way, beat = Mth.PI * s, walks = during(t, WALK - 2, STOP + 2, 5), rest = 1 - ease(t, 99, SHUT);
         d.yaw = (float) Math.toDegrees(Mth.atan2(-x0, -z0)) * (1 - ease(t, STOP - 10, STOP));
-        d.pivot = 0.7F;
-        // As far as the body goes the legs go: 0.7 blocks for a step of 30 degrees.
-        float step = Mth.sin(way * 3 * Mth.PI), walks = during(t, WALK - 2, STOP + 2, 5), rest = 1 - ease(t, 99, SHUT);
-        d.st.rightLeg = -30 * step + 5 * walks;
-        d.st.leftLeg = 30 * step + 5 * walks;
-        d.y = 2 * PX * (1 - Flow.smooth((d.z - p.doorZ + 0.05F) / 0.4F)) - 0.7F * (1 - Mth.cos(30 * step * Mth.DEG_TO_RAD));
         d.pitch = -5 * walks - 5 * hit(t, STOP, 0.9F, 0.4F) * rest;
-        d.yaw += 7 * Mth.cos(way * 3 * Mth.PI) * walks;
-        d.roll = 3 * step * walks;
+        // The feet stay where they are put down, and the shoulders roll over them.
+        float length = (float) Math.hypot(x0, z0), left = walk(d, s, 3, length, 4) / length;
+        d.x += x0 * left;
+        d.z = z0 * left;
+        d.y += 2 * PX * (1 - Flow.smooth((d.z - p.doorZ + 0.05F) / 0.4F));
         d.squash(0.05F * hit(t, STOP, 1.2F, 0.4F) * rest);
         // The head stays level and looks into the lens.
         d.st.headPitch = 4 * walks;
-        d.st.headYaw = -5 * Mth.cos(way * 3 * Mth.PI) * walks;
+        d.st.headYaw = -5 * Mth.sin(beat) * walks;
+        d.st.headTilt = -0.7F * d.roll;
         d.st.leftOut = 13 * rest;
-        d.st.leftSwing = -20 * step * walks;
+        d.st.leftSwing = -22 * Mth.sin(beat - 0.4F) * walks;
         // The arm with the thing on the shoulder: dips, throws it over the head without looking, and drops.
         float dip = during(t, STOP, THROWS, 2), flung = ease(t, THROWS - 3, THROWS + 0.5F) + 0.07F * Mth.sin(part(t, THROWS, THROWS + 3) * Mth.PI), falls = ease(t, THROWS + 1, THROWS + 7);
         d.st.rightSwing = (-68 - 2 * Mth.sin(t * 0.5F) * walks + 24 * dip) * (1 - flung) - 196 * flung * (1 - falls);
@@ -1139,7 +1136,7 @@ final class SceneParcel extends Scene {
         if (t == OPENS + 4) at.play(SoundEvents.IRON_DOOR_OPEN, 0.8F, 0.6F);
         if (t == OPENS + 6) at.play(SoundEvents.COPPER_BULB_TURN_ON, 1, 0.7F);
         if (t == 53 || t == 61 || t == 69) at.play(SoundEvents.CHAIN_STEP, 0.4F, 0.7F);
-        if (t == WALK + 7 || t == WALK + 15 || t == STOP - 1) at.play(SoundEvents.NETHERITE_BLOCK_STEP, 0.8F, 0.6F);
+        if (t == WALK + 6 || t == WALK + 13 || t == WALK + 20 || t == STOP - 1) at.play(SoundEvents.NETHERITE_BLOCK_STEP, 0.8F, 0.6F);
         if (t == THROWS) at.play(SoundEvents.PLAYER_ATTACK_SWEEP, 0.5F, 0.8F);
         if (t == CRASH) { at.play(SoundEvents.CHAIN_BREAK, 0.8F, 0.9F); at.play(SoundEvents.POWDER_SNOW_BREAK, 1, 0.7F); }
     }

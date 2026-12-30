@@ -251,30 +251,29 @@ final class ScenePortal extends Scene {
     private void stroll(float t, Room room, Doll d) {
         d.gone = t < BURST;
         float raw = part(t, WALK, THERE), go = 0.45F * raw + 0.55F * Flow.smooth(raw), walks = during(t, WALK - 2, THERE + 2, 6), rest = 1 - ease(t, 95, before - 0.5F);
-        float phase = go * 4 * Mth.PI, swing = Mth.sin(phase) * walks, idle = Mth.sin(t * 0.22F) * (1 - walks) * rest;
-        d.pivot = 0.75F;
-        d.z = inside(room) * (1 - go);
+        // Three long, lazy steps. Everything else hangs behind them.
+        int steps = steps(-inside(room), 3);
+        float s = go * steps, beat = Mth.PI * s, idle = Mth.sin(t * 0.22F) * (1 - walks) * rest, nod = (0.5F - 0.5F * Mth.cos(2 * beat - 0.7F)) * walks;
         // Weight on one hip, and then on the other.
-        float sip = sips(t), dodge = during(t, BURST + 1, BURST + 9, 4), lean = -11 * rest;
+        float sip = sips(t), dodge = during(t, BURST + 1, BURST + 9, 4), lean = -9 * rest;
         d.pitch = lean - 3 * sip * rest;
-        d.roll = (7 * swing + 4 * idle + 3 * (1 - walks)) * rest;
-        d.yaw = 11 * Mth.sin(phase - 0.5F) * walks;
-        d.x = 0.05F * swing;
-        float a = 24 * swing;
-        d.st.rightLeg = -a - lean * 0.9F;
-        d.st.leftLeg = a - lean * 0.9F;
-        d.y = -0.7F * (1 - Mth.cos(a * Mth.DEG_TO_RAD)) - 0.012F * rest;
-        d.squash(0.022F * Mth.sin(phase * 2) * walks + 0.012F * Mth.sin(t * 0.44F) * (1 - walks) * rest);
+        d.z = -walk(d, s, steps, -inside(room), 5);
+        // Standing, the weight is on one hip, and the legs stay upright under it.
+        float hip = (3 * idle + 3 * (1 - walks)) * rest;
+        d.roll += hip;
+        d.st.rightApart += hip;
+        d.st.leftApart -= hip;
+        d.squash(0.03F * nod + 0.012F * Mth.sin(t * 0.44F) * (1 - walks) * rest);
         // The loose arm hangs behind the beat, the other one carries the drink.
-        d.st.leftSwing = 26 * Mth.sin(phase - 0.6F) * walks + 5 * idle;
+        d.st.leftSwing = -(24 * Mth.sin(beat - 0.55F) + 4) * walks + 5 * idle;
         d.st.leftOut = 9 * rest;
         float holds = 1 - ease(t, THROW + 2, THROW + 7), throwing = during(t, THROW - 1, THROW + 6, 3);
-        d.st.rightSwing = -(58 + 4 * Mth.sin(phase - 0.4F) * walks) * holds - 33 * sip - 96 * throwing;
+        d.st.rightSwing = -(58 + 4 * nod) * holds - 33 * sip - 96 * throwing;
         d.st.lift = 5 * holds + 12 * throwing;
         // The head nods to a music that only it can hear. A surfboard flies past: it knows.
-        d.st.headPitch = (-lean * 0.6F + 4 * Mth.sin(t * 0.44F)) * rest * (1 - sip) + 13 * sip;
+        d.st.headPitch = (-lean * 0.6F + 7 * nod + 4 * Mth.sin(t * 0.44F) * (1 - walks)) * rest * (1 - sip) + 13 * sip;
         d.st.headYaw = -30 * sip + 20 * during(t, WALK + 8, WALK + 22, 6);
-        d.st.headTilt = -8 * swing * rest - 26 * dodge;
+        d.st.headTilt = -0.8F * d.roll * walks - 26 * dodge;
         // The pull at the end only gets the knees a little.
         d.pitch -= 5 * during(t, 95, before - 1, 3);
         if (t >= before - 0.01F) d.rest();

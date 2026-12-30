@@ -501,17 +501,14 @@ final class SceneGerak extends Scene {
             d.glow = 0.3F * everybody(t);
             return;
         }
-        float steps = 4 * part(t, UP - 1, STOP), swing = Mth.sin(steps * Mth.PI) * during(t, UP - 1, STOP + 1, 3), first = during(t, UP + 1, UP + 10, 3), second = during(t, UP + 10, STOP + 1, 3);
-        d.z = walk(t) * k + nearer(room) * (1 - ease(t, UP - 1, STOP));
-        d.st.rightLeg = -27 * swing;
-        d.st.leftLeg = 27 * swing;
-        d.st.rightSwing = 20 * swing;
-        d.st.leftSwing = -20 * swing;
-        d.y = -0.7F * (1 - Mth.cos(27 * swing * Mth.DEG_TO_RAD)) + 0.03F * (1 - part(t, STOP, LAND - 1));
-        d.pivot = 0.7F;
-        d.roll = 5 * Mth.sin(steps * Mth.PI + 0.5F) * during(t, UP, STOP + 1, 3);
-        d.yaw = 9 * swing;
+        float length = 1.28F * k - nearer(room);
+        int steps = steps(length, 3);
+        float s = steps * ease(t, UP - 1, STOP), beat = Mth.PI * s, first = during(t, UP + 1, UP + 10, 3), second = during(t, UP + 10, STOP + 1, 3);
         d.pitch = -5 * during(t, UP, STOP, 4);
+        d.z = -walk(d, s, steps, length, 4);
+        d.y += 0.03F * (1 - part(t, STOP, LAND - 1));
+        d.st.rightSwing = 20 * Mth.sin(beat - 0.4F);
+        d.st.leftSwing = -20 * Mth.sin(beat - 0.4F);
         // Waves to one side, then to the other, always from the shoulder.
         d.st.lift = (138 + 22 * Mth.sin(t * 1.25F)) * first + 5 * second;
         d.st.leftOut = (138 + 22 * Mth.sin(t * 1.25F)) * second + 5 * first;
