@@ -49,11 +49,19 @@ final class Skin {
     /** Where a cube is right now: moved (skin pixels), turned (radians), scaled, and how white it glows. */
     static final class Pose {
         float dx, dy, dz, spin, size = 1, glow;
+        /** white: without shining. tint: a colour over the skin. */
+        float white;
+        int tint = 0xFFFFFF;
+
+        void rest() { dx = dy = dz = spin = glow = white = 0; size = 1; tint = 0xFFFFFF; }
     }
 
-    /** How the limbs are held, in degrees. lift: the right arm sideways, 0 hanging to 180 straight up. */
+    /**
+     * How the limbs are held, in degrees. lift, leftOut: the arms sideways, 0 hanging to 180 straight up. The swings: below 0 forwards, -90 straight ahead, -180 up.
+     * rightLeg, leftLeg: the legs in the same way; rightApart, leftApart: outwards.
+     */
     static final class Stance {
-        float headYaw, headPitch, headTilt, lift, rightSwing, leftOut, leftSwing;
+        float headYaw, headPitch, headTilt, lift, rightSwing, leftOut, leftSwing, rightLeg, leftLeg, rightApart, leftApart;
         static Stance head(float yaw, float pitch) { Stance s = new Stance(); s.headYaw = yaw; s.headPitch = pitch; return s; }
     }
 
@@ -69,8 +77,7 @@ final class Skin {
             if (back <= 0) break;
             Motion m = motion.apply(back);
             for (Cell c : cells) {
-                p.dx = p.dy = p.dz = p.spin = p.glow = 0;
-                p.size = 1;
+                p.rest();
                 m.place(c, p);
                 float away = Flow.clamp((Math.abs(p.dx) + Math.abs(p.dy) + Math.abs(p.dz)) / 9);
                 // At rest two hundred lights lie on top of each other, so there each one is faint and the tail is gone.
@@ -123,6 +130,26 @@ final class Skin {
         return out.toArray(Cell[]::new);
     }
 
+    /** To the joint of a limb, turned as it is held. */
+    static void joint(PoseStack ps, Limb at, Stance st) {
+        // The joint sits inside the arm. Lifted, the arm would turn into the chest, so the shoulder moves out with it.
+        float up = at == Limb.RIGHT_ARM ? Flow.smooth(st.lift / 130) : at == Limb.LEFT_ARM ? Flow.smooth(st.leftOut / 130) : 0, out = at == Limb.LEFT_ARM ? 2.1F : -2.1F;
+        ps.translate(at.px + out * up, at.py - 0.4F * up, at.pz);
+        switch (at) {
+            case HEAD -> { ps.mulPose(Axis.YP.rotationDegrees(st.headYaw)); ps.mulPose(Axis.XP.rotationDegrees(st.headPitch)); ps.mulPose(Axis.ZP.rotationDegrees(st.headTilt)); }
+            case RIGHT_ARM -> turn(ps, st.lift, st.rightSwing);
+            case LEFT_ARM -> turn(ps, -st.leftOut, st.leftSwing);
+            case RIGHT_LEG -> turn(ps, st.rightApart, st.rightLeg);
+            case LEFT_LEG -> turn(ps, -st.leftApart, st.leftLeg);
+            default -> {}
+        }
+    }
+
+    private static void turn(PoseStack ps, float out, float swing) {
+        if (out != 0) ps.mulPose(Axis.ZP.rotationDegrees(out));
+        if (swing != 0) ps.mulPose(Axis.XP.rotationDegrees(swing));
+    }
+
     static void draw(PoseStack ps, VertexConsumer vc, Cell[] cells, Motion motion, int light, Stance st, Look look) {
         Pose p = new Pose();
         Limb at = null;
@@ -131,23 +158,9 @@ final class Skin {
                 if (at != null) ps.popPose();
                 at = c.limb;
                 ps.pushPose();
-                // The joint sits inside the arm. Lifted, the arm would turn into the chest, so the shoulder moves out with it.
-                float up = at == Limb.RIGHT_ARM ? Flow.smooth(st.lift / 130) : 0;
-                ps.translate(at.px - 2.1F * up, at.py - 0.4F * up, at.pz);
-                if (at == Limb.HEAD) {
-                    ps.mulPose(Axis.YP.rotationDegrees(st.headYaw));
-                    ps.mulPose(Axis.XP.rotationDegrees(st.headPitch));
-                    ps.mulPose(Axis.ZP.rotationDegrees(st.headTilt));
-                } else if (at == Limb.RIGHT_ARM) {
-                    ps.mulPose(Axis.ZP.rotationDegrees(st.lift));
-                    ps.mulPose(Axis.XP.rotationDegrees(st.rightSwing));
-                } else if (at == Limb.LEFT_ARM) {
-                    ps.mulPose(Axis.ZP.rotationDegrees(-st.leftOut));
-                    ps.mulPose(Axis.XP.rotationDegrees(st.leftSwing));
-                }
+                joint(ps, at, st);
             }
-            p.dx = p.dy = p.dz = p.spin = p.glow = 0;
-            p.size = 1;
+            p.rest();
             motion.place(c, p);
             if (p.size <= 0.02F) continue;
             ps.pushPose();
@@ -160,8 +173,8 @@ final class Skin {
                 continue;
             }
             boolean loose = p.spin != 0;
-            int overlay = OverlayTexture.pack(look == Look.GOLD ? 0 : p.glow, false);
-            int tint = look == Look.GOLD ? net.minecraft.util.FastColor.ARGB32.lerp(Flow.clamp(p.glow), -1, 0xFFFFC23A) : -1;
+            int overlay = OverlayTexture.pack(look == Look.GOLD ? p.white : Math.max(p.glow, p.white), false);
+            int tint = look == Look.GOLD ? net.minecraft.util.FastColor.ARGB32.lerp(Flow.clamp(p.glow), 0xFF000000 | p.tint, 0xFFFFC23A) : 0xFF000000 | p.tint;
             // Close to the body the light is the light of the place, while flying the cube shines by itself.
             int glow = (int) (15 * Flow.clamp(p.glow * 1.3F));
             int lit = Math.max(light & 0xF0, glow << 4) | Math.max(light >> 16 & 0xF0, glow << 4) << 16;
@@ -197,6 +210,11 @@ final class Skin {
     private static void quad(PoseStack.Pose ps, VertexConsumer vc, float ax, float ay, float az, float bx, float by, float bz,
                              float cx, float cy, float cz, float dx, float dy, float dz,
                              float u0, float v0, float u1, float v1, float nx, float ny, float nz, int light, int overlay, int tint) {
+        if (Cut.on()) {
+            Cut.face(ps, (x, y, z, u, v) -> vc.addVertex(x, y, z).setColor(tint).setUv(u, v).setOverlay(overlay).setLight(light).setNormal(ps, nx, ny, nz),
+                    ax, ay, az, u0, v0, bx, by, bz, u1, v0, cx, cy, cz, u1, v1, dx, dy, dz, u0, v1);
+            return;
+        }
         vertex(ps, vc, ax, ay, az, u0, v0, nx, ny, nz, light, overlay, tint);
         vertex(ps, vc, bx, by, bz, u1, v0, nx, ny, nz, light, overlay, tint);
         vertex(ps, vc, cx, cy, cz, u1, v1, nx, ny, nz, light, overlay, tint);

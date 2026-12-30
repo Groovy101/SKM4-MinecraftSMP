@@ -35,7 +35,23 @@ public final class Rig {
         if (o.clip && dist > 0.05F) dist = free(eye, look, dist);
         // From further away the eyes are too high a middle: aim at the chest.
         Vec3 at = eye.subtract(0, 0.35 * Mth.clamp(dist / 3F, 0F, 1F) * mc.player.getBbHeight() / 1.8, 0);
+        Scene.Cam c = Arrival.cam(partial);
+        if (c != null) {
+            at = beside(at, Bodies.sceneYaw(mc.player.getUUID()), c);
+            dist *= c.near;
+            if (o.clip && dist > 0.05F) dist = free(at, look, dist);
+        }
         return new View(at.subtract(look.scale(dist)), o.yaw, o.pitch, dist > 0.9F && !Arrival.unseen());
+    }
+
+    /** The camera looks at something next to the figure, as far as nothing is in between, and trembles. */
+    private static Vec3 beside(Vec3 at, float yaw, Scene.Cam c) {
+        Vec3 ahead = Vec3.directionFromRotation(0, yaw), left = Vec3.directionFromRotation(0, yaw - 90), go = left.scale(c.x).add(0, c.y, 0).add(ahead.scale(c.z));
+        double far = go.length();
+        if (far > 0.01) at = at.add(go.scale(Math.min(1, free(at, go.scale(-1 / far), (float) far) / far)));
+        if (c.shake <= 0) return at;
+        double t = Flow.now() / 50;
+        return at.add(left.scale(c.shake * Math.sin(t * 2.9))).add(0, c.shake * Math.sin(t * 3.7 + 1), 0);
     }
 
     /** How far the camera can go back from the eyes before it meets a block. */

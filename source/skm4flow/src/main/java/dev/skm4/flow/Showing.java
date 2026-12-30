@@ -14,7 +14,18 @@ import org.joml.Vector3f;
 
 /** A whole entrance at one place: for the stage where somebody tries it on, and for the pictures without the game (src/lab). */
 final class Showing {
-    static final int LENGTH = 130;
+    /** What comes after the figure stands there. Not with a special entrance: that has its own end. */
+    private static final int REST = 94;
+
+    static int length(Outfit o) { return o.scene().before + (o.scene() == Scene.NONE ? REST : o.scene().after + 24); }
+
+    /** For the lab: how much room a scene has. */
+    static Room room = Room.OPEN;
+    static String who = "PLAYER";
+    /** The ground of the stage: what it is made of, and how its pixels lie. */
+    static int here = Tex.SMOOTH_STONE.cell;
+    static float turned;
+    private static final Scene.Set SET = new Scene.Set();
     /** The stage is seen a little from above, so that what lies on the ground can be seen. */
     private static final float TILT = 17;
 
@@ -26,15 +37,13 @@ final class Showing {
         VertexConsumer wind(Style s);
         VertexConsumer solid();
         VertexConsumer soft();
+        /** The same two for the special entrances. */
+        VertexConsumer pixels(boolean soft);
         void done();
     }
 
     /** The stage shows an admin the gold that everybody will see at the join. */
     static boolean admin;
-
-    static Petals.Act act(float t) { return t < Bodies.GATHER ? Petals.Act.GATHER : Petals.Act.FALL; }
-
-    static float when(float t) { return t < Bodies.GATHER ? t / Bodies.GATHER : t - Bodies.GATHER; }
 
     /** Puts the pose where the game puts a player model, in skin pixels. The pose stands at the feet, blocks, y up. */
     static void model(PoseStack ps, float yaw) {
@@ -45,41 +54,102 @@ final class Showing {
     }
 
     static void solid(PoseStack ps, Layers l, Skin.Cell[] cells, Outfit o, float ticks, float yaw, float headYaw, int light, Skin.Stance stance) {
-        boolean plays = ticks >= 0 && ticks < LENGTH, in = plays && ticks < Bodies.GATHER;
-        float t = when(ticks), pop = ticks - Bodies.GATHER;
-        if (plays && !in && o.mark() != Mark.NONE) {
+        Scene scene = o.scene();
+        int length = length(o), land = scene.before;
+        boolean plays = ticks >= 0 && ticks < length, in = plays && ticks < land, special = scene != Scene.NONE, scened = special && plays && ticks < land + scene.after;
+        float t = in ? ticks / land : ticks - land, pop = ticks - land;
+        Scene.Set set = scened ? open(ps, o, ticks, yaw, light) : null;
+        if (scened) {
+            scene.ground(ps, l.pixels(true), set);
+            l.done();
+            Scene.done();
+            ps.popPose();
+        }
+        if (plays && !special && !in && o.mark() != Mark.NONE) {
             // The stage has less time than the ground outside.
-            float m = ticks < LENGTH - 16 ? pop : Mark.LIFE - 40 + (ticks - LENGTH + 16) / 16 * 40;
+            float m = ticks < length - 16 ? pop : Mark.LIFE - 40 + (ticks - length + 16) / 16 * 40;
             o.mark().draw(ps, l.soft(), m, yaw, light, o.wind().light(admin), o.wind().trim);
             l.done();
         }
         ps.pushPose();
-        if (plays && !in && pop < 12) { float s = 0.2F * (float) Math.exp(-pop * 0.35) * Mth.cos(pop * 1.25F); ps.scale(1 + s, 1 - s, 1 + s); }
-        model(ps, yaw);
-        Skin.draw(ps, l.skin(), cells, in ? o.wind().form(t) : Skin.STILL, light, stance, Skin.Look.PLAIN);
+        if (plays && !special && !in && pop < 12) { float s = 0.2F * (float) Math.exp(-pop * 0.35) * Mth.cos(pop * 1.25F); ps.scale(1 + s, 1 - s, 1 + s); }
+        if (in && scened) {
+            ps.mulPose(Axis.YP.rotationDegrees(-yaw));
+            scene.cut(ps, set);
+            if (!set.doll.gone) doll(ps, l.skin(), cells, set.doll, light);
+        } else {
+            model(ps, yaw);
+            Skin.draw(ps, l.skin(), cells, in ? o.wind().form(t) : Skin.STILL, light, stance, Skin.Look.PLAIN);
+        }
         l.done();
+        Scene.done();
         ps.popPose();
         if (!plays) return;
-        o.wind().solid(ps, l.wind(o.wind()), act(ticks), t, admin, light, false);
-        l.done();
-        if (!in) {
+        if (scened) {
+            open(ps, o, ticks, yaw, light);
+            scene.solid(ps, l.pixels(false), set);
+            l.done();
+            Scene.done();
+            ps.popPose();
+        }
+        if (!special) {
+            o.wind().solid(ps, l.wind(o.wind()), in ? Petals.Act.GATHER : Petals.Act.FALL, t, admin, light, false);
+            l.done();
+        }
+        if (!in && !special) {
             Reveal.few = false;
             o.reveal().draw(ps, l.solid(), pop, yaw, headYaw, 0, light, o.wind().light(admin), o.wind().trim);
             l.done();
         }
+        if (scened) {
+            open(ps, o, ticks, yaw, light);
+            scene.soft(ps, l.pixels(true), set);
+            l.done();
+            Scene.done();
+            ps.popPose();
+        }
+    }
+
+    /** The pose of a scene, and the moment. To be closed with popPose. */
+    private static Scene.Set open(PoseStack ps, Outfit o, float ticks, float yaw, int light) {
+        ps.pushPose();
+        ps.mulPose(Axis.YP.rotationDegrees(-yaw));
+        SET.light = light;
+        SET.name = who;
+        SET.here = here;
+        SET.turned = turned;
+        SET.seed = 7;
+        return SET.at(o.scene(), ticks, room, ps);
+    }
+
+    /** The figure of a scene. ps: the pose of the scene. */
+    static void doll(PoseStack ps, VertexConsumer vc, Skin.Cell[] cells, Doll d, int light) {
+        ps.pushPose();
+        d.place(ps);
+        Doll.model(ps);
+        Skin.draw(ps, vc, cells, d.cubes(), light, d.st, Skin.Look.PLAIN);
+        ps.popPose();
     }
 
     static void light(PoseStack ps, VertexConsumer vc, Skin.Cell[] cells, Outfit o, float ticks, float yaw, float unit, float strength) {
-        if (ticks < 0 || ticks >= LENGTH) return;
-        boolean in = ticks < Bodies.GATHER;
-        float t = when(ticks);
+        Scene scene = o.scene();
+        if (ticks < 0 || ticks >= length(o)) return;
+        boolean in = ticks < scene.before;
+        float t = in ? ticks / scene.before : ticks - scene.before;
+        if (scene != Scene.NONE && ticks < scene.before + scene.after) {
+            Scene.Set s = open(ps, o, ticks, yaw, Parts.BRIGHT);
+            scene.shine(ps, vc, s, unit, strength);
+            Scene.done();
+            ps.popPose();
+        }
+        if (scene != Scene.NONE) return;
         if (in) {
             ps.pushPose();
             model(ps, yaw);
             Skin.halo(ps, vc, cells, o.wind()::form, t, unit * 0.9375F / 16, o.wind().light(admin), strength);
             ps.popPose();
         }
-        o.wind().shine(ps, vc, act(ticks), t, admin, unit, strength, false);
+        o.wind().shine(ps, vc, in ? Petals.Act.GATHER : Petals.Act.FALL, t, admin, unit, strength, false);
         if (in) return;
         o.wind().wave(ps, vc, t, admin, strength);
         o.reveal().shine(ps, vc, t, yaw, unit, strength, o.wind().light(admin), o.wind().trim);
@@ -97,6 +167,7 @@ final class Showing {
         @Override public VertexConsumer wind(Style s) { return buffers.getBuffer(s.type()); }
         @Override public VertexConsumer solid() { return buffers.getBuffer(Parts.solid()); }
         @Override public VertexConsumer soft() { return buffers.getBuffer(Parts.soft()); }
+        @Override public VertexConsumer pixels(boolean soft) { return buffers.getBuffer(soft ? Sheet.soft() : Sheet.solid()); }
         @Override public void done() { buffers.endBatch(); }
     }
 
@@ -119,19 +190,23 @@ final class Showing {
     }
 
     static void stage(GuiGraphics g, float x, float feet, float block, float yaw, PlayerSkin skin, Outfit o, float ticks) {
-        PoseStack ps = begin(g, x, feet, block, TILT, 300);
+        // What is wide has to be further away.
+        float shown = ticks < 0 || ticks >= length(o) ? 1 : Math.min(1, 5 / o.scene().wide()), k = 1 - (1 - shown) * (1 - Flow.smooth((ticks - o.scene().before - o.scene().after + 8) / 12));
+        PoseStack ps = begin(g, x, feet, block * k, TILT, 300);
         var me = net.minecraft.client.Minecraft.getInstance().player;
         admin = me != null && Admins.KNOWN.contains(me.getUUID());
+        who = net.minecraft.client.Minecraft.getInstance().getUser().getName().toUpperCase(java.util.Locale.ROOT);
         try {
             Layers l = new Screen(g.bufferSource(), skin);
             float breath = Mth.sin((float) (Flow.now() / 900));
             Skin.Stance st = Skin.Stance.head(0, 0);
-            if (ticks >= Bodies.GATHER || ticks < 0) { st.lift = 3 + breath * 1.5F; st.leftOut = 3 + breath * 1.5F; st.rightSwing = breath * 2; st.leftSwing = -breath * 2; }
+            if (ticks >= o.scene().before || ticks < 0) { st.lift = 3 + breath * 1.5F; st.leftOut = 3 + breath * 1.5F; st.rightSwing = breath * 2; st.leftSwing = -breath * 2; }
             solid(ps, l, Skin.cells(skin), o, ticks, yaw, yaw, Parts.BRIGHT, st);
             float strength = Glow.strength();
             if (strength > 0) {
-                light(ps, g.bufferSource().getBuffer(Glow.TYPE), Skin.cells(skin), o, ticks, yaw, block, strength);
-                g.bufferSource().endBatch(Glow.TYPE);
+                RenderType type = o.scene() == Scene.NONE ? Glow.TYPE : Glow.PIXEL;
+                light(ps, g.bufferSource().getBuffer(type), Skin.cells(skin), o, ticks, yaw, block * k, strength);
+                g.bufferSource().endBatch(type);
             }
         } finally {
             admin = false;
@@ -142,6 +217,19 @@ final class Showing {
     static void icon(GuiGraphics g, float x, float y, float size, String id, float ticks) {
         Reveal r = Reveal.find(id);
         Mark m = Mark.find(id);
+        Scene scene = Scene.find(id);
+        if (scene != Scene.NONE) {
+            PoseStack ps = begin(g, x, y, size, 0, 120);
+            try {
+                Scene.surfaces(ps, Math.max(0, ticks), 0, 0, 0, Tex.DIRT.cell);
+                scene.icon(ps, g.bufferSource().getBuffer(Sheet.solid()), ticks);
+                g.bufferSource().endBatch();
+            } finally {
+                Scene.done();
+                end(ps);
+            }
+            return;
+        }
         boolean wind = r == Reveal.NONE && m == Mark.NONE;
         if (wind && Style.find(id) == Style.PETALS && !id.equalsIgnoreCase("petals")) return;
         PoseStack ps = begin(g, x, y, size, wind ? 0 : m != Mark.NONE ? 52 : 12, 120);

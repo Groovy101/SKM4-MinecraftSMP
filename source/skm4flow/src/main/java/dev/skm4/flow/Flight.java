@@ -11,7 +11,8 @@ public final class Flight {
 
     static final int GLIDE = 34, FACE = 26, ENTER = 14;
     /** The figure starts this long before the camera has arrived. */
-    private static final int EARLY = 28;
+    static final int EARLY = 28, SOON = 14;
+    int early = EARLY;
     /** So much longer in front of the figure, when something appears on it that wants to be seen. */
     int hold;
     /** The sky is shown at least this long. */
@@ -28,7 +29,7 @@ public final class Flight {
     public int age() { return age; }
     public int all() { return all; }
 
-    public void begin() { next(Phase.SKY); all = 0; }
+    public void begin() { next(Phase.SKY); all = 0; early = EARLY; hold = 0; }
 
     public void stop() { phase = null; }
 
@@ -43,7 +44,7 @@ public final class Flight {
             case SKY -> { if (ready && age >= SKY) return Cue.LEAVE; }
             case GLIDE -> {
                 if (age >= GLIDE) { next(Phase.FACE); return Cue.SETTLE; }
-                if (age == GLIDE - EARLY) return Cue.BUILD;
+                if (age == GLIDE - early) return Cue.BUILD;
             }
             case FACE -> { if (age >= FACE + hold) return Cue.OPEN; }
             case ENTER -> { if (age >= ENTER) return Cue.OVER; }

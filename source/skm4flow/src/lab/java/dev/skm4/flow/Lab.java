@@ -19,6 +19,8 @@ import org.joml.Vector3f;
  * Pictures of the entrances without the game, drawn by the real code (tools/lab.sh):
  * Lab SKIN.png FOLDER NAME "wind,reveal,mark;wind,reveal,mark" "4,9,14" [night]   one row for each outfit
  * Lab SKIN.png FOLDER film "name=wind,reveal,mark=from=to;..."                     films of 30 pictures a second, by ffmpeg
+ * Lab SKIN.png FOLDER film "name=petals,none,none,hero=0=end"                      a whole scene with everything after it
+ * -Droom=3,2: only so much room above, and on every side; there is a ceiling then. -Dyaw=200: where the camera stands, -Ddist: how far away, -Dsize, -Dout: pixels
  * Lab SKIN.png FOLDER icons ""                                                    the small pictures of all parts
  */
 public final class Lab {
@@ -27,6 +29,8 @@ public final class Lab {
     static final Vector3f F = new Vector3f(), R = new Vector3f(), U = new Vector3f();
     static float lens;
     static boolean flat;
+    /** Drawn since it was set to 0. */
+    static int faces;
 
     /** Takes the corners as the game's buffers do, four for a face. */
     static final class Sink implements VertexConsumer {
@@ -47,7 +51,7 @@ public final class Lab {
             float a = flat ? Math.max(0, (-0.35F * x - 0.55F * -y * -1 + 0.8F * z) / 1.03F) : Math.max(0, (0.2F * x + y - 0.7F * z) / 1.237F), b = flat ? Math.max(0, (0.5F * x + 0.2F * y + 0.85F * z) / 1.0F) : Math.max(0, (-0.2F * x + y + 0.7F * z) / 1.237F);
             now[11] = Math.min(1, 0.4F + 0.6F * (a + b)); return this;
         }
-        private void flush() { if (now == null) return; v.add(now); now = null; if (v.size() == 4) { tri(v.get(0), v.get(1), v.get(2)); tri(v.get(0), v.get(2), v.get(3)); v.clear(); } }
+        private void flush() { if (now == null) return; v.add(now); now = null; if (v.size() == 4) { faces++; tri(v.get(0), v.get(1), v.get(2)); tri(v.get(0), v.get(2), v.get(3)); v.clear(); } }
         void end() { flush(); v.clear(); }
 
         private float[] see(float[] p) { if (flat) return new float[] {W / 2F + p[0] * lens, H / 2F - p[1] * lens, 1 / (1000 + p[2])}; float x = p[0] * R.x + p[1] * R.y + p[2] * R.z, y = p[0] * U.x + p[1] * U.y + p[2] * U.z, z = p[0] * F.x + p[1] * F.y + p[2] * F.z; return new float[] {W / 2F + x / z * lens, H / 2F - y / z * lens, z}; }
@@ -76,14 +80,34 @@ public final class Lab {
 
     static BufferedImage tex(String n) throws Exception { return ImageIO.read(new File("src/main/resources/assets/skm4flow/textures/fx/" + n + ".png")); }
 
-    static BufferedImage skin, glow, white, petal, parts;
+    static BufferedImage skin, glow, white, petal, parts, pixels, steps;
+
+    /** The sheet of the special entrances, from the pictures of the game itself. */
+    static BufferedImage sheet() {
+        int[] all = Sheet.stitch(name -> {
+            BufferedImage i;
+            try (var in = name.equals("parts") ? new java.io.FileInputStream("src/main/resources/assets/skm4flow/textures/fx/parts.png") : Lab.class.getResourceAsStream("/assets/minecraft/textures/" + name + ".png")) {
+                if (in == null) throw new java.io.IOException(name);
+                i = ImageIO.read(in);
+            }
+            int w = i.getWidth(), h = i.getHeight(); int[] out = new int[2 + w * h]; out[0] = w; out[1] = h;
+            // Java makes grey pictures brighter than they are.
+            boolean grey = i.getColorModel().getColorSpace().getType() == java.awt.color.ColorSpace.TYPE_GRAY; int deep = i.getSampleModel().getSampleSize(0), bands = i.getRaster().getNumBands();
+            for (int k = 0; k < w * h; k++) out[2 + k] = grey ? (bands > 1 ? i.getRaster().getSample(k % w, k / w, 1) * 255 / ((1 << deep) - 1) : i.getRGB(k % w, k / w) >>> 24) << 24 | i.getRaster().getSample(k % w, k / w, 0) * 255 / ((1 << deep) - 1) * 0x10101 : i.getRGB(k % w, k / w);
+            return out;
+        });
+        BufferedImage o = new BufferedImage(Sheet.SIZE, Sheet.SIZE, BufferedImage.TYPE_INT_ARGB); o.setRGB(0, 0, Sheet.SIZE, Sheet.SIZE, all, 0, Sheet.SIZE); return o;
+    }
 
     public static void main(String[] a) throws Exception {
         Showing.admin = System.getenv("ADMIN") != null; // an admin's gold
-        skin = ImageIO.read(new File(a[0])); glow = tex("glow"); petal = tex("petal"); parts = tex("parts"); white = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB); white.setRGB(0, 0, -1);
+        skin = ImageIO.read(new File(a[0])); glow = tex("glow"); petal = tex("petal"); parts = tex("parts"); white = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB); white.setRGB(0, 0, -1); pixels = sheet(); steps = tex("glow_pixels");
+        floor = Tex.valueOf(System.getProperty("floor", "SAND")); Showing.here = floor.cell; Showing.turned = (float) Math.toRadians(Float.parseFloat(System.getProperty("turn", "0")));
         new File(a[1]).mkdirs();
+        Showing.who = System.getProperty("who", "GROOVY101");
+        String room = System.getProperty("room"); if (room != null) { float[] q = floats(room); Showing.room = new Room(q[0], q[1], q[1], q[1], q[1]); }
         if (a[2].equals("icons")) { icons(new File(a[1], "icons.png")); return; }
-        if (a[2].equals("film")) { for (String x : a[3].split(";")) { String[] p = x.split("="); film(new File(a[1], p[0] + ".mp4"), Outfit.of(p[1]), Float.parseFloat(p[2]), Float.parseFloat(p[3])); } return; }
+        if (a[2].equals("film")) { for (String x : a[3].split(";")) { String[] p = x.split("="); film(new File(a[1], p[0] + ".mp4"), Outfit.of(p[1]), Float.parseFloat(p[2]), p[3].equals("end") ? Showing.length(Outfit.of(p[1])) : Float.parseFloat(p[3])); } return; }
         String[] outfits = a[3].split(";"); float[] at = floats(a[4]); boolean day = a.length < 6 || !a[5].equals("night");
         BufferedImage sheet = new BufferedImage(W * at.length, H * outfits.length, BufferedImage.TYPE_INT_RGB); var gr = sheet.createGraphics();
         for (int o = 0; o < outfits.length; o++) for (int i = 0; i < at.length; i++) {
@@ -96,7 +120,9 @@ public final class Lab {
         int small = Integer.getInteger("out", 480);
         Process p = new ProcessBuilder("ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", W + "x" + H, "-r", "30", "-i", "-", "-vf", "scale=" + small + ":-2:flags=area", "-c:v", "libx264", "-crf", "23", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out.getPath()).redirectErrorStream(true).start();
         try (var os = new java.io.BufferedOutputStream(p.getOutputStream(), 1 << 20)) {
-            for (float t = from; t < to; t += 20 / 30F) os.write(((java.awt.image.DataBufferByte) bgr(frame(o, t, true)).getRaster().getDataBuffer()).getData());
+            int most = 0; float when = 0;
+            for (float t = from; t < to; t += 20 / 30F) { faces = 0; os.write(((java.awt.image.DataBufferByte) bgr(frame(o, t, true)).getRaster().getDataBuffer()).getData()); if (faces > most) { most = faces; when = t; } }
+            System.out.println(out.getName() + ": at most " + (most - 196) + " faces, in tick " + Math.round(when) + " (the figure alone has about 400)");
         }
         System.out.print(new String(p.getInputStream().readAllBytes())); p.waitFor();
     }
@@ -114,22 +140,29 @@ public final class Lab {
         @Override public VertexConsumer wind(Style s) { return open(s == Style.PETALS ? petal : parts); }
         @Override public VertexConsumer solid() { return open(parts); }
         @Override public VertexConsumer soft() { return open(parts); }
+        @Override public VertexConsumer pixels(boolean soft) { return open(pixels); }
         @Override public void done() { if (last != null) last.end(); last = null; }
     }
 
+    static Tex floor;
+
     static BufferedImage frame(Outfit o, float ticks, boolean day) {
         flat = false;
-        float pitch = 14, yaw = Float.parseFloat(System.getProperty("yaw", "200")) + ticks * .28F, dist = Float.parseFloat(System.getProperty("dist", "5.4")); Vec3 look = Vec3.directionFromRotation(pitch, yaw), cam = new Vec3(0, 1.5, 0).subtract(look.scale(dist));
+        float pitch = Float.parseFloat(System.getProperty("pitch", o.scene() == Scene.NONE ? "14" : "9")), yaw = Float.parseFloat(System.getProperty("yaw", "200")) + ticks * (o.scene() == Scene.NONE ? .28F : .1F), dist = Float.parseFloat(System.getProperty("dist", o.scene() == Scene.NONE ? "5.4" : "" + o.scene().far()));
+        // As in the game: the chest, moved by what the scene wants. The figure looks along z.
+        Scene.Cam c = new Scene.Cam(); if (ticks < o.scene().before + o.scene().after) o.scene().camera(ticks, Showing.room, c.rest()); dist *= c.near;
+        Vec3 look = Vec3.directionFromRotation(pitch, yaw), at = o.scene() == Scene.NONE ? new Vec3(0, 1.5, 0) : new Vec3(c.x + c.shake * Math.sin(ticks * 2.9), 1.27 + c.y + c.shake * Math.sin(ticks * 3.7 + 1), c.z), cam = at.subtract(look.scale(dist));
         F.set((float) look.x, (float) look.y, (float) look.z); F.cross(new Vector3f(0, 1, 0), R).normalize(); R.cross(F, U).normalize(); lens = H / 2F / (float) Math.tan(Math.toRadians(35)); Glow.face(R, U);
         java.util.Arrays.fill(depth, 0);
         for (int i = 0; i < W * H; i++) { float k = (i / W) / (float) H; r[i] = day ? .52F + .2F * k : .03F + .03F * k; g[i] = day ? .7F + .14F * k : .04F + .05F * k; b[i] = day ? .95F : .1F + .06F * k; }
-        float l = day ? 15 : 3; int around = (int) l << 4; Sink ground = new Sink(white, false, 1);
-        for (int x = -7; x < 7; x++) for (int z = -7; z < 7; z++) { int c = (x + z & 1) == 0 ? 0xC2AF84 : 0xB8A578; for (float[] q : new float[][] {{x, z}, {x + 1, z}, {x + 1, z + 1}, {x, z + 1}}) ground.addVertex((float) (q[0] - cam.x), (float) -cam.y, (float) (q[1] - cam.z)).setColor(0xFF000000 | c).setUv(.5F, .5F).setUv1(0, 0).setUv2(around, 0); }
+        float l = day ? 15 : 3; int around = (int) l << 4; Sink ground = new Sink(pixels, false, 1);
+        for (int x = -7; x < 7; x++) for (int z = -7; z < 7; z++) { for (float[] q : new float[][] {{x, z}, {x + 1, z}, {x + 1, z + 1}, {x, z + 1}}) ground.addVertex((float) (q[0] - cam.x), (float) -cam.y, (float) (q[1] - cam.z)).setColor(floor == Tex.GRASS_SIDE ? 0xFF7DB85A : -1).setUv(Parts.u(floor.cell, q[0] == x ? .02F : 15.98F), Parts.v(floor.cell, q[1] == z ? .02F : 15.98F)).setUv1(0, 0).setUv2(around, 0); }
         ground.end();
+        if (Showing.room.roofed()) { Sink roof = new Sink(pixels, false, 1); for (int x = -5; x < 5; x++) for (int z = -5; z < 1; z++) for (float[] q : new float[][] {{x, z}, {x + 1, z}, {x + 1, z + 1}, {x, z + 1}}) roof.addVertex((float) (q[0] - cam.x), (float) (Showing.room.up() - cam.y), (float) (q[1] - cam.z)).setColor(-1).setUv(Parts.u(Tex.SPRUCE.cell, q[0] == x ? .02F : 15.98F), Parts.v(Tex.SPRUCE.cell, q[1] == z ? .02F : 15.98F)).setUv1(0, 0).setUv2(around, 0); roof.end(); }
         PoseStack ps = new PoseStack(); ps.translate(-cam.x, -cam.y, -cam.z);
         PlayerSkin who = new PlayerSkin(ResourceLocation.withDefaultNamespace("x"), null, null, null, PlayerSkin.Model.WIDE, true);
         Showing.solid(ps, new Sheets(1), Skin.cells(who), o, ticks, 0, 0, around, Skin.Stance.head(0, 0));
-        Sink light = new Sink(glow, true, 1); Showing.light(ps, light, Skin.cells(who), o, ticks, 0, 1, 1); light.end();
+        Sink light = new Sink(o.scene() == Scene.NONE ? glow : steps, true, 1); Showing.light(ps, light, Skin.cells(who), o, ticks, 0, 1, 1); light.end();
         return picture();
     }
 
@@ -137,13 +170,13 @@ public final class Lab {
 
     static void icons(File out) throws Exception {
         flat = true; Glow.face(new Vector3f(1, 0, 0), new Vector3f(0, 1, 0)); Glow.faceScreen(); lens = 1;
-        List<String> ids = new ArrayList<>(); for (Style s : Style.values()) ids.add(s.name()); for (Reveal x : Reveal.values()) if (x != Reveal.NONE) ids.add(x.name()); for (Mark x : Mark.values()) if (x != Mark.NONE) ids.add(x.name());
-        BufferedImage sheet = new BufferedImage(W * 8, H * 3, BufferedImage.TYPE_INT_RGB); var gr = sheet.createGraphics();
+        List<String> ids = new ArrayList<>(); for (Style s : Style.values()) ids.add(s.name()); for (Reveal x : Reveal.values()) if (x != Reveal.NONE) ids.add(x.name()); for (Mark x : Mark.values()) if (x != Mark.NONE) ids.add(x.name()); for (Scene x : Scene.ALL) ids.add(x.id);
+        BufferedImage sheet = new BufferedImage(W * 8, H * 5, BufferedImage.TYPE_INT_RGB); var gr = sheet.createGraphics();
         for (int n = 0; n < ids.size(); n++) {
             java.util.Arrays.fill(depth, 0); for (int i = 0; i < W * H; i++) { r[i] = .11F; g[i] = .1F; b[i] = .19F; }
-            Reveal v = Reveal.find(ids.get(n)); Mark m = Mark.find(ids.get(n)); boolean wind = v == Reveal.NONE && m == Mark.NONE; Style s = Style.find(ids.get(n)); float size = 230;
+            Reveal v = Reveal.find(ids.get(n)); Mark m = Mark.find(ids.get(n)); Scene sc = Scene.find(ids.get(n)); boolean wind = v == Reveal.NONE && m == Mark.NONE && sc == Scene.NONE; Style s = Style.find(ids.get(n)); float size = 230;
             PoseStack ps = new PoseStack(); ps.scale(size, size, size); ps.mulPose(Axis.XP.rotationDegrees(wind ? 0 : m != Mark.NONE ? 52 : 12));
-            Sink k = new Sink(wind && s == Style.PETALS ? petal : parts, false, 1); if (wind) Showing.picture(ps, k, s, -1); else Showing.picture(ps, k, v, m, -1); k.end();
+            if (sc != Scene.NONE) Scene.surfaces(ps, 0, 0, 0, 0, Tex.DIRT.cell); Sink k = new Sink(sc != Scene.NONE ? pixels : wind && s == Style.PETALS ? petal : parts, false, 1); if (sc != Scene.NONE) sc.icon(ps, k, -1); else if (wind) Showing.picture(ps, k, s, -1); else Showing.picture(ps, k, v, m, -1); k.end(); Scene.done();
             if (wind) { Sink l = new Sink(glow, true, 1); Showing.shine(ps, l, s, -1, size, 1); l.end(); }
             gr.drawImage(picture(), n % 8 * W, n / 8 * H, null); gr.setColor(Color.WHITE); gr.drawString(ids.get(n), n % 8 * W + 8, n / 8 * H + 16);
         }

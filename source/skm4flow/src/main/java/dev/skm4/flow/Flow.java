@@ -21,7 +21,8 @@ public final class Flow {
     /** Below 1 plays everything that runs on the wall clock slower. For filming only. */
     private static final double CLOCK = Double.parseDouble(System.getProperty("skm4flow.clock", "1"));
 
-    public Flow(ModContainer mod) {
+    public Flow(net.neoforged.bus.api.IEventBus bus, ModContainer mod) {
+        Sheet.register(bus);
         mod.registerConfig(ModConfig.Type.CLIENT, FlowConfig.SPEC);
         mod.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn e) -> STRIKES.clear());

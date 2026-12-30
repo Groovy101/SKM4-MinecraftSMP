@@ -69,7 +69,10 @@ final class Bodies {
             if (scale == 0 || p.getPose() == Pose.STANDING) scale = p.getBbHeight() / 1.8F;
         }
 
-        int life() { return gather ? GATHER : SCATTER; }
+        /** Played instead of the wind, or null. */
+        Play play;
+
+        int life() { return play != null ? play.scene.before : gather ? GATHER : SCATTER; }
     }
 
     private record Last(UUID id, PlayerSkin skin, Vec3 pos, float yaw, float headYaw, float headPitch, float scale, long tick) {}
@@ -77,6 +80,40 @@ final class Bodies {
     private static final class Pop {
         final UUID id; final Vec3 at; final float scale; final int seed; int age;
         Pop(UUID id, Vec3 at, float scale) { this.id = id; this.at = at; this.scale = scale; seed = id.hashCode() ^ (int) (at.x * 31); }
+    }
+
+    /** A scene that is running: with the figure until it lands, and then what is left of it. */
+    private static final class Play {
+        final UUID id; final Scene scene; final Room room; final float yaw, scale; final Scene.Set set = new Scene.Set();
+        Vec3 pos;
+        int age;
+
+        Play(Body b, AbstractClientPlayer p, Outfit o) {
+            id = b.id; scene = o.scene(); pos = b.pos; yaw = b.yaw; scale = b.scale;
+            Room r = Room.of(p.level(), pos, yaw, p);
+            room = scale == 1 ? r : new Room(r.up() / scale, r.front() / scale, r.back() / scale, r.left() / scale, r.right() / scale);
+            set.seed = id.getLeastSignificantBits() ^ p.level().getGameTime() / 20;
+            set.x = pos.x;
+            set.z = pos.z;
+            set.turned = -yaw * Mth.DEG_TO_RAD;
+            set.here = Sheet.under(BlockPos.containing(pos.x, pos.y - 0.2, pos.z));
+            set.name = p.getGameProfile().getName().toUpperCase(java.util.Locale.ROOT);
+        }
+    }
+
+    private static final List<Play> PLAYS = new ArrayList<>();
+
+    /** The own scene, for the camera: t, or -1 without one. */
+    static float sceneTime(UUID id, float partial) {
+        for (Play p : PLAYS) if (p.id.equals(id)) return p.age + between(id, partial);
+        return -1;
+    }
+
+    static void sceneCamera(UUID id, float t, Scene.Cam c) { for (Play p : PLAYS) if (p.id.equals(id)) p.scene.camera(t, p.room, c); }
+
+    static float sceneYaw(UUID id) {
+        for (Play p : PLAYS) if (p.id.equals(id)) return p.yaw;
+        return 0;
     }
 
     private static final List<Body> BODIES = new ArrayList<>();
@@ -97,7 +134,7 @@ final class Bodies {
     private static final Map<UUID, Arriving> ARRIVING = new HashMap<>();
     private static final List<Line> LINES = new ArrayList<>();
     /** Ticks a newcomer gets to come in sight, and the longest a chat line is ever held back. */
-    private static final int SIGHT = 6, HELD = 80;
+    private static final int SIGHT = 6, HELD = 140;
 
     private static final class Arriving {
         final String name; final PlayerInfo info; final long since; boolean building;
@@ -147,7 +184,7 @@ final class Bodies {
             }
         });
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent e) -> {
-            if (BODIES.isEmpty() && POPS.isEmpty() && CROWNS.isEmpty() && WORN.isEmpty() && LEFT.isEmpty()) return;
+            if (BODIES.isEmpty() && PLAYS.isEmpty() && POPS.isEmpty() && CROWNS.isEmpty() && WORN.isEmpty() && LEFT.isEmpty()) return;
             boolean solid = e.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES;
             // Light goes on top of water, glass and everybody standing behind, so it comes after them. In Fabulous graphics that
             // stage draws into a picture of its own where added light would turn into dark squares: there it stays with the bodies.
@@ -192,7 +229,7 @@ final class Bodies {
     }
 
     static void clear() {
-        BODIES.clear(); POPS.clear(); CROWNS.clear(); WORN.clear(); LEFT.clear(); LAST.clear(); MISSING.clear(); ARRIVING.clear();
+        BODIES.clear(); PLAYS.clear(); POPS.clear(); CROWNS.clear(); WORN.clear(); LEFT.clear(); LAST.clear(); MISSING.clear(); ARRIVING.clear();
         // Nothing said may get lost, except when the chat is going away with the server anyway.
         sayNow(l -> true);
         online = null; settled = 0; selfGone = false; world = null;
@@ -211,11 +248,18 @@ final class Bodies {
         return (p.getPose() == Pose.STANDING || p.getPose() == Pose.CROUCHING) && !p.isPassenger() && !p.isInvisible() && !p.isSpectator() && !p.isDeadOrDying() && !Disguise.on(p);
     }
 
-    static boolean gather(AbstractClientPlayer p) { return fits(p) && BODIES.add(new Body(p, true)); }
+    static boolean gather(AbstractClientPlayer p) {
+        if (!fits(p)) return false;
+        Body b = new Body(p, true);
+        Outfit o = Style.of(b.id);
+        PLAYS.removeIf(x -> x.id.equals(b.id));
+        if (o.scene() != Scene.NONE) PLAYS.add(b.play = new Play(b, p, o));
+        return BODIES.add(b);
+    }
 
     static boolean scatter(AbstractClientPlayer p) { return fits(p) && BODIES.add(new Body(p, false)); }
 
-    static void drop(UUID id) { BODIES.removeIf(b -> b.id.equals(id)); }
+    static void drop(UUID id) { BODIES.removeIf(b -> b.id.equals(id)); PLAYS.removeIf(p -> p.id.equals(id)); }
 
     private static boolean hidden(UUID id) {
         for (Body b : BODIES) if (b.id.equals(id)) return true;
@@ -270,7 +314,7 @@ final class Bodies {
         if (mc.level != world) {
             // Through a portal, or back from death: what was playing belongs to the other place.
             world = mc.level;
-            BODIES.clear(); POPS.clear(); CROWNS.clear(); WORN.clear(); LEFT.clear(); LAST.clear();
+            BODIES.clear(); PLAYS.clear(); POPS.clear(); CROWNS.clear(); WORN.clear(); LEFT.clear(); LAST.clear();
         }
         ticks++;
         for (Iterator<Body> it = BODIES.iterator(); it.hasNext(); ) {
@@ -280,18 +324,21 @@ final class Bodies {
                 if (mc.level.getPlayerByUUID(b.id) instanceof AbstractClientPlayer p && stillFits(p)) b.follow(p);
                 else {
                     it.remove();
+                    PLAYS.remove(b.play);
                     if (b.id.equals(mc.player.getUUID())) Arrival.popped();
                     continue;
                 }
                 if (rests) continue;
-                Noise.gather(Style.of(b.id).wind(), b.age, Noise.at(b.pos));
+                if (b.play == null) Noise.gather(Style.of(b.id).wind(), b.age, Noise.at(b.pos)); else b.play.pos = b.pos;
             } else if (b.age == 6) {
                 chime(b, 0.8F, 0.9F);
                 mc.level.playLocalSound(b.pos.x, b.pos.y + 1, b.pos.z, SoundEvents.CHICKEN_EGG, SoundSource.PLAYERS, 0.6F, 0.8F, false);
             }
             if (++b.age >= b.life()) {
                 it.remove();
-                if (b.gather) {
+                // A special entrance ends in its own way.
+                if (b.play != null) { if (b.id.equals(mc.player.getUUID())) Arrival.popped(); }
+                else if (b.gather) {
                     POPS.add(new Pop(b.id, b.pos, b.scale));
                     Outfit o = Style.of(b.id);
                     Noise.pop(o.wind(), Noise.at(b.pos));
@@ -307,6 +354,11 @@ final class Bodies {
                 }
             }
         }
+        PLAYS.removeIf(p -> {
+            if (Arrival.rests(p.id)) return false;
+            p.scene.sound(p.age, p.room, Noise.at(p.pos));
+            return ++p.age >= p.scene.before + p.scene.after;
+        });
         POPS.removeIf(p -> !Arrival.rests(p.id) && ++p.age >= Petals.FALL);
         CROWNS.removeIf(c -> !Arrival.rests(c.id) && ++c.age >= CROWN);
         WORN.removeIf(w -> {
@@ -450,7 +502,9 @@ final class Bodies {
             buffers.endBatch(Parts.soft());
             ps.popPose();
         }
+        for (Play p : PLAYS) if (inSight(view, p)) scene(ps, buffers, p, cam, partial, 0);
         for (Body b : BODIES) {
+            if (b.play != null) { if (inSight(view, b.play)) figure(ps, buffers, b, cam, partial); continue; }
             boolean admin = Admins.KNOWN.contains(b.id);
             if (!seen(view, b.pos, admin)) continue;
             float t = Math.min(1, (b.age + between(b.id, partial)) / b.life());
@@ -478,6 +532,54 @@ final class Bodies {
         if (FlowConfig.cubes()) cubes(ps, buffers, cam, partial);
         for (Crown c : CROWNS) crown(ps, buffers, c, cam, partial, false);
         for (Worn w : WORN) worn(ps, buffers, w, cam, partial, view, 0);
+        // Seen through, so last.
+        for (Play p : PLAYS) if (inSight(view, p)) scene(ps, buffers, p, cam, partial, 1);
+    }
+
+    private static boolean inSight(Frustum view, Play p) { return view == null || view.isVisible(new AABB(p.pos.x - 10, p.pos.y - 1, p.pos.z - 10, p.pos.x + 10, p.pos.y + Room.HIGH + 2, p.pos.z + 10)); }
+
+    /** From the pose of the world to the one of a scene. */
+    private static Scene.Set open(PoseStack ps, Play p, Vec3 cam, float partial) {
+        ps.pushPose();
+        ps.translate(p.pos.x - cam.x, p.pos.y - cam.y, p.pos.z - cam.z);
+        ps.scale(p.scale, p.scale, p.scale);
+        ps.mulPose(Axis.YP.rotationDegrees(-p.yaw));
+        p.set.light = LevelRenderer.getLightColor(Minecraft.getInstance().level, BlockPos.containing(p.pos.add(0, 1, 0)));
+        p.set.few = PLAYS.size() > 3 || p.pos.distanceToSqr(cam) > 32 * 32;
+        return p.set.at(p.scene, p.age + between(p.id, partial), p.room, ps);
+    }
+
+    /** pass 0: what lies on the ground and what one could touch. 1: what is seen through. */
+    private static void scene(PoseStack ps, MultiBufferSource.BufferSource buffers, Play p, Vec3 cam, float partial, int pass) {
+        Scene.Set s = open(ps, p, cam, partial);
+        try {
+            if (pass == 0) p.scene.ground(ps, buffers.getBuffer(Sheet.soft()), s); else p.scene.soft(ps, buffers.getBuffer(Sheet.soft()), s);
+            buffers.endBatch(Sheet.soft());
+            if (pass == 0) { p.scene.solid(ps, buffers.getBuffer(Sheet.solid()), s); buffers.endBatch(Sheet.solid()); }
+        } finally {
+            Scene.done();
+            ps.popPose();
+        }
+    }
+
+    private static void figure(PoseStack ps, MultiBufferSource.BufferSource buffers, Body b, Vec3 cam, float partial) {
+        Play p = b.play;
+        Scene.Set s = open(ps, p, cam, partial);
+        try {
+            if (s.doll.gone) return;
+            // The player may have turned in the meantime: the figure ends as they stand.
+            float k = Flow.smooth((s.t - p.scene.before + 10) / 10);
+            s.doll.yaw -= Mth.wrapDegrees(b.yaw - p.yaw) * k;
+            s.doll.st.headYaw += b.headYaw * k;
+            s.doll.st.headPitch += b.headPitch * k;
+            RenderType type = RenderType.entityCutoutNoCull(b.skin.texture());
+            p.scene.cut(ps, s);
+            Showing.doll(ps, buffers.getBuffer(type), Skin.cells(b.skin), s.doll, s.light);
+            buffers.endBatch(type);
+        } finally {
+            Scene.done();
+            ps.popPose();
+        }
     }
 
     private static void petals(Style style, PoseStack ps, MultiBufferSource.BufferSource buffers, Vec3 at, Vec3 cam, float scale, Petals.Act act, float t,
@@ -495,9 +597,15 @@ final class Bodies {
         float strength = Glow.strength();
         if (strength <= 0) return;
         MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        VertexConsumer vc = buffers.getBuffer(Glow.TYPE);
         Glow.faceCamera();
+        for (Play p : PLAYS) if (inSight(view, p)) {
+            Scene.Set s = open(ps, p, cam, partial);
+            try { p.scene.shine(ps, buffers.getBuffer(Glow.PIXEL), s, p.scale, strength); } finally { Scene.done(); ps.popPose(); }
+        }
+        buffers.endBatch(Glow.PIXEL);
+        VertexConsumer vc = buffers.getBuffer(Glow.TYPE);
         for (Body b : BODIES) {
+            if (b.play != null) continue;
             boolean admin = Admins.KNOWN.contains(b.id), sparse = sparse(b.pos, cam);
             if (!seen(view, b.pos, admin)) continue;
             float t = Math.min(1, (b.age + between(b.id, partial)) / b.life());

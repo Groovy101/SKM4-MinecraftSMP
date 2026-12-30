@@ -303,7 +303,7 @@ public final class Arrival {
 
     private static void aim(Minecraft mc) {
         roofed = inside();
-        if (roofed) to = Rig.faceShot(FACE_DISTANCE);
+        if (roofed) to = Rig.faceShot(wanted());
     }
 
     /** In a cave, a hall deep below the ground or the Nether there is no sky to come from. SKM4 Intro asks this too. */
@@ -333,8 +333,16 @@ public final class Arrival {
     private static double shutWhen;
     private static float shutLook;
 
-    private static Way down(Minecraft mc, Rig.Orbit start, float look) {
-        return Way.find(new Way.Spot(start.yaw(), start.pitch(), start.dist()), Rig.faceShots(FACE_DISTANCE, look), mc.player.getBbHeight() / 1.8F, Rig::clear);
+    /** What is played when the own figure comes. */
+    private static Scene scene() { var p = Minecraft.getInstance().player; return p == null || !Bodies.fits(p) ? Scene.NONE : Style.of(p.getUUID()).scene(); }
+
+    /** How far away the camera wants to be: a limousine needs more than a figure. */
+    private static float wanted() { return scene() == Scene.NONE ? FACE_DISTANCE : scene().far(); }
+
+    private static Way down(Minecraft mc, Rig.Orbit start, float look) { return down(mc, start, look, FACE_DISTANCE); }
+
+    private static Way down(Minecraft mc, Rig.Orbit start, float look, float dist) {
+        return Way.find(new Way.Spot(start.yaw(), start.pitch(), start.dist()), Rig.faceShots(dist, look), mc.player.getBbHeight() / 1.8F, Rig::clear);
     }
 
     /** The highest block at this place that one would see from above. */
@@ -345,11 +353,15 @@ public final class Arrival {
         way = null;
         // Turned to a wall in the meantime: then what was found before, or any other side, and the figure is seen from there.
         float look = mc.player.getYRot();
+        float far = wanted();
+        if (!roofed && far > FACE_DISTANCE + 0.1F) way = down(mc, from, look, far);
         for (float yaw : new float[] {look, shutLook, look + 120, look - 120}) if (way == null && !roofed) way = down(mc, from, yaw);
+        // A scene is played in front of the camera, not on its way.
+        FLIGHT.early = scene() == Scene.NONE ? Flight.EARLY : Flight.SOON;
         FLIGHT.glide();
         if (way == null) {
             // Indoors the camera is at its place already and just goes on, unless the player has turned away from it. From the sky it only gets here if a wall came up in the last moment. Both behind the breaking picture.
-            Rig.Orbit face = Rig.faceShot(FACE_DISTANCE);
+            Rig.Orbit face = Rig.faceShot(far);
             if (!roofed || Math.abs(Mth.wrapDegrees(face.yaw() - from.yaw())) > 60) {
                 Cover.breakPicture();
                 from = face;
@@ -366,7 +378,7 @@ public final class Arrival {
 
     private static void build(Minecraft mc) {
         built = FLIGHT.all;
-        FLIGHT.hold = Style.of(mc.player.getUUID()).reveal() == Reveal.NONE ? 0 : 18;
+        FLIGHT.hold = scene().before - (FLIGHT.phase == Phase.GLIDE ? FLIGHT.early : Flight.GATHER_WAIT) - 8 + (scene() != Scene.NONE ? scene().stay() - 18 : Style.of(mc.player.getUUID()).reveal() == Reveal.NONE ? 0 : 18);
         // Riding, swimming, asleep: no figure of cubes, but the greeting still belongs to this moment.
         if (!Bodies.gather(mc.player)) { FLIGHT.hold = 0; popped(); }
     }
@@ -408,7 +420,24 @@ public final class Arrival {
     private static Rig.Orbit drift(float t) {
         // Indoors it goes on from the circling before without a stop, while the figure still forms.
         t = way == null ? Math.max(0, t + Flight.GATHER_WAIT) : t;
+        // A long scene would carry it half around the figure.
+        if (t > Flight.FACE) t = Flight.FACE + (t - Flight.FACE) * 0.35F;
         return new Rig.Orbit(from.yaw() + t * 0.28F, from.pitch(), from.dist() * (1 - t * 0.002F), true);
+    }
+
+    private static final Scene.Cam CAM = new Scene.Cam();
+
+    /** Where the scene wants the camera to look, or null. how: 0 to 1, how much of that counts now. */
+    static Scene.Cam cam(float partial) {
+        Minecraft mc = Minecraft.getInstance();
+        if (FLIGHT.phase == null || FLIGHT.phase == Phase.SKY || mc.player == null) return null;
+        float t = Bodies.sceneTime(mc.player.getUUID(), partial(partial)), age = FLIGHT.age + partial(partial);
+        if (t < 0) return null;
+        Bodies.sceneCamera(mc.player.getUUID(), t, CAM.rest());
+        float k = FLIGHT.phase == Phase.GLIDE ? Flow.smooth((age - Flight.GLIDE + Flight.SOON) / Flight.SOON) : FLIGHT.phase == Phase.ENTER ? 1 - Flow.smooth(age * 1.5F / Flight.ENTER) : 1;
+        CAM.x *= k; CAM.y *= k; CAM.z *= k; CAM.shake *= k;
+        CAM.near = 1 + (CAM.near - 1) * k;
+        return CAM;
     }
 
     static Rig.Orbit orbit(float partial) {
@@ -440,7 +469,7 @@ public final class Arrival {
             float mist = (0.16F + 0.74F * (1 - have)) * gone;
             g.fill(0, 0, w, h, Flow.argb(mist, Flow.CREAM));
         }
-        if (flashAt >= 0) {
+        if (flashAt >= 0 && scene() == Scene.NONE) {
             float f = 0.5F * FlowConfig.flash() * (float) Math.exp(-(t - flashAt) * 0.42);
             if (f > 0.01F) g.fill(0, 0, w, h, Flow.argb(f, Flow.CREAM));
         }

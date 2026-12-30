@@ -34,7 +34,7 @@ public enum Style {
     /** The player's own one, for the title screen. Null: not read yet. */
     private static Outfit own;
 
-    /** Somebody wears this: "wind,reveal,mark". It is kept when they leave, because they leave in it. */
+    /** Somebody wears this: "wind,reveal,mark,scene". It is kept when they leave, because they leave in it. */
     public static void wear(UUID who, String outfit) { WORN.put(who, Outfit.of(outfit)); }
 
     /** The player's own one. The title screen shows it too, also after the next start of the game. */
@@ -50,11 +50,19 @@ public enum Style {
     }
 
     /** How long one showing takes, in ticks. */
-    public static int length() { return Showing.LENGTH; }
+    public static int length() { return Showing.length(Outfit.PLAIN); }
+
+    public static int length(String outfit) { return Showing.length(Outfit.of(outfit)); }
+
+    /** What a scene of the entrance sounds like, for the stage: once for every whole tick that has gone by. */
+    public static void sound(String outfit, int tick) {
+        Outfit o = Outfit.of(outfit);
+        if (o.scene() != Scene.NONE && tick >= 0 && tick < o.scene().before + o.scene().after) Flow.guard("The sound of an entrance", () -> o.scene().sound(tick, Room.OPEN, (s, loud, pitch) -> Flow.sound(s, pitch, loud * 0.35F)));
+    }
 
     /**
      * An entrance in a screen, on somebody with this skin: feet at x, feet; block: gui pixels for one block; yaw: 0 looks at whoever looks.
-     * ticks: 0 to length(). Before and after, the figure just stands there.
+     * ticks: 0 to length(outfit). Before and after, the figure just stands there.
      */
     public static void show(GuiGraphics g, float x, float feet, float block, float yaw, PlayerSkin skin, String outfit, float ticks) {
         Flow.guard("Showing an entrance", () -> Showing.stage(g, x, feet, block, yaw, skin, Outfit.of(outfit), ticks));
