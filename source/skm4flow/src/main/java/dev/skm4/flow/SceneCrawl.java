@@ -2,32 +2,805 @@ package dev.skm4.flow;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
-/** Out of the ground; the upgrade out of a burning pit. */
+/** Digs itself out of the ground like a mole; the upgrade climbs out of a burning pit and does not even look back. */
 final class SceneCrawl extends Scene {
     private final boolean big;
 
+    /** The first hand breaks through and pats the ground three times, the second one slaps down, the head pops up. */
+    private static final int BURST = 9, PAT = 16, SECOND = 25, SLAP = 28, HEAD = 31;
+    /** Ducks, shoots out, lands, shakes itself. */
+    private static final int DUCK = 42, HEAVE = 46, LAND = 54, SHAKE = 56, SHOOK = 64;
+
+    /** The same hand looks out, pulls back, the ground cracks, breaks and falls in. */
+    private static final int POKE = 4, BACK = 11, CRACK = 15, BREAK = 23;
+    /** Two hands on the rim, the head, the push, the foot on the ground, standing. */
+    private static final int GRAB = 39, GRAB2 = 44, PEER = 46, PUSH = 54, FOOT = 64, STOOD = 72;
+    /** Three heavy steps, the pit shuts, and a last flame is trodden out. */
+    private static final int STEP = 77, STEP2 = 83, CLOSE = 87, SLAM = 91, LICK = 93;
+
     SceneCrawl(boolean big) {
-        super(big ? "hellgate" : "crawl", big ? 100 : 60, 30);
+        super(big ? "hellgate" : "crawl", big ? 103 : 68, big ? 36 : 28);
         this.big = big;
     }
 
-    @Override void figure(float t, Room room, Doll d) {
-        float up = ease(t, 20, before - 8);
-        d.y = -1.9F * (1 - up);
-        d.st.lift = 160 * (1 - up); d.st.leftOut = 160 * (1 - up);
-        d.pitch = 20 * (1 - up);
+    private static final int HOT = 0xFF6A1A;
+    /** Where the hole of the mole is. */
+    private static final float DUG = -0.95F;
+    /** From the feet to the shoulder and to the hip, and how long an arm is. A leg is as long as the hip is high. */
+    private static final float SHOULDER = 1.29F, HIP = 0.7F, ARM = 0.59F, PIXEL = 0.9375F / 16;
+
+    /** The numbers of 48 pieces: direction, reach, height, size, spin, and one more. Always the same ones. */
+    private static final float[][] BITS = new float[48][6];
+    static {
+        RandomSource r = RandomSource.create(23);
+        for (int i = 0; i < BITS.length; i++) {
+            BITS[i][0] = (i + r.nextFloat() * 0.8F) / BITS.length * Mth.TWO_PI * 5;
+            for (int j = 1; j < 6; j++) BITS[i][j] = r.nextFloat();
+        }
     }
 
-    @Override void cut(PoseStack ps, Set s) { Cut.keep(ps, 0, 1, 0, 0); }
+    @Override float far() { return big ? 4.8F : 4; }
 
-    @Override void ground(PoseStack ps, VertexConsumer vc, Set s) {
-        float open = during(s.t, 4, before + after, 12);
-        Ground.cracks(ps, vc, 3, 9, 0.5F, 2.6F, part(s.t, 0, 14), 0.12F, Parts.BRIGHT, 0xFFFF7A1E);
-        Ground.hole(ps, vc, s.eye, s.flat, Ground.jagged(1.3F * open, 0.18F, 5), 2.5F, Parts.BRIGHT, (down, bottom, a, x, z) ->
-            0xFF000000 | (bottom ? 0xFFFFFF : Parts.mix(0x8C7A74, 0xFF9050, down * down)), Tex.LAVA, Tex.HERE, Tex.STONE, Tex.NETHERRACK, Tex.NETHERRACK, Tex.MAGMA);
+    @Override float wide() { return big ? 5.5F : 4; }
+
+    @Override int stay() { return big ? 32 : 26; }
+
+    /** After a hit: 1 and quickly less. */
+    private static float after(float t, float at, float calm) { return t < at ? 0 : (float) Math.exp(-(t - at) * calm); }
+
+    // ---- the pit ----------------------------------------------------------------------------------
+
+    /** The rim of the pit that is next to the camera. Where there is a wall behind, everything moves closer together. */
+    private static float front(Room room) { return rear(room) * 0.27F; }
+
+    private static float rear(Room room) { return -Math.min(room.back() + 0.2F, 4.2F); }
+
+    private static float middle(Room room) { return (front(room) + rear(room)) / 2; }
+
+    /** It breaks open in three goes, and shuts like a mouth. */
+    private static float open(float t) {
+        return t >= SLAM ? 0 : 0.4F * Flow.pop(part(t, BREAK, BREAK + 3)) + 0.3F * Flow.pop(part(t, BREAK + 4, BREAK + 7)) + 0.3F * Flow.pop(part(t, BREAK + 7, BREAK + 11));
     }
 
-    @Override void icon(PoseStack ps, VertexConsumer vc, float t) { Parts.box(ps, vc, -0.3F, -0.3F, -0.3F, 0.3F, 0.3F, 0.3F, Parts.BRIGHT, 0xFF7A1E); }
+    private static float shut(float t) { float k = part(t, SLAM - 4, SLAM); return 1 - k * k * k; }
+
+    private static Ground.Rim rim(float t, Room room) {
+        float a = Math.min(1.55F, room.sides() + 0.1F) * open(t) * (0.8F + 0.2F * shut(t)), b = (front(room) - rear(room)) / 2 * open(t) * shut(t);
+        if (a < 0.02F || b < 0.02F) return x -> 0;
+        Ground.Rim rough = Ground.jagged(1, 0.13F, 5);
+        return x -> { float p = Mth.sin(x) / a, q = Mth.cos(x) / b; return rough.at(x) / Mth.sqrt(p * p + q * q); };
+    }
+
+    // ---- the figure -------------------------------------------------------------------------------
+
+    @Override void figure(float t, Room room, Doll d) { if (big) climb(t, room, d); else dig(t, d); }
+
+    /** Turns an arm sideways to a place beside the figure; gives how many pixels it has to come out of the shoulder for that. */
+    private static float aside(Doll d, boolean left, float x, float y) {
+        float dx = x - 0.4F, dy = y - d.y - SHOULDER * d.sy - 0.02F, lift = (float) Math.toDegrees(Mth.atan2(dx, -dy));
+        if (left) d.st.leftOut = lift; else d.st.lift = lift;
+        return (Mth.sqrt(dx * dx + dy * dy) - ARM) / PIXEL;
+    }
+
+    /** The same for a place in front of the figure. */
+    private static float ahead(Doll d, boolean left, float y, float z) {
+        float p = d.pitch * Mth.DEG_TO_RAD, dy = y - d.y - SHOULDER * Mth.cos(p), dz = z - d.z - SHOULDER * Mth.sin(p), swing = -(float) Math.toDegrees(Mth.atan2(dz, -dy)) - d.pitch;
+        if (left) d.st.leftSwing = swing; else d.st.rightSwing = swing;
+        return (Mth.sqrt(dy * dy + dz * dz) - ARM) / PIXEL;
+    }
+
+    /** Arms that come out of the shoulder, and a head that is drawn in, by so many pixels: under the ground nobody sees it. */
+    private record Held(float right, float left, float head, Skin.Motion colour) implements Skin.Motion {
+        float out(Skin.Limb l) { return l == Skin.Limb.RIGHT_ARM ? right : l == Skin.Limb.LEFT_ARM ? left : l == Skin.Limb.HEAD ? head : 0; }
+
+        @Override public void place(Skin.Cell c, Skin.Pose p) {
+            p.dy = out(c.limb);
+            colour.place(c, p);
+        }
+    }
+
+    /** Which of the small cubes still have earth on them. */
+    private static int dirty(Skin.Cell c, float t, int rgb) {
+        return c.r1 < 0.42F && t < SHAKE + 1 + c.r2 * 7 ? Parts.mix(rgb, c.r3 < 0.5F ? 0x7A5230 : 0x94683E, 0.85F) : rgb;
+    }
+
+    private void dig(float t, Doll d) {
+        d.gone = t < BURST - 1;
+        float tuck = 8.2F * (1 - Flow.pop(part(t, HEAD, HEAD + 4))), right = 0, left = 0;
+        d.z = DUG;
+        if (t < HEAVE) {
+            float out = Flow.pop(part(t, HEAD - 1, HEAD + 4)), duck = ease(t, DUCK, HEAVE - 1);
+            d.y = -1.74F + 0.68F * out - 0.5F * duck + 0.05F * wobble(t, SLAP, 1.6F, 0.4F);
+            // Straight up like a rocket, feels about in the air, and then for the ground.
+            float up = Flow.pop(part(t, BURST - 1, BURST + 3)), over = ease(t, PAT - 3, PAT), pat = t < PAT || t > PAT + 6 ? 0 : Mth.sin((t - PAT) % 3 / 3 * Mth.PI);
+            float x = Mth.lerp(over, 0.46F + 0.24F * Mth.sin((t - BURST) * 1.9F) * part(t, BURST + 1, BURST + 2), 0.98F), y = Mth.lerp(over, -0.35F + 1.24F * up, 0.27F) + 0.2F * Mth.sin(over * Mth.PI) + 0.36F * pat;
+            right = aside(d, false, x, y);
+            float second = Flow.pop(part(t, SECOND - 1, SECOND + 1)), slap = part(t, SECOND + 1, SLAP);
+            left = aside(d, true, Mth.lerp(slap, 0.42F, 0.98F), Mth.lerp(slap * slap, -0.35F + 1.24F * second, 0.27F));
+            d.st.headYaw = 52 * during(t, HEAD + 3, HEAD + 7.5F, 2) - 56 * during(t, HEAD + 6.5F, DUCK + 1, 2);
+            d.st.headTilt = 0.18F * d.st.headYaw;
+            d.st.headPitch = 16 * duck - 6 * out * (1 - duck);
+        } else if (t < LAND) {
+            // One push, much too strong.
+            float k = part(t, HEAVE, LAND), rise = 1 - part(t, HEAVE + 1, HEAVE + 6);
+            d.y = -1.56F * (1 - k) * (1 - k) + 4 * k * (1 - k) * 0.95F;
+            d.z = DUG * (1 - ease(t, HEAVE + 2, LAND));
+            d.sy = 1 + 0.2F * rise * part(t, HEAVE, HEAVE + 1);
+            d.sx = d.sz = 1 - 0.08F * rise;
+            float arms = part(t, HEAVE, HEAVE + 2.5F);
+            d.st.lift = d.st.leftOut = 100 - 72 * arms + 70 * during(t, HEAVE + 3, LAND + 2, 3);
+            d.st.rightApart = d.st.leftApart = 24 * during(t, HEAVE + 3, LAND + 1, 3);
+            d.st.headPitch = -12 * arms;
+        } else {
+            float hit = wobble(t, LAND, 1.3F, 0.5F), end = 1 - part(t, before - 4, before), wild = during(t, SHAKE - 1, SHOOK, 3), turn = Mth.sin((t - SHAKE) * 2.5F);
+            d.squash((0.2F * hit + 0.07F * wild) * end);
+            // Like a wet dog: the body one way, the head still the other.
+            d.yaw = 30 * wild * turn;
+            d.pitch = 13 * wild;
+            d.roll = 6 * wild * Mth.sin((t - SHAKE) * 2.5F + 1);
+            d.st.headYaw = -44 * wild * Mth.sin((t - SHAKE) * 2.5F - 0.9F);
+            d.st.headTilt = 16 * wild * Mth.cos((t - SHAKE) * 2.5F);
+            d.st.lift = 46 * wild * (0.8F + 0.4F * turn) + 40 * Math.max(0, hit) * end;
+            d.st.leftOut = 46 * wild * (0.8F - 0.4F * turn) + 40 * Math.max(0, hit) * end;
+            d.st.headPitch = -9 * during(t, SHOOK - 1, before, 2);
+        }
+        d.motion = new Held(right, left, tuck, (c, p) -> p.tint = dirty(c, t, p.tint));
+    }
+
+    /** Between key moments {t, a, b, c}, soft at each. */
+    private static float key(float t, int what, float[][] keys) {
+        for (int i = 1; i < keys.length; i++) if (t < keys[i][0]) return Mth.lerp(ease(t, keys[i - 1][0], keys[i][0]), keys[i - 1][what], keys[i][what]);
+        return keys[keys.length - 1][what];
+    }
+
+    /** t, how high the shoulders are, how far they are in front of the rim, and how far the figure leans. */
+    private static final float[][] SHOULDERS = {{GRAB - 4, -0.95F, -0.3F, 0}, {GRAB, -0.7F, -0.26F, 4}, {GRAB2, -0.62F, -0.26F, 4}, {PEER + 6, -0.1F, -0.24F, 6}, {PUSH, -0.16F, -0.25F, 6}, {PUSH + 6, 0.42F, -0.1F, 34}, {FOOT, 0.86F, 0, 31}};
+    /** The hip is so far behind the foot that is put over the rim, and the leg leans as much. */
+    private static final float LUNGE = 0.606F, LUNGED = 60;
+
+    private void climb(float t, Room room, Doll d) {
+        if (t < BREAK) { poke(t, room, d); return; }
+        float rim = front(room), place = rim + 0.3F, hand = rim + 0.24F, right = 0, left = 0;
+        d.gone = t < GRAB - 4;
+        if (t < FOOT) {
+            float lean = key(t, 3, SHOULDERS), p = lean * Mth.DEG_TO_RAD, strain = during(t, PUSH, FOOT, 3) * Mth.sin(t * 2.3F);
+            d.pitch = lean;
+            d.y = key(t, 1, SHOULDERS) - SHOULDER * Mth.cos(p) - 0.05F * after(t, GRAB2, 0.5F) * (t < PEER ? 1 : 0);
+            d.z = rim + key(t, 2, SHOULDERS) - SHOULDER * Mth.sin(p);
+            // The hand comes from high above and hits the ground.
+            float fall = part(t, GRAB - 3, GRAB), fall2 = part(t, GRAB2 - 3, GRAB2);
+            right = ahead(d, false, 0.1F + 0.75F * (1 - fall * fall) - 1.7F * (1 - ease(t, GRAB - 5, GRAB - 2)), hand - 0.16F * (1 - fall));
+            left = ahead(d, true, 0.1F + 0.75F * (1 - fall2 * fall2) - 1.7F * (1 - ease(t, GRAB2 - 5, GRAB2 - 2)), hand - 0.16F * (1 - fall2));
+            d.roll = 5 * during(t, GRAB, PEER + 2, 4) + 2 * strain;
+            d.st.headPitch = -lean * 0.8F + 22 * (1 - ease(t, PEER, PEER + 6)) - 6 * during(t, PEER + 2, PUSH + 2, 3) + 18 * during(t, PUSH + 1, FOOT + 1, 4);
+            d.st.headTilt = 9 * during(t, PEER + 4, PUSH + 2, 3) + 3 * strain;
+            // The leg goes round the outside, because it cannot bend.
+            float over = ease(t, FOOT - 6, FOOT);
+            d.st.rightLeg = -(LUNGED + lean) * over;
+            d.st.rightApart = 44 * Mth.sin(over * Mth.PI);
+        } else {
+            // Over the foot that is on the ground, and then the three steps. The feet stay where they are put.
+            float up = ease(t, FOOT + 1, STOOD), half = place * 0.5F;
+            float walk = 0.42F * ease(t, STEP - 4, STEP + 1) + 0.5F * ease(t, STEP2 - 5, STEP2 + 1) + 0.08F * ease(t, CLOSE - 4, CLOSE);
+            float hip = place * (1 - walk) - LUNGE * Mth.sin((1 - up) * Mth.HALF_PI);
+            float r = Mth.lerp(ease(t, STEP - 5, STEP), place, half) - half * ease(t, CLOSE - 4, CLOSE), l = Mth.lerp(ease(t, STEP2 - 5, STEP2), place, 0);
+            float a = leg(r - hip), b = leg(l - hip);
+            d.pitch = 31 * (1 - ease(t, FOOT + 1, STOOD + 1)) + 7 * during(t, STOOD - 2, CLOSE + 3, 4);
+            float lean = d.pitch * Mth.DEG_TO_RAD;
+            d.y = HIP * Mth.cos(up < 1 ? a : Math.min(Math.abs(a), Math.abs(b))) - HIP * Mth.cos(lean);
+            d.z = hip - HIP * Mth.sin(lean);
+            d.st.rightLeg = -a * Mth.RAD_TO_DEG - d.pitch;
+            // The other leg is pulled out of the pit round the outside.
+            d.st.leftLeg = Mth.lerp(ease(t, STOOD - 3, STOOD), 24 * Mth.sin(up * Mth.PI), -b * Mth.RAD_TO_DEG - d.pitch);
+            d.st.leftApart = 34 * Mth.sin(up * Mth.PI);
+            // Heavy: over to the leg that stands.
+            float swing = during(t, STEP - 5, STEP, 2.5F), swing2 = during(t, STEP2 - 5, STEP2, 2.5F);
+            d.roll = -5 * swing + 5 * swing2;
+            float push = 1 - ease(t, FOOT, FOOT + 6);
+            right = ahead(d, false, 0.1F, hand) * push;
+            left = ahead(d, true, 0.1F, hand) * push;
+            d.st.rightSwing = d.st.rightSwing * push + (1 - push) * (18 * swing - 16 * swing2);
+            d.st.leftSwing = d.st.leftSwing * push + (1 - push) * (-18 * swing + 16 * swing2);
+            d.st.lift = d.st.leftOut = 13 * during(t, FOOT + 3, before - 1, 6);
+            d.st.headPitch = -d.pitch * 0.5F + 16 * during(t, FOOT - 1, STOOD + 2, 4) * part(t, FOOT, FOOT + 1);
+            // Loosens the neck while everything roars behind.
+            d.st.headTilt = 17 * during(t, CLOSE - 1, CLOSE + 4, 2) - 15 * during(t, CLOSE + 2, LICK, 2);
+            // One foot up, and down on the last flame. The eyes stay in front.
+            float foot = ease(t, LICK + 2.5F, LICK + 5.5F) * (1 - Flow.in(part(t, LICK + 6, LICK + 8)));
+            d.st.rightLeg -= 34 * foot;
+            d.roll -= 4 * foot;
+            d.st.leftOut += 10 * foot;
+            float calm = 1 - part(t, before - 1.5F, before), hit = wobble(t, SLAM, 1.6F, 0.6F), stomp = 0.9F * after(t, LICK + 8, 0.7F) + after(t, STEP, 0.7F) + after(t, STEP2, 0.7F) + 0.5F * after(t, CLOSE, 0.8F);
+            d.squash((0.05F * stomp + 0.04F * hit) * calm);
+        }
+        float heat = 1 - ease(t, STOOD, SLAM), burnt = 1 - ease(t, FOOT, SLAM);
+        // Dark, because all the light is behind it; what comes from below is laid over it in hell().
+        d.tint = Parts.mix(0xFFFFFF, 0x9A6044, 0.85F * heat);
+        // At night it is still the brightest thing around.
+        d.lit = 12 * heat + 5 * during(t, STEP2 - 4, SLAM, 3) * (1 - heat);
+        d.motion = new Held(right, left, 0, (c, p) -> {
+            boolean arm = c.limb == Skin.Limb.RIGHT_ARM || c.limb == Skin.Limb.LEFT_ARM;
+            // The arms are coal, and some of it still glows.
+            float coal = arm ? burnt * Flow.clamp((c.y - 0.5F + 3 * c.r1) / 4) : burnt * (c.r1 < 0.3F ? 0.6F : 0.12F);
+            p.tint = Parts.mix(p.tint, 0x2A1C1A, coal);
+            if (arm && burnt > 0.05F && c.r2 < 0.2F) { p.tint = Parts.mix(p.tint, 0xFF7A20, burnt); p.glow = 0.3F * burnt * (0.7F + 0.3F * Mth.sin(t * 0.5F + c.r3 * 9)); }
+        });
+        if (t >= before - 0.01F) d.rest();
+    }
+
+    /** Which way a leg points so that its foot is this far in front of the hip. */
+    private static float leg(float ahead) { return (float) Math.asin(Mth.clamp(ahead / HIP, -0.95F, 0.95F)); }
+
+    /** It begins like the other one: a hand, two pats. Then it thinks better of it. */
+    private void poke(float t, Room room, Doll d) {
+        d.gone = t < POKE - 1 || t > BACK + 3;
+        d.z = middle(room);
+        d.y = -1.74F;
+        float up = Flow.pop(part(t, POKE - 1, POKE + 2)) * (1 - Flow.in(part(t, BACK, BACK + 3))), over = ease(t, POKE + 1, POKE + 3.5F) * (1 - ease(t, BACK - 1, BACK + 1));
+        float pat = t > POKE + 3.5F && t < BACK - 1 ? Mth.sin((t - POKE - 3.5F) % 1.75F / 1.75F * Mth.PI) : 0;
+        float r = aside(d, false, Mth.lerp(over, 0.42F, 0.9F), Mth.lerp(over, -0.4F + 1.24F * up, 0.18F) + 0.32F * pat);
+        d.motion = new Held(r, 0, 8.2F, (c, p) -> p.tint = Parts.mix(p.tint, 0x3A2A26, 0.75F));
+    }
+
+    @Override void cut(PoseStack ps, Set s) { if (s.t < (big ? STOOD : LAND)) Cut.keep(ps, 0, 1, 0, 0); }
+
+    // ---- the camera -------------------------------------------------------------------------------
+
+    @Override void camera(float t, Room room, Cam c) {
+        if (!big) {
+            float low = 1 - ease(t, HEAVE - 1, LAND - 2);
+            c.y = -0.68F * low;
+            c.z = DUG * 0.7F * low;
+            c.near = 1 - 0.38F * low + 0.06F * during(t, HEAD - 2, HEAVE, 6);
+            c.shake = 0.02F * during(t, 0, BURST + 1, 5) + 0.05F * after(t, BURST, 0.4F) + 0.03F * after(t, SLAP, 0.6F) + 0.08F * after(t, LAND, 0.45F);
+            c.shake *= 1 - part(t, before, before + 5);
+            return;
+        }
+        float mid = middle(room), look = 1 - ease(t, GRAB - 3, GRAB + 6), climb = ease(t, GRAB - 3, GRAB + 6) * (1 - ease(t, FOOT + 2, STEP + 2)), start = 1 - ease(t, CRACK - 1, BREAK + 2), end = during(t, SLAM + 1, before + 6, 5);
+        c.z = mid * 0.6F * look + (front(room) + 0.1F) * climb;
+        // High enough to look into it, then down to whoever comes out.
+        c.y = (1.2F - 1.7F * start) * look - 0.5F * climb - 0.25F * end;
+        c.near = 1 - 0.12F * look - 0.27F * start - 0.34F * climb - 0.24F * end;
+        c.shake = 0.015F * during(t, 0, CRACK, 4) + 0.1F * after(t, CRACK, 0.35F) + 0.035F * part(t, CRACK + 3, BREAK) * (t < BREAK ? 1 : 0) + 0.16F * after(t, BREAK, 0.2F) + 0.1F * after(t, BREAK + 7, 0.25F)
+                + 0.05F * after(t, GRAB, 0.5F) + 0.05F * after(t, GRAB2, 0.5F) + 0.06F * after(t, FOOT, 0.5F) + 0.06F * after(t, STEP, 0.5F) + 0.06F * after(t, STEP2, 0.5F) + 0.24F * after(t, SLAM, 0.24F) + 0.05F * after(t, LICK + 8, 0.5F);
+        c.shake *= 1 - part(t, before, before + 5);
+    }
+
+    // ---- the ground -------------------------------------------------------------------------------
+
+    @Override void ground(PoseStack ps, VertexConsumer vc, Set s) { if (big) pit(ps, vc, s); else burrow(ps, vc, s); }
+
+    /** How far the hole of the mole is open. */
+    private static float dug(float t) {
+        return (0.42F * Flow.pop(part(t, BURST - 1, BURST + 2)) + 0.2F * Flow.pop(part(t, SECOND - 1, SECOND + 2)) + 0.24F * Flow.pop(part(t, HEAD - 1, HEAD + 2)) + 0.14F * Flow.pop(part(t, HEAVE, HEAVE + 2))) * (1 - ease(t, LAND - 1, LAND + 6));
+    }
+
+    private static Vector3f eye(Set s, float z) { return new Vector3f(s.eye.x, s.eye.y, s.flat ? s.eye.z : s.eye.z - z); }
+
+    private void burrow(PoseStack ps, VertexConsumer vc, Set s) {
+        float t = s.t, open = dug(t), fade = 1 - ease(t, before + 8, before + after - 2);
+        ps.pushPose();
+        ps.translate(0, 0, DUG);
+        Ground.cracks(ps, vc, 3, 7, 0.3F, 1.25F, part(t, 1, 8), 0.09F, s.light, (int) (200 * fade) << 24 | 0x2E1D10);
+        if (open > 0.03F) Ground.hole(ps, vc, eye(s, DUG), s.flat, Ground.jagged(0.6F * open, 0.1F, 9), 1.25F, s.light, (down, bottom, a, x, z) -> 0xFF000000 | Parts.mix(0xE0E0E0, 0x3A3230, down * 1.2F), Tex.COARSE_DIRT, Tex.HERE, Tex.DIRT, Tex.DIRT, Tex.COARSE_DIRT);
+        ps.popPose();
+        if (t >= HEAVE + 3 && t < before) Ground.shadow(ps, vc, 0, s.doll.z, 0.34F, 0.3F, Math.max(0, s.doll.y), s.light);
+    }
+
+    private void pit(PoseStack ps, VertexConsumer vc, Set s) {
+        float t = s.t, mid = middle(s.room), size = Math.min(1, (front(s.room) - rear(s.room)) / 3 + 0.25F), gone = part(t, before + 12, before + after - 3), grown = Flow.out(part(t, CRACK, CRACK + 7));
+        float hot = (1 - ease(t, SLAM + 6, before + 18)) * (0.85F + 0.15F * Mth.sin(t * 0.6F));
+        ps.pushPose();
+        ps.translate(0, 0, mid);
+        if (t < CRACK) Ground.cracks(ps, vc, 3, 7, 0.25F, 1, part(t, 1, 6), 0.09F, s.light, 0xC82E1D18);
+        // Dark at the edges, and inside runs the lava. It cools from the ends.
+        Ground.cracks(ps, vc, 11, s.few ? 7 : 10, 0.1F, 3.4F * size, grown, 0.3F, s.light, (at, side, x, z) -> (int) (245 * (1 - gone)) << 24 | (side > 0.6F ? 0x2A1A16 : 0x3A221C));
+        if (hot > 0.01F) {
+            ps.translate(0, 0.004F, 0);
+            Ground.cracks(ps, vc, 11, s.few ? 7 : 10, 0.1F, 3.4F * size, grown, 0.14F, Parts.BRIGHT, (at, side, x, z) -> {
+                float h = hot - 0.5F * at * (1 - hot);
+                return h < 0.12F || at > 0.8F ? 0 : 0xFF000000 | (h < 0.4F ? 0x8A2408 : at < 0.35F * hot + 0.1F ? 0xFFC23A : at < 0.75F * hot ? 0xFF8A1E : 0xE8500E);
+            });
+            ps.translate(0, -0.004F, 0);
+        }
+        Ground.Rim rim = rim(t, s.room);
+        if (rim.at(0) > 0.02F) Ground.hole(ps, vc, eye(s, mid), s.flat, rim, deep(t), Parts.BRIGHT, (down, bottom, a, x, z) -> 0xFF000000 | (bottom ? 0xFFFFFF : Parts.mix(0xA89088, 0xFFC088, down * 1.2F)),
+                Tex.LAVA, Tex.HERE, Tex.STONE, Tex.NETHERRACK, Tex.NETHERRACK, Tex.MAGMA);
+        ps.popPose();
+        // Where a foot has been it goes on glowing.
+        float place = front(s.room) + 0.3F;
+        print(ps, vc, s, -0.125F, place, FOOT);
+        print(ps, vc, s, 0.125F, place, STOOD - 1);
+        print(ps, vc, s, -0.125F, place / 2, STEP);
+        print(ps, vc, s, 0.125F, 0, STEP2);
+        print(ps, vc, s, -0.125F, 0, CLOSE);
+        if (t >= STOOD && t < before) Ground.shadow(ps, vc, 0, s.doll.z, 0.36F, 0.3F, 0, s.light);
+        if (t > SLAM && t < SLAM + 10) {
+            ps.pushPose();
+            ps.translate(0, Ground.OVER + 0.006F, mid);
+            float k = part(t, SLAM, SLAM + 10);
+            Ground.ring(ps, vc, 0.5F + 3.4F * Flow.out(k), 0.2F, 0, 1, s.light, (int) (150 * (1 - k)) << 24 | 0xFFDDB0);
+            ps.popPose();
+        }
+    }
+
+    /** How far down the lava is: it comes up when the ground breaks, sinks, and comes up again before it is shut in. */
+    private static float deep(float t) { return 1.45F - 0.95F * during(t, BREAK, GRAB + 2, 9) - 0.6F * during(t, STEP2 - 5, SLAM + 4, 6); }
+
+    private void print(PoseStack ps, VertexConsumer vc, Set s, float x, float z, int at) {
+        float age = s.t - at, fade = 1 - ease(s.t, before + 6 + (at - FOOT) * 0.3F, before + 22 + (at - FOOT) * 0.3F);
+        if (age < 0 || fade <= 0) return;
+        ps.pushPose();
+        ps.translate(x, Ground.OVER + 0.004F + (at - FOOT) * 0.0002F, z);
+        int cold = Parts.mix(0xFFFFFF, 0x6A4A40, part(age, 8, 36)), edge = (int) (230 * fade) << 24 | 0x2A1A16;
+        Ground.pixels(ps, vc, Tex.MAGMA, -0.19F, -0.19F, 0.19F, 0.19F, Parts.lit(s.light, (int) (15 - 10 * part(age, 8, 36))), (px, pz) -> Math.abs(px) < 0.125F && Math.abs(pz) < 0.125F ? (int) (255 * fade) << 24 | cold : Ground.grain(px + x, pz) < 0.5F ? edge : 0);
+        ps.popPose();
+    }
+
+    // ---- what flies -------------------------------------------------------------------------------
+
+    /** One pixel. */
+    private static final float P = 0.0625F;
+    private static final Tex[] EARTH = {Tex.DIRT, Tex.HERE, Tex.COARSE_DIRT, Tex.DIRT}, ROCK = {Tex.STONE, Tex.HERE, Tex.NETHERRACK, Tex.MAGMA, Tex.HERE};
+
+    @Override void solid(PoseStack ps, VertexConsumer vc, Set s) {
+        if (big) {
+            float mid = middle(s.room), front = front(s.room);
+            mound(ps, vc, s, mid, 0.75F, part(s.t, BREAK, BREAK + 3));
+            slabs(ps, vc, s);
+            fire(ps, vc, s);
+            scar(ps, vc, s);
+            lick(ps, vc, s);
+            burst(ps, vc, s, POKE, 8, 0, mid, 0.6F, 0.7F, false);
+            burst(ps, vc, s, BREAK, 24, 0, mid, 1.3F, 1.7F, true);
+            burst(ps, vc, s, SLAM, 26, 0, mid, 1.5F, 1.4F, true);
+            sparks(ps, vc, s, BREAK, mid);
+            sparks(ps, vc, s, SLAM, mid);
+            burst(ps, vc, s, GRAB, 5, -0.29F, front + 0.4F, 0.4F, 0.35F, true);
+            burst(ps, vc, s, GRAB2, 5, 0.29F, front + 0.4F, 0.4F, 0.35F, true);
+            burst(ps, vc, s, FOOT, 6, -0.12F, front + 0.4F, 0.5F, 0.3F, true);
+            burst(ps, vc, s, STEP, 6, -0.12F, front / 2, 0.5F, 0.3F, true);
+            burst(ps, vc, s, STEP2, 6, 0.12F, 0, 0.5F, 0.3F, true);
+            return;
+        }
+        float t = s.t;
+        mound(ps, vc, s, DUG, 1, 0.3F * ease(t, LAND, LAND + 7) + 0.7F * ease(t, before + 10, before + after - 3));
+        burst(ps, vc, s, BURST, 14, -0.1F, DUG, 0.8F, 1, false);
+        for (int i = 0; i < 3; i++) burst(ps, vc, s, PAT + 3 * i, 4, -0.95F, DUG, 0.3F, 0.4F, false);
+        burst(ps, vc, s, SECOND, 9, 0.2F, DUG, 0.7F, 0.8F, false);
+        burst(ps, vc, s, SLAP, 6, 0.95F, DUG, 0.4F, 0.5F, false);
+        burst(ps, vc, s, HEAD, 12, 0, DUG, 0.8F, 0.8F, false);
+        burst(ps, vc, s, HEAVE, 20, 0, DUG, 1, 1.4F, false);
+        shaken(ps, vc, s);
+        flower(ps, vc, s);
+    }
+
+    /** Crumbs that are thrown out in a bow from one place, jump once, lie there straight like blocks and sink away. */
+    private static void burst(PoseStack ps, VertexConsumer vc, Set s, int at, int n, float x, float z, float reach, float high, boolean rock) {
+        float age = s.t - at;
+        if (age <= 0 || age > 30) return;
+        for (int i = 0; i < n; i += s.few ? 2 : 1) {
+            float[] b = BITS[(i + at) % BITS.length];
+            float life = 7 + 6 * b[2] * (0.5F + 0.5F * high), k = Math.min(1, age / life), size = P * (b[3] < 0.4F ? 0.5F : b[3] < 0.8F || high < 0.6F ? (b[4] < 0.5F ? 0.5F : 1) : high < 1.5F ? 1.5F : 2), sink = ease(age, 15 + 6 * b[5], 22 + 8 * b[5]);
+            if (sink >= 1) continue;
+            float a = i * Mth.TWO_PI / n + b[1], far = reach * (0.35F + 0.9F * b[1]) * k, up = 4 * k * (1 - k) * high * (0.5F + 0.7F * b[2]) + hop(age, life, life + 4, 0.08F);
+            // Not into the lens.
+            if (Mth.cos(a) > 0.7F) far *= 0.7F;
+            ps.pushPose();
+            ps.translate(x + Mth.sin(a) * far, up + size - 2.1F * size * sink, z + Mth.cos(a) * far);
+            ps.mulPose(Axis.YP.rotation((1 - k) * (b[4] * 6 + 3)));
+            ps.mulPose(Axis.XP.rotation((1 - (1 - k) * (1 - k)) * Mth.TWO_PI));
+            Tex tex = (rock ? ROCK : EARTH)[i % (rock ? ROCK : EARTH).length];
+            Parts.cube(ps, vc, tex, size, tex == Tex.MAGMA ? Parts.lit(s.light, 15 - (int) Math.min(10, age * 0.5F)) : s.light, 0xFFFFFF);
+            ps.popPose();
+        }
+    }
+
+    /** Fire that is pressed out of the ground by a hit, up and to all sides. */
+    private void sparks(PoseStack ps, VertexConsumer vc, Set s, int at, float mid) {
+        float age = s.t - at;
+        if (age <= 0 || age > 16) return;
+        for (int i = 0; i < (s.few ? 10 : 28); i++) {
+            float[] b = BITS[i];
+            float k = age / (8 + 8 * b[2]), y = 0.1F + 4 * k * (1 - k) * (0.5F + 1.7F * b[3]);
+            if (k >= 1 || y > s.room.up()) continue;
+            ps.pushPose();
+            ps.translate(1.2F * (b[1] - 0.5F) + Mth.sin(b[0]) * 1.9F * Flow.out(k * 0.8F), y, mid + Mth.cos(b[0]) * 1.3F * Flow.out(k * 0.8F));
+            Parts.sprite(ps, vc, i % 2 == 0 ? Tex.FLAME : Tex.EMBER, 0, (0.1F + 0.1F * b[4]) * (1 - k * k), Parts.BRIGHT, 0xFFFFFFFF);
+            ps.popPose();
+        }
+    }
+
+    private static final int[] HITS = {BURST, PAT, PAT + 3, PAT + 6, SECOND, SLAP, HEAD, HEAVE, LAND}, BUMPS = {POKE, BACK, CRACK, CRACK + 6};
+
+    /** The heap: closed as long as nobody has come through, then a ring that every push makes wider. All of it blocks of earth with what grew on top. gone: how far it has sunk in. */
+    private void mound(PoseStack ps, VertexConsumer vc, Set s, float z, float size, float gone) {
+        float t = s.t, up = Flow.pop(part(t, 1, 8));
+        if (up <= 0.02F || gone >= 1) return;
+        float open = big ? 0.5F * Flow.pop(part(t, POKE - 1, POKE + 2)) * (1 - 0.8F * ease(t, BACK + 1, BACK + 4)) : Math.min(1, dug(Math.min(t, LAND - 1.5F)) * 1.05F), shut = big ? 0 : ease(t, LAND - 1, LAND + 6);
+        float tremble = 0.018F * during(t, 0, big ? CRACK : BURST + 2, 3) + (big ? 0.03F * part(t, CRACK, BREAK) : 0);
+        int n = s.few ? 10 : 18;
+        for (int i = 0; i < n; i++) {
+            float[] b = BITS[i];
+            boolean inner = i % 3 == 2;
+            float a = i * Mth.TWO_PI / n + 0.25F * b[1], shutR = inner ? 0.12F : 0.34F + 0.1F * b[2], openR = (inner ? 0.68F : 0.78F) + 0.14F * b[2], r = Mth.lerp(open * (1 - 0.8F * shut), shutR, openR) * size;
+            // In front it is lower, or it would hide the best part.
+            boolean front = Mth.cos(a) > 0.45F;
+            float w = P * (b[3] < 0.5F ? 2 : 3), h = P * (front ? 2 : inner ? 5 : b[4] < 0.5F ? 3 : 4), lift = 0;
+            // Every hit makes them jump, each one in its own way.
+            for (int at : big ? BUMPS : HITS) lift += hop(t, at, at + 4 + 3 * b[5], 0.05F + 0.16F * b[4]);
+            ps.pushPose();
+            ps.translate(Mth.sin(a) * r + tremble * Mth.sin(t * 2.7F + i), lift - h * (1 - up) - (h + P) * gone + (inner ? 2 * P * (1 - open) : 0) + 0.0007F * i + tremble * Mth.sin(t * 3.3F + i * 2), z + Mth.cos(a) * r * 0.88F);
+            ps.mulPose(Axis.XP.rotation(lift * 2.4F * (b[2] - 0.5F)));
+            ps.mulPose(Axis.ZP.rotation(lift * 2.4F * (b[5] - 0.5F)));
+            Parts.box(ps, vc, i % 4 == 0 ? Tex.COARSE_DIRT : Tex.DIRT, -w, -P, -w, w, h - P, w, s.light, 0xFFFFFF);
+            Parts.box(ps, vc, i % 3 == 1 ? Tex.DIRT : Tex.HERE, -w, h - P, -w, w, h, w, s.light, 0xFFFFFF);
+            ps.popPose();
+        }
+    }
+
+    /** What flies off when it shakes itself. */
+    private void shaken(PoseStack ps, VertexConsumer vc, Set s) {
+        for (int i = 0; i < BITS.length; i += s.few ? 3 : 1) {
+            float[] b = BITS[i];
+            float age = s.t - SHAKE - 7 * i / (float) BITS.length, life = 7 + 5 * b[2], k = age / life;
+            if (k <= 0 || k >= 1.8F) continue;
+            float a = Mth.sin(i * 2.1F) > 0 ? 0.4F + 1.5F * b[1] : -0.4F - 1.5F * b[1], j = Math.min(1, k), far = 0.28F + (0.7F + 0.8F * b[3]) * Flow.out(j * 0.9F), size = P * (b[4] < 0.7F ? 0.5F : 1), sink = part(k, 1.3F, 1.8F);
+            ps.pushPose();
+            ps.translate(Mth.sin(a) * far, (0.5F + 1.2F * b[5]) * (1 - j * j) + 0.9F * j * (1 - j) + size - 2.1F * size * sink, Mth.cos(a) * far * 0.7F);
+            ps.mulPose(Axis.YP.rotation(5 * (1 - j)));
+            ps.mulPose(Axis.XP.rotation(5 * (1 - j)));
+            Parts.cube(ps, vc, EARTH[i % 4], size, s.light, 0xFFFFFF);
+            ps.popPose();
+        }
+    }
+
+    /** A piece of the lawn comes up on top of the head, with its flower. The shaking throws it off, and it lands upright beside the hole. */
+    private void flower(PoseStack ps, VertexConsumer vc, Set s) {
+        float t = s.t, off = SHAKE + 3, down = off + 9, sway;
+        if (t < HEAD - 1 || t > before + after - 1) return;
+        ps.pushPose();
+        if (t < off) {
+            s.doll.limb(ps, Skin.Limb.HEAD);
+            float late = wobble(t, HEAD + 2, 1.2F, 0.25F) + 0.8F * wobble(t, LAND, 1.3F, 0.4F);
+            ps.translate(0, 0.5F - 8.2F * PIXEL * (1 - Flow.pop(part(t, HEAD, HEAD + 4))) + 0.12F * hop(t, LAND, LAND + 3, 1), 0);
+            sway = 24 * late + 14 * Mth.sin(t * 0.9F) * during(t, HEAD + 2, DUCK, 3);
+        } else {
+            float k = part(t, off, down), left = 1 - ease(t, before + after - 9, before + after - 1), hit = t < down ? 0 : 0.3F * wobble(t, down, 1.3F, 0.4F);
+            ps.translate(0.72F * k, Mth.lerp(k, 1.85F, 0) + 4 * k * (1 - k) * 0.9F - 0.62F * (1 - left), (DUG + 0.6F) * k);
+            ps.mulPose(Axis.ZP.rotationDegrees(-360 * Flow.smooth(k)));
+            ps.scale(1 + 0.5F * hit, 1 - hit, 1 + 0.5F * hit);
+            sway = 34 * wobble(t, down, 1.1F, 0.2F) + 5 * Mth.sin(t * 0.25F) * part(t, down, down + 8);
+        }
+        Parts.box(ps, vc, Tex.DIRT, -2 * P, 0, -2 * P, 3 * P, P, 2 * P, s.light, 0xFFFFFF);
+        Parts.box(ps, vc, Tex.PLAIN, -2 * P, P, -2 * P, 3 * P, 2 * P, 2 * P, s.light, 0x79B04A);
+        ps.translate(P / 2, 2 * P, 0);
+        ps.mulPose(Axis.ZP.rotationDegrees(sway));
+        Parts.box(ps, vc, Tex.PLAIN, -P / 2, 0, -P / 2, P / 2, 3 * P, P / 2, s.light, 0x4E8A2C);
+        Parts.box(ps, vc, Tex.PLAIN, P / 2, P, -P / 2, 3 * P / 2, 2 * P, P / 2, s.light, 0x5E9A34);
+        ps.translate(0, 3 * P, 0);
+        ps.mulPose(Axis.ZP.rotationDegrees(sway * 0.6F));
+        Parts.box(ps, vc, Tex.PLAIN, -3 * P / 2, 0, -P / 2, 3 * P / 2, P, P / 2, s.light, 0xFFD83A);
+        Parts.box(ps, vc, Tex.PLAIN, -P / 2, 0.001F, -3 * P / 2, P / 2, P - 0.001F, 3 * P / 2, s.light, 0xFFD83A);
+        Parts.box(ps, vc, Tex.PLAIN, -P / 2, P, -P / 2, P / 2, 1.5F * P, P / 2, s.light, 0xF29A1E);
+        ps.popPose();
+    }
+
+    private static final int SLABS = 12;
+
+    /** They go one after the other, those next to the camera last. */
+    private static float slabFalls(int i) { return BREAK + 3 + 3 * BITS[i][2] + 1.5F * (1 + Mth.cos(i * Mth.TWO_PI / SLABS)); }
+
+    /** Plates of the ground jump up, tip over the edge and slide in. They lie straight, like blocks, three on each side. */
+    private void slabs(PoseStack ps, VertexConsumer vc, Set s) {
+        float t = s.t;
+        if (t < BREAK - 1 || t > BREAK + 24) return;
+        Ground.Rim full = rim(BREAK + 14, s.room);
+        Cut.keep(ps, 0, 1, 0, 0);
+        for (int i = 0; i < SLABS; i++) {
+            float at = slabFalls(i), tip = part(t, at, at + 5), a = i * Mth.TWO_PI / SLABS, w = P * (BITS[i][3] < 0.5F ? 4 : 5), r = full.at(a);
+            if (tip >= 1) continue;
+            float jump = 0.16F * Flow.pop(part(t, BREAK - 1, BREAK + 3)) + 0.05F * Mth.sin(t * 2.4F + i * 2) * (1 - tip), turn = Math.round(a / Mth.HALF_PI) * 90;
+            ps.pushPose();
+            ps.translate(Mth.sin(a) * r * (0.85F - 0.25F * tip * tip), jump - 0.9F * tip * tip * tip, middle(s.room) + Mth.cos(a) * r * (0.85F - 0.25F * tip * tip));
+            ps.mulPose(Axis.YP.rotationDegrees(turn));
+            // The middle of the plate goes over the edge: from then on it is a slide.
+            ps.mulPose(Axis.XP.rotationDegrees(7 * Mth.sin(i * 3F) * part(t, BREAK, BREAK + 3) + 72 * tip * tip));
+            Parts.box(ps, vc, Tex.STONE, -w, -3 * P, -4 * P, w, 0, 4 * P, s.light, 0xFFFFFF);
+            Parts.box(ps, vc, Tex.HERE, -w, 0, -4 * P, w, P, 4 * P, s.light, 0xFFFFFF);
+            ps.popPose();
+        }
+        Cut.off();
+    }
+
+    /** How hard it burns: when it breaks open, behind whoever climbs, and once more behind the back. */
+    private static float roar(float t) { return Math.max(0.8F * during(t, BREAK + 2, BREAK + 11, 4), Math.max(0.55F * during(t, GRAB2 - 2, SLAM, 8), during(t, STEP2 - 6, SLAM, 4))); }
+
+    /** How high the lava shoots up, in blocks: at the breaking, and at the end once more. */
+    private static float geyser(float t) { return 3.4F * Flow.out(part(t, BREAK + 1, BREAK + 5)) * (1 - Flow.in(part(t, BREAK + 6, BREAK + 12))) + 3 * Flow.out(part(t, STEP2 - 3, STEP2 + 1)) * (1 - Flow.in(part(t, SLAM - 5, SLAM - 1))); }
+
+    private void fire(PoseStack ps, VertexConsumer vc, Set s) {
+        float t = s.t, hard = roar(t), mid = middle(s.room), high = Math.min(geyser(t), s.room.up() - 0.1F);
+        if (t < BREAK || t > SLAM + 3) return;
+        Ground.Rim rim = rim(Math.min(t, SLAM - 0.5F), s.room);
+        // Nothing burns under the ground or behind a wall.
+        Cut.keep(ps, 0, 1, 0, 0);
+        Cut.keep(ps, 1, 0, 0, -s.room.right());
+        Cut.keep(ps, -1, 0, 0, -s.room.left());
+        Cut.keep(ps, 0, 0, 1, -s.room.back());
+        Parts.airy = true;
+        if (high > 0.1F) spout(ps, vc, s, mid, high);
+        // The fire of the game, a block large, stands in the pit, and along its far edge on the ground.
+        for (int i = 0; i < (s.few ? 5 : 9) && hard > 0.02F; i++) {
+            float[] b = BITS[i];
+            float a = i * 2.4F, r = rim.at(a) * (i == 0 ? 0 : 0.4F + 0.3F * b[5]), top = 1.9F * hard * (0.75F + 0.25F * Mth.sin(t * 0.35F + i * 2)) * (0.7F + 0.5F * b[3]);
+            for (float y = top - 1; y > -1; y -= 0.875F) if (y + 1 < s.room.up()) flame(ps, vc, Mth.sin(a) * r, y, mid + Mth.cos(a) * r, 45);
+        }
+        float burns = Flow.pop(part(t, BREAK + 8, BREAK + 13)) * (1 - part(t, SLAM - 3, SLAM));
+        for (int i = 0; i < 7 && burns > 0.02F; i++) {
+            float a = Mth.PI + (i - 3) * 0.55F, r = rim.at(a) + 0.12F;
+            flame(ps, vc, Mth.sin(a) * r, -1 + (0.6F + 0.4F * BITS[i][2]) * burns, mid + Mth.cos(a) * r, 0);
+        }
+        // Lumps of lava jump up between it.
+        for (int i = 0; i < (s.few ? 8 : 20); i++) {
+            float[] b = BITS[i];
+            float k = (b[1] + t * (0.05F + 0.03F * b[2])) % 1, a = b[0], r = rim.at(a) * (0.2F + 0.5F * b[5]), y = 4 * k * (1 - k) * (0.5F + 1.9F * b[3]) * Math.max(0.3F, hard) - 0.15F, size = P * (b[4] < 0.4F ? 1 : b[4] < 0.85F ? 1.5F : 2);
+            if (y + size > s.room.up() || t < BREAK + 4 || t > SLAM - 1) continue;
+            ps.pushPose();
+            ps.translate(Mth.sin(a) * r, y, mid + Mth.cos(a) * r);
+            ps.mulPose(Axis.YP.rotation(b[4] * 6 + t * 0.2F));
+            ps.mulPose(Axis.XP.rotation(k * 7));
+            Parts.cube(ps, vc, Tex.LAVA, size, Parts.BRIGHT, 0xFFFFFF);
+            ps.popPose();
+        }
+        Parts.airy = false;
+        Cut.off();
+        // Embers go higher than the flames.
+        for (int i = 0; i < (s.few ? 8 : 26); i++) {
+            float[] b = BITS[i];
+            float k = (b[3] + t * (0.018F + 0.014F * b[4])) % 1, y = 0.1F + 3.6F * k;
+            if (y > s.room.up() || t > SLAM) continue;
+            ps.pushPose();
+            ps.translate(Mth.sin(b[0] + 2 * k) * (0.4F + 0.9F * b[2]), y, mid + Mth.cos(b[0] + 2 * k) * (0.3F + 0.6F * b[5]));
+            Parts.sprite(ps, vc, i % 3 == 0 ? Tex.FLAME : Tex.EMBER, 0, 0.1F * (1 - k) * part(t, BREAK + 2, BREAK + 6), Parts.BRIGHT, 0xFFFFFFFF);
+            ps.popPose();
+        }
+    }
+
+    private static void flame(PoseStack ps, VertexConsumer vc, float x, float y, float z, float turn) {
+        ps.pushPose();
+        ps.translate(x, y, z);
+        ps.mulPose(Axis.YP.rotationDegrees(turn));
+        for (int i = 0; i < 2; i++) {
+            Parts.card(ps, vc, Tex.FIRE, 0, -0.5F, 0, 0.5F, 1, Parts.BRIGHT, 0xFFFFFFFF);
+            ps.mulPose(Axis.YP.rotationDegrees(90));
+        }
+        ps.popPose();
+    }
+
+    /** A pillar of lava, of blocks that swell and shrink on their way up, and break up at the top. */
+    private void spout(PoseStack ps, VertexConsumer vc, Set s, float mid, float high) {
+        float t = s.t, slim = Math.min(1, (front(s.room) - rear(s.room)) / 2.4F);
+        int n = Mth.ceil(high / (6 * P));
+        for (int i = 0; i < n; i++) {
+            float y = high - (n - i) * 6 * P, k = i / (float) n, swell = Mth.sin(i * 1.9F - t * 1.3F);
+            int w = Math.max(1, Math.round((6 - 2.5F * k + 1.2F * swell) * slim));
+            ps.pushPose();
+            ps.translate(P * Math.round(1.4F * Mth.sin(i * 1.3F + t * 0.7F) * k), y, mid + P * Math.round(1.4F * Mth.cos(i * 1.7F + t * 0.6F) * k));
+            Parts.box(ps, vc, Tex.LAVA, -w * P, 0, -w * P, w * P, 6 * P, w * P, Parts.BRIGHT, i % 3 == 0 ? 0xFFFFFF : i % 3 == 1 ? 0xFFD8B0 : 0xF0B090);
+            ps.popPose();
+        }
+        // What falls back from the top, all round.
+        for (int i = 0; i < (s.few ? 5 : 12); i++) {
+            float[] b = BITS[i + 20];
+            float k = (b[1] + t * 0.09F) % 1, r = 0.2F + 0.9F * k * b[2] * slim, y = high * (1 - k * k) + 0.5F * k * (1 - k), size = P * (b[4] < 0.5F ? 1 : 2);
+            if (y + size > s.room.up()) continue;
+            ps.pushPose();
+            ps.translate(Mth.sin(b[0]) * r, y, mid + Mth.cos(b[0]) * r);
+            ps.mulPose(Axis.XP.rotation(k * 6));
+            Parts.cube(ps, vc, Tex.LAVA, size, Parts.BRIGHT, 0xFFFFFF);
+            ps.popPose();
+        }
+    }
+
+    /** Where the two sides have met, broken blocks stand up in a row. */
+    private void scar(PoseStack ps, VertexConsumer vc, Set s) {
+        float t = s.t;
+        if (t < SLAM - 1) return;
+        float up = Flow.pop(part(t, SLAM - 1, SLAM + 3)), sink = ease(t, before + 10, before + after - 3), wide = Math.min(1.35F, s.room.sides() - 0.15F);
+        for (int i = 0; i < 11; i++) {
+            float[] b = BITS[i];
+            float edge = Math.abs(i / 5F - 1), x = (i / 5F - 1) * wide, h = P * Math.round(2 + (1 - edge) * 4 + 2 * b[2]), w = P * (b[3] < 0.5F ? 2 : 3), lift = hop(t, SLAM + 1, SLAM + 6 + 3 * b[5], 0.1F + 0.2F * b[4]);
+            ps.pushPose();
+            ps.translate(x, -h * (1 - up) - (h + P) * sink + lift + 0.0007F * i, middle(s.room) + (i % 2 == 0 ? P : -P));
+            ps.mulPose(Axis.ZP.rotation(lift * 1.5F * (b[1] - 0.5F)));
+            boolean hot = i % 3 == 1;
+            Parts.box(ps, vc, hot ? Tex.MAGMA : i % 3 == 0 ? Tex.NETHERRACK : Tex.STONE, -w, -P, -w, w, h - P, w, hot ? Parts.lit(s.light, 14 - (int) (10 * part(t, SLAM + 6, before + 14))) : s.light, 0xFFFFFF);
+            Parts.box(ps, vc, hot ? Tex.MAGMA : Tex.HERE, -w, h - P, -w, w, h, w, s.light, 0xFFFFFF);
+            ps.popPose();
+        }
+    }
+
+    /** One small flame has got away: it comes up in front of the foot, dances, and is trodden out. */
+    private void lick(PoseStack ps, VertexConsumer vc, Set s) {
+        float t = s.t, up = Flow.pop(part(t, LICK - 1, LICK + 3)) * (1 - part(t, LICK + 6, LICK + 7.5F));
+        if (up <= 0.02F) return;
+        ps.pushPose();
+        ps.translate(-0.14F + 0.05F * Mth.sin(t * 1.1F), 0.22F * up + 0.05F * Math.abs(Mth.sin(t * 0.9F)), 0.24F);
+        Parts.sprite(ps, vc, Tex.FLAME, 0, 0.25F * up, Parts.BRIGHT, 0xFFFFFFFF);
+        ps.popPose();
+    }
+
+    // ---- smoke and dust ---------------------------------------------------------------------------
+
+    @Override void soft(PoseStack ps, VertexConsumer vc, Set s) {
+        if (!big) {
+            dust(ps, vc, s, BURST, 10, 0, DUG, 0.7F, 0.12F, 0xB08A60);
+            dust(ps, vc, s, HEAD, 10, 0, DUG, 0.7F, 0.12F, 0xB08A60);
+            dust(ps, vc, s, HEAVE, 16, 0, DUG, 1.1F, 0.15F, 0xB08A60);
+            dust(ps, vc, s, LAND, 14, 0, 0, 0.9F, 0.13F, 0xC8B090);
+            dust(ps, vc, s, LAND + 5, 10, 0, DUG, 0.8F, 0.13F, 0xB08A60);
+            dust(ps, vc, s, SHAKE + 3, 14, 0, 0, 1, 0.14F, 0xB08A60);
+            return;
+        }
+        float mid = middle(s.room), front = front(s.room);
+        smoke(ps, vc, s, mid);
+        hell(ps, vc, s);
+        dust(ps, vc, s, CRACK, 14, 0, mid, 1.2F, 0.14F, 0xB8A088);
+        dust(ps, vc, s, BREAK, 26, 0, mid, 2.2F, 0.22F, 0x8A7466);
+        dust(ps, vc, s, BREAK + 7, 20, 0, mid, 2.4F, 0.2F, 0x7A665A);
+        dust(ps, vc, s, GRAB, 6, -0.29F, front + 0.3F, 0.4F, 0.1F, 0xC8B090);
+        dust(ps, vc, s, GRAB2, 6, 0.29F, front + 0.3F, 0.4F, 0.1F, 0xC8B090);
+        dust(ps, vc, s, FOOT, 8, -0.12F, front + 0.3F, 0.6F, 0.11F, 0xC8B090);
+        dust(ps, vc, s, STEP, 8, -0.12F, front / 2, 0.6F, 0.11F, 0xC8B090);
+        dust(ps, vc, s, STEP2, 8, 0.12F, 0, 0.6F, 0.11F, 0xC8B090);
+        dust(ps, vc, s, SLAM, 40, 0, mid, 2.8F, 0.26F, 0x8A7466);
+        dust(ps, vc, s, LICK + 7, 14, -0.12F, 0.2F, 0.8F, 0.13F, 0x5A5452);
+    }
+
+    /** Thick smoke out of the pit, lit from below. */
+    private void smoke(PoseStack ps, VertexConsumer vc, Set s, float mid) {
+        float t = s.t, much = during(t, BREAK + 6, SLAM + 8, 8);
+        if (much <= 0.02F) return;
+        for (int i = 0; i < (s.few ? 8 : 30); i++) {
+            float[] b = BITS[i];
+            float k = (b[1] + t * (0.014F + 0.01F * b[2])) % 1, y = 0.5F + (1.6F + 2.2F * b[3]) * k;
+            if (y + 0.3F > s.room.up()) continue;
+            ps.pushPose();
+            ps.translate(Mth.sin(b[0]) * (0.7F + 0.7F * k), y, mid - 0.4F + Mth.cos(b[0]) * 0.5F);
+            Parts.sprite(ps, vc, Tex.PUFF, k, 0.2F + 0.25F * k, s.light, (int) (235 * much) << 24 | Parts.mix(0xB0522A, 0x54463E, k * 2.2F));
+            ps.popPose();
+        }
+    }
+
+    /** The light of the lava on whoever climbs out of it: from below, in steps of four pixels, less and less the higher it is. */
+    private void hell(PoseStack ps, VertexConsumer vc, Set s) {
+        float t = s.t, k = ease(t, GRAB - 3, GRAB) * (1 - ease(t, STOOD - 2, STEP2 + 2));
+        if (k <= 0.01F || t >= before) return;
+        Matrix4f back = new Matrix4f(ps.last().pose()).invert();
+        Vector3f at = new Vector3f();
+        Cut.keep(ps, 0, 1, 0, 0);
+        for (Skin.Limb limb : Skin.Limb.values()) {
+            if (limb == Skin.Limb.HEAD) continue;
+            boolean body = limb == Skin.Limb.BODY;
+            float wide = PIXEL * (body ? 4.3F : 2.3F), deep = PIXEL * 2.3F, out = body ? 0 : PIXEL;
+            ps.pushPose();
+            s.doll.limb(ps, limb);
+            if (s.doll.motion instanceof Held h) ps.translate(0, -h.out(limb) * PIXEL, 0);
+            // The arms hang a little outside of their joint.
+            float x = limb == Skin.Limb.RIGHT_ARM ? -out : limb == Skin.Limb.LEFT_ARM ? out : 0;
+            for (int i = 0; i < 3; i++) {
+                float y0 = -PIXEL * (4 * i + (body ? 4 : 2)), y1 = y0 + 4 * PIXEL;
+                back.transformPosition(ps.last().pose().transformPosition(at.set(0, y0 + 2 * PIXEL, 0)));
+                float a = 0.55F * (1 - part(at.y, 0.15F, 1));
+                Parts.glass(ps, vc, Tex.PLAIN, x - wide, y0, -deep, x + wide, y1, deep, Parts.BRIGHT, (int) (255 * a * k * (0.85F + 0.15F * Mth.sin(t * 0.7F))) << 24 | 0xFF6414);
+            }
+            ps.popPose();
+        }
+        Cut.off();
+    }
+
+    /** Small clouds of the game that roll away from a hit. */
+    private static void dust(PoseStack ps, VertexConsumer vc, Set s, int at, int n, float x, float z, float reach, float half, int rgb) {
+        float age = s.t - at;
+        if (age <= 0 || age > 24) return;
+        for (int i = 0; i < n; i += s.few ? 2 : 1) {
+            float[] b = BITS[(i * 3 + at) % BITS.length];
+            float k = age / (10 + 12 * b[2] * Math.min(1, reach / 2));
+            if (k >= 1) continue;
+            float a = i * Mth.TWO_PI / n + b[1], far = reach * (0.3F + 0.7F * Flow.out(k)) * (0.6F + 0.5F * b[1]) * (Mth.cos(a) > 0.6F ? 0.7F : 1);
+            ps.pushPose();
+            ps.translate(x + Mth.sin(a) * far, half + 0.3F * reach * k * b[4], z + Mth.cos(a) * far);
+            Parts.sprite(ps, vc, Tex.PUFF, k, half * (0.8F + 0.7F * b[3]), s.light, 0xE6000000 | (i % 2 == 0 ? rgb : Parts.mix(rgb, 0xFFFFFF, 0.18F)));
+            ps.popPose();
+        }
+    }
+
+    // ---- light ------------------------------------------------------------------------------------
+
+    @Override void shine(PoseStack ps, VertexConsumer vc, Set s, float unit, float strength) {
+        if (!big) return;
+        float t = s.t, mid = middle(s.room), open = open(t) * shut(t), hard = roar(t), beat = 0.85F + 0.15F * Mth.sin(t * 0.7F);
+        ps.pushPose();
+        ps.translate(0, 0, mid);
+        float cracks = part(t, CRACK, CRACK + 5) * (1 - ease(t, SLAM + 2, before + 14));
+        Glow.pool(ps, vc, 1.4F + 1.8F * cracks, HOT, (0.3F * cracks + 0.5F * after(t, CRACK, 0.3F) + 0.35F * open) * beat * strength);
+        ps.translate(0, 0.5F, 0);
+        Glow.add(ps, vc, unit * 1.6F, HOT, 0.22F * open * hard * strength);
+        Glow.add(ps, vc, unit * (1.4F + 1.4F * Flow.out((t - BREAK) / 6)), HOT, 0.45F * after(t, BREAK + 1, 0.4F) * strength);
+        Glow.add(ps, vc, unit * (2 + 2 * Flow.out((t - SLAM) / 5)), unit * 0.35F, HOT, 0.6F * after(t, SLAM, 0.4F) * strength);
+        ps.popPose();
+        float place = front(s.room) + 0.3F;
+        foot(ps, vc, s, unit, strength, -0.12F, place, FOOT);
+        foot(ps, vc, s, unit, strength, -0.12F, place / 2, STEP);
+        foot(ps, vc, s, unit, strength, 0.12F, 0, STEP2);
+        foot(ps, vc, s, unit, strength, -0.12F, 0, CLOSE);
+    }
+
+    private static void foot(PoseStack ps, VertexConsumer vc, Set s, float unit, float strength, float x, float z, int at) {
+        ps.pushPose();
+        ps.translate(x, 0.05F, z);
+        Glow.add(ps, vc, unit * 0.4F, unit * 0.22F, HOT, 0.7F * after(s.t, at, 0.12F) * strength);
+        ps.popPose();
+    }
+
+    @Override void sound(int t, Room room, Noise.At at) {
+        if (!big) {
+            if (t == 1 || t == 5) at.play(SoundEvents.ROOTED_DIRT_BREAK, 0.7F, 0.6F);
+            if (t == BURST) { at.play(SoundEvents.ROOTED_DIRT_BREAK, 1, 0.8F); at.play(SoundEvents.CHICKEN_EGG, 0.7F, 0.8F); }
+            if (t == PAT || t == PAT + 3 || t == PAT + 6) at.play(SoundEvents.GRASS_HIT, 1, 1 + 0.12F * (t - PAT) / 3);
+            if (t == SECOND) at.play(SoundEvents.ROOTED_DIRT_BREAK, 0.8F, 1);
+            if (t == SLAP) at.play(SoundEvents.GRASS_FALL, 1, 0.9F);
+            if (t == HEAD) { at.play(SoundEvents.CHICKEN_EGG, 1, 0.6F); at.play(SoundEvents.GRASS_BREAK, 1, 0.8F); }
+            if (t == HEAVE) { at.play(SoundEvents.SLIME_JUMP, 0.9F, 1.1F); at.play(SoundEvents.GRAVEL_BREAK, 1, 0.8F); }
+            if (t == LAND) at.play(SoundEvents.PLAYER_SMALL_FALL, 1, 1);
+            if (t == SHAKE) at.play(SoundEvents.WOLF_SHAKE, 0.9F, 1);
+            if (t == SHAKE + 12) at.play(SoundEvents.CHERRY_LEAVES_PLACE, 0.9F, 1.4F);
+            return;
+        }
+        if (t == 1) at.play(SoundEvents.ROOTED_DIRT_BREAK, 0.7F, 0.6F);
+        if (t == POKE) at.play(SoundEvents.ROOTED_DIRT_BREAK, 0.9F, 0.9F);
+        if (t == CRACK) { at.play(SoundEvents.DEEPSLATE_BREAK, 1, 0.5F); at.play(SoundEvents.WARDEN_HEARTBEAT, 1, 0.6F); }
+        if (t == BREAK) { at.play(SoundEvents.GENERIC_EXPLODE, 0.8F, 0.6F); at.play(SoundEvents.DEEPSLATE_BREAK, 1, 0.7F); }
+        if (t == BREAK + 6) at.play(SoundEvents.FIRECHARGE_USE, 1, 0.5F);
+        if (t == GRAB || t == GRAB2) at.play(SoundEvents.ANCIENT_DEBRIS_PLACE, 1, 0.7F);
+        if (t == PUSH + 2) at.play(SoundEvents.GRAVEL_BREAK, 0.8F, 0.6F);
+        if (t == FOOT || t == STEP || t == STEP2) { at.play(SoundEvents.NETHERITE_BLOCK_STEP, 1, 0.6F); at.play(SoundEvents.FIRE_EXTINGUISH, 0.15F, 1.6F); }
+        if (t == STEP2 - 3) at.play(SoundEvents.BLAZE_SHOOT, 0.6F, 0.5F);
+        if (t == SLAM) { at.play(SoundEvents.MACE_SMASH_GROUND_HEAVY, 1, 0.6F); at.play(SoundEvents.GENERIC_EXPLODE, 0.6F, 0.8F); }
+        if (t == LICK) at.play(SoundEvents.FIRECHARGE_USE, 0.3F, 1.8F);
+        if (t == LICK + 8) { at.play(SoundEvents.FIRE_EXTINGUISH, 0.7F, 1.3F); at.play(SoundEvents.PLAYER_SMALL_FALL, 1, 0.8F); }
+    }
+
+    // ---- the picture in the shop --------------------------------------------------------------------
+
+    /** Twelve by twelve pixels of ground with a hole in it, and a hand that comes out. */
+    @Override void icon(PoseStack ps, VertexConsumer vc, float t) {
+        float a = Math.max(0, t), u = 0.058F;
+        ps.pushPose();
+        ps.mulPose(Axis.XP.rotationDegrees(26));
+        ps.mulPose(Axis.YP.rotationDegrees(-28));
+        for (int side = 0; side < 4; side++) {
+            ps.pushPose();
+            ps.mulPose(Axis.YP.rotationDegrees(90 * side));
+            Parts.box(ps, vc, big ? Tex.NETHERRACK : Tex.DIRT, -6 * u, -7 * u, 4 * u, 4 * u, -4 * u, 6 * u, Parts.BRIGHT, 0xFFFFFF);
+            Parts.box(ps, vc, big ? Tex.BLACKSTONE : Tex.PLAIN, -6 * u, -4 * u, 4 * u, 4 * u, (side % 2 == 0 ? -3 : -2) * u, 6 * u, Parts.BRIGHT, big ? 0xFFFFFF : 0x79B04A);
+            ps.popPose();
+        }
+        Parts.airy = big;
+        Parts.box(ps, vc, big ? Tex.LAVA : Tex.COARSE_DIRT, -4 * u, -7 * u, -4 * u, 4 * u, -4.5F * u, 4 * u, Parts.BRIGHT, big ? 0xFFFFFF : 0x6A5A50);
+        Parts.airy = false;
+        ps.mulPose(Axis.ZP.rotationDegrees(-8 + 8 * Mth.sin(a * 0.5F)));
+        Parts.box(ps, vc, Tex.PLAIN, -1.5F * u, -6 * u, -1.5F * u, 1.5F * u, 2 * u, 1.5F * u, Parts.BRIGHT, big ? 0x4A3230 : 0x2FA39A);
+        Parts.box(ps, vc, Tex.PLAIN, -1.5F * u, 2 * u, -1.5F * u, 1.5F * u, 6 * u, 1.5F * u, Parts.BRIGHT, big ? 0x86594C : 0xE8B48C);
+        if (big) Parts.box(ps, vc, Tex.MAGMA, -1.53F * u, -6 * u, -1.53F * u, 1.53F * u, -2 * u, 1.53F * u, Parts.BRIGHT, 0xFFFFFF);
+        ps.popPose();
+    }
 }
