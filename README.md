@@ -54,9 +54,11 @@ Escape menu, "Wardrobe" (or a click on your own figure there), or the shirt on t
 
 How somebody arrives is theirs to choose: a **wind** that brings them, a **reveal** that appears on them, a **mark** that stays on the ground for eight seconds. The wind gives the other two their colours. Friends nearby see it, and leaving plays the wind backwards. Only looks, no advantage. Everybody has the petals and the chalk circle.
 
-- **Wardrobe**, page "Entrance": your own figure on a stage plays whatever you point at. A locked part says how to get it and how far you are.
+- **Wardrobe**: your own figure on a stage plays whatever you point at. A locked part says how to get it and how far you are.
 - **Earned:** Fireflies (3 days in a row), Exam Papers (5 quests), Wau Bulan (level 20), Dragon Fire (help to beat a dragon), Halo (sit through an assembly), Graduate (level 10), Tanjak (7th rank), Nakal (come out of jail), Teng-Teng (5 Gerak rides), Chop (5 letters), First Bell (the opening day, never again), Ong Mali and Pelita Raya (be online in their season), and one that nobody is told about.
 - **Weekend trader**, tab "Entrances": Desert Wind, Teh Tarik, Thunder, Wings, Batik, and Lion Dance around New Year. Four of them at a time, one a fifth cheaper, cash only.
+- **Specials:** seven whole scenes, each with an upgrade: Rise and Hell Gate, Parcel and Shipment, Gerak Ride and Red Carpet, Page Turner and Pop-Up Book, Gold Portal and Holiday, Milk and Milk Crown, Free Fall and Hero Landing. A Special replaces wind, reveal and mark; the mix is kept and comes back when it is taken off. The trader has them on the tab "Specials", some can be earned.
+- **Custom Animation:** the paper key in the lower left of the Wardrobe, held down, asks the admins for an own entrance. It costs real money, which the player has to tick before sending. The request is a ticket with its own tag in `/admin`.
 - Prices, seasons and the opening day: `config/skm4core/entrances.json` on the server, then `/trader reload`. **Put next year's dates for New Year and Raya in there.**
 - Operators: `/entrance give|learn|forget <player> <part|all>`, `list <player>`, `wear <player> <wind,reveal,mark>`. `give` hands out a bottle, as a prize.
 
