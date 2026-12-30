@@ -114,7 +114,7 @@ final class SceneCrawl extends Scene {
     private void dig(float t, Doll d) {
         d.gone = t < BURST - 1;
         float tuck = 8.2F * (1 - Flow.pop(part(t, HEAD, HEAD + 4))), right = 0, left = 0;
-        d.z = DUG;
+        d.z = t < HEAVE ? DUG : 0;
         if (t < HEAVE) {
             float out = Flow.pop(part(t, HEAD - 1, HEAD + 4)), duck = ease(t, DUCK, HEAVE - 1);
             d.y = -1.74F + 0.68F * out - 0.5F * duck + 0.05F * wobble(t, SLAP, 1.6F, 0.4F);

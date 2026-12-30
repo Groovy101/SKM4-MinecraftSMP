@@ -15,4 +15,5 @@ for (const f of fs.readdirSync(D).filter(n => n.endsWith('.java'))) if (/static 
 JS
 "$J/javac" -nowarn -proc:none -implicit:none -encoding UTF-8 -cp "build/classes/java/main;$libs" -d "$L" $(find src/main/java -name "*.java" | grep -v -F "$(cd "$S" && ls)" ) src/lab/java/dev/skm4/flow/*.java "$S"/*.java 2>&1 | grep -v '^Note\|warning' || true
 [ "${1:-}" = cost ] && exec "$J/java" -cp "$L;build/classes/java/main;$libs" dev.skm4.flow.Cost
+[ "${1:-}" = check ] && exec "$J/java" -cp "$L;build/classes/java/main;$libs" dev.skm4.flow.Check "$@"
 exec "$J/java" -Djava.awt.headless=true ${D:-} -cp "$L;build/classes/java/main;$libs" dev.skm4.flow.Lab "$@"

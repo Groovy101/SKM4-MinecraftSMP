@@ -131,7 +131,8 @@ final class SceneFall extends Scene {
         if (t < HIT) {
             float k = part(t, 8, HIT);
             d.gone = t < 8;
-            d.y = high(room, t);
+            // All the way down into the crouch.
+            d.y = high(room, t) - 0.58F * part(t, HIT - 3, HIT);
             d.pivot = 0.9F;
             d.z = -slant(room) * (1 - k);
             // Fist first.
