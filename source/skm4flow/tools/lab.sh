@@ -13,5 +13,6 @@ SRC="$S" node - <<'JS'
 const fs = require('fs'), D = 'src/main/java/dev/skm4/flow/';
 for (const f of fs.readdirSync(D).filter(n => n.endsWith('.java'))) if (/static final RenderType TYPE/.test(fs.readFileSync(D + f, 'utf8'))) fs.writeFileSync(process.env.SRC + '/' + f, fs.readFileSync(D + f, 'utf8').replace(/(static final RenderType (TYPE|PIXEL) = )[^;]*;/g, '$1null;').replace(/    private static RenderType type\([\s\S]*?\n    }\n/, '').replace(' extends RenderStateShard', '').replace('{ super("skm4flow", () -> {}, () -> {}); }', '{}'));
 JS
-"$J/javac" -nowarn -proc:none -implicit:none -encoding UTF-8 -cp "build/classes/java/main;$libs" -d "$L" $(find src/main/java -name "*.java" | grep -v -F "$(cd "$S" && ls)" ) src/lab/java/dev/skm4/flow/Lab.java "$S"/*.java 2>&1 | grep -v '^Note\|warning' || true
+"$J/javac" -nowarn -proc:none -implicit:none -encoding UTF-8 -cp "build/classes/java/main;$libs" -d "$L" $(find src/main/java -name "*.java" | grep -v -F "$(cd "$S" && ls)" ) src/lab/java/dev/skm4/flow/*.java "$S"/*.java 2>&1 | grep -v '^Note\|warning' || true
+[ "${1:-}" = cost ] && exec "$J/java" -cp "$L;build/classes/java/main;$libs" dev.skm4.flow.Cost
 exec "$J/java" -Djava.awt.headless=true ${D:-} -cp "$L;build/classes/java/main;$libs" dev.skm4.flow.Lab "$@"
