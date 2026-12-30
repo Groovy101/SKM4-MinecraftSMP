@@ -150,7 +150,7 @@ public final class Lab {
         flat = false;
         float pitch = Float.parseFloat(System.getProperty("pitch", o.scene() == Scene.NONE ? "14" : "9")), yaw = Float.parseFloat(System.getProperty("yaw", "200")) + ticks * (o.scene() == Scene.NONE ? .28F : .1F), dist = Float.parseFloat(System.getProperty("dist", o.scene() == Scene.NONE ? "5.4" : "" + o.scene().far()));
         // As in the game: the chest, moved by what the scene wants. The figure looks along z.
-        Scene.Cam c = new Scene.Cam(); if (ticks < o.scene().before + o.scene().after) o.scene().camera(ticks, Showing.room, c.rest()); dist *= c.near;
+        Scene.Cam c = new Scene.Cam().rest(); if (ticks < o.scene().before + o.scene().after) o.scene().camera(ticks, Showing.room, c.rest()); dist *= c.near;
         Vec3 look = Vec3.directionFromRotation(pitch, yaw), at = o.scene() == Scene.NONE ? new Vec3(0, 1.5, 0) : new Vec3(c.x + c.shake * Math.sin(ticks * 2.9), 1.27 + c.y + c.shake * Math.sin(ticks * 3.7 + 1), c.z), cam = at.subtract(look.scale(dist));
         F.set((float) look.x, (float) look.y, (float) look.z); F.cross(new Vector3f(0, 1, 0), R).normalize(); R.cross(F, U).normalize(); lens = H / 2F / (float) Math.tan(Math.toRadians(35)); Glow.face(R, U);
         java.util.Arrays.fill(depth, 0);

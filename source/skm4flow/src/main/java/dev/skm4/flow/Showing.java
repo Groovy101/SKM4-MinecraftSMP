@@ -127,7 +127,7 @@ final class Showing {
         ps.pushPose();
         d.place(ps);
         Doll.model(ps);
-        Skin.draw(ps, vc, cells, d.cubes(), light, d.st, Skin.Look.PLAIN);
+        Skin.draw(ps, vc, cells, d.cubes(), d.lit < 1 ? light : Parts.lit(light, Math.min(15, (int) d.lit)), d.st, Skin.Look.PLAIN);
         ps.popPose();
     }
 

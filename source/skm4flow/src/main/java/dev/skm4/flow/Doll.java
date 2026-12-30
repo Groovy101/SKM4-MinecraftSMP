@@ -18,6 +18,8 @@ final class Doll {
     Skin.Stance st;
     /** white: like milk or paper, 0 to 1. glow: white and shining by itself, 0 to 1. tint: a colour over the skin. */
     float white, glow;
+    /** How brightly something next to it shines on it, 0 to 15, for the night: a fire, a beach. */
+    float lit;
     int tint;
     /** Hides or moves the single cubes of the skin; see Skin.Motion. */
     Skin.Motion motion;
@@ -28,7 +30,7 @@ final class Doll {
 
     /** Back to standing there. */
     Doll rest() {
-        x = y = z = yaw = pitch = roll = pivot = white = glow = 0;
+        x = y = z = yaw = pitch = roll = pivot = white = glow = lit = 0;
         sx = sy = sz = 1;
         st = new Skin.Stance();
         tint = 0xFFFFFF;
