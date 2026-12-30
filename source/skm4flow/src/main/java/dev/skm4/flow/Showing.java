@@ -176,6 +176,7 @@ final class Showing {
         g.flush();
         PoseStack ps = g.pose();
         ps.pushPose();
+        base = ps.last();
         ps.translate(x, y, z);
         ps.scale(block, -block, block);
         ps.mulPose(Axis.XP.rotationDegrees(tilt));
@@ -184,7 +185,12 @@ final class Showing {
         return ps;
     }
 
+    private static PoseStack.Pose base;
+
     private static void end(PoseStack ps) {
+        Scene.done();
+        // Also what is left open when something went wrong.
+        while (ps.last() != base && !ps.clear()) ps.popPose();
         ps.popPose();
         Lighting.setupFor3DItems();
     }

@@ -85,11 +85,12 @@ final class Bodies {
     /** A scene that is running: with the figure until it lands, and then what is left of it. */
     private static final class Play {
         final UUID id; final Scene scene; final Room room; final float yaw, scale; final Scene.Set set = new Scene.Set();
-        Vec3 pos;
+        /** begun: where the player stood at the beginning. */
+        Vec3 pos, begun;
         int age;
 
         Play(Body b, AbstractClientPlayer p, Outfit o) {
-            id = b.id; scene = o.scene(); pos = b.pos; yaw = b.yaw; scale = b.scale;
+            id = b.id; scene = o.scene(); pos = begun = b.pos; yaw = b.yaw; scale = b.scale;
             Room r = Room.of(p.level(), pos, yaw, p);
             room = scale == 1 ? r : new Room(r.up() / scale, r.front() / scale, r.back() / scale, r.left() / scale, r.right() / scale);
             set.seed = id.getLeastSignificantBits() ^ p.level().getGameTime() / 20;
@@ -248,6 +249,16 @@ final class Bodies {
         return (p.getPose() == Pose.STANDING || p.getPose() == Pose.CROUCHING) && !p.isPassenger() && !p.isInvisible() && !p.isSpectator() && !p.isDeadOrDying() && !Disguise.on(p);
     }
 
+    /**
+     * A special entrance takes up to five seconds, and so long nobody else sees the player. Whoever already walks away, hits or is hit does not wait for the end of it: then
+     * they have to be seen.
+     */
+    private static boolean busy(Body b, AbstractClientPlayer p) {
+        if (b.play == null || b.age < 4 || Arrival.rests(b.id)) return false;
+        double x = p.getX() - b.play.begun.x, z = p.getZ() - b.play.begun.z;
+        return p.hurtTime > 0 || p.swinging || x * x + z * z > 0.8 * 0.8;
+    }
+
     static boolean gather(AbstractClientPlayer p) {
         if (!fits(p)) return false;
         Body b = new Body(p, true);
@@ -321,13 +332,14 @@ final class Bodies {
             Body b = it.next();
             boolean rests = Arrival.rests(b.id);
             if (b.gather) {
-                if (mc.level.getPlayerByUUID(b.id) instanceof AbstractClientPlayer p && stillFits(p)) b.follow(p);
+                if (mc.level.getPlayerByUUID(b.id) instanceof AbstractClientPlayer p && stillFits(p) && !busy(b, p)) b.follow(p);
                 else {
                     it.remove();
                     PLAYS.remove(b.play);
                     if (b.id.equals(mc.player.getUUID())) Arrival.popped();
                     continue;
                 }
+                if (b.play != null && (rests || b.age < 4)) b.play.begun = b.pos;
                 if (rests) continue;
                 if (b.play == null) Noise.gather(Style.of(b.id).wind(), b.age, Noise.at(b.pos)); else b.play.pos = b.pos;
             } else if (b.age == 6) {
