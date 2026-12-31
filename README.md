@@ -160,6 +160,16 @@ The server checks every player's game for x-ray, from a mod or a resource pack. 
 - **He needs a place once:** stand where the middle of his tent should be, look the way its front should look, `/trader place`. Flat ground, 11 blocks across and 6 deep, 5 blocks of air above.
 - `/trader start` lets him ride in at any time, `/trader open` opens his shop by day, `/trader stop` sends him away, `/trader auto` goes back to the real clock. Times, goods and what he says: `config/skm4core/trader.json` on the server, then `/trader reload`.
 
+
+## Two sellers in the school
+
+Part of SKM4 Core. Both are closed until an operator opens them. New goods for both every day at 9 pm, Malaysian time, each piece once per player and day.
+
+- **Bang Kelam** sells six modded weapons a day out of his coat (RM900 to RM6,000), in another disguise every day. Weapons from his list hit 5, 10 or 15% harder, depending on their price, wherever a player got them. When a guard comes near he shuts the coat.
+- **Cik Delima** sells eight pieces of jewelry a day in her tent (RM120 to RM4,800). A player can wear each piece only once, and all jewelry together adds at most 20% damage.
+- `/seller kelam open` and `/seller delima open` open the shops, `close` closes them, `here` puts the seller where you stand, looking the way you look.
+- Places: `config/skm4core/sellers.json` on the server, then `/seller reload`. The goods are in the jar, under `data/skm4core/sellers`.
+
 ## What villagers may not sell
 
 - No villager and no wandering trader sells Mending, Infinity, Silk Touch, Fortune, Looting, Swift Sneak, Soul Speed, Wind Burst, Vein Mining or Money Mending, neither as a book nor on gear. Other enchanted books go up to level 2. So a caught librarian is no book farm. The strong books come from loot, fishing, the enchanting table (not Mending) and the weekend trader.
