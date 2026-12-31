@@ -17,7 +17,7 @@ import java.util.function.IntConsumer;
 
 /** The window of a speaker, a stand or the console. The console also has the songs. */
 final class DeviceScreen extends Screen {
-    private static final int PAPER = 0xFFF3E7CF, EDGE = 0xFF6B4A2B, INK = 0xFF4A3220, PALE = 0xFF9A7F5F, ROW = 12;
+    private static final int PAPER = 0xFFF3E7CF, EDGE = 0xFF6B4A2B, INK = 0xFF4A3220, PALE = 0xFF9A7F5F, RED = 0xFFC0392B, ROW = 12, CROSS = 14;
     private final Net.Open device;
     private final Kind kind;
     private String zone;
@@ -81,10 +81,18 @@ final class DeviceScreen extends Screen {
             boolean here = now != null && now.title().equals(t.title()), under = mx >= listX && mx < listX + listW && my >= ry && my < ry + ROW;
             if (here || under) g.fill(listX, ry, listX + listW, ry + ROW, here ? 0xFFF2C46B : 0xFFF5E6C8);
             boolean asked = t.id().equals(sure);
-            String time = asked ? Net.msg("sure").getString() : under && added(t) && mx >= listX + listW - 34 ? Net.msg("delete").getString() : t.seconds() > 3600 ? Net.msg("endless").getString() : time(t.seconds());
-            int tw = font.width(time);
+            boolean cross = added(t), onCross = cross && under && mx >= listX + listW - CROSS;
+            if (asked) g.fill(listX, ry, listX + listW, ry + ROW, 0xFFF3C9BF);
+            String time = asked ? Net.msg("sure").getString() : t.seconds() > 3600 ? Net.msg("endless").getString() : time(t.seconds());
+            int tw = font.width(time) + (cross ? CROSS - 3 : 0);
             g.drawString(font, font.plainSubstrByWidth((t.own() ? "* " : "") + t.title(), listW - tw - 10), listX + 3, ry + 2, t.own() ? 0xFF8A3A12 : INK, false);
-            g.drawString(font, time, listX + listW - tw - 5, ry + 2, asked || under && added(t) && mx >= listX + listW - 34 ? 0xFFC0392B : PALE, false);
+            g.drawString(font, time, listX + listW - tw - 5, ry + 2, asked ? RED : PALE, false);
+            if (cross) {                                             // always there, so that everybody sees how a song goes away again
+                int bx = listX + listW - CROSS;
+                g.fill(bx, ry + 1, bx + 10, ry + 11, asked || onCross ? RED : 0xFFE3B9AC);
+                g.drawString(font, "x", bx + 3, ry + 2, asked || onCross ? 0xFFFFFFFF : RED, false);
+                if (onCross && !asked) setTooltipForNextRenderPass(Net.msg("delete"));
+            }
         }
         int all = tracks.size(), seen = listH / ROW;
         if (all > seen) { int bar = Math.max(10, listH * seen / all), at = (listH - bar) * scroll / (all - seen); g.fill(listX + listW - 2, listY + at, listX + listW, listY + at + bar, PALE); }
@@ -110,9 +118,10 @@ final class DeviceScreen extends Screen {
             int i = (int) (my - listY) / ROW + scroll;
             if (i >= tracks.size()) return true;
             Net.Track t = tracks.get(i);
-            if (added(t) && mx >= listX + listW - 34) { if (t.id().equals(sure)) press(Net.DELETE, 0, t.id()); sure = t.id().equals(sure) ? "" : t.id(); return true; }
+            if (added(t) && mx >= listX + listW - CROSS) { if (t.id().equals(sure)) press(Net.DELETE, 0, t.id()); sure = t.id().equals(sure) ? "" : t.id(); return true; }
+            boolean asked = t.id().equals(sure);
             sure = "";
-            press(Net.PLAY, 0, t.id());
+            if (!asked) press(Net.PLAY, 0, t.id());          // beside the x while it asks: no, so don't remove it, and don't play it either
             return true;
         }
         return super.mouseClicked(mx, my, button);

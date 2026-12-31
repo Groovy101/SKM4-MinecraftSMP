@@ -186,11 +186,21 @@ SKM4 TV (`source/skm4tv/README.md`): a small TV and a big one. Channel 1 plays t
 
 YouTube and Twitch play on the TV itself with MCEF (Modrinth, only for players). A player presses PLAY ON THE TV in the remote once; the browser (124 MB) is loaded then, never at the start of the game. Without that, links open in the player's own browser. The browser is Chromium 116 of 2023 and gets no security updates, so the mod lets it open only the two embedded players and nothing else. `config/mcef/mcef.properties` belongs to the pack.
 
+## Building tools, school and cats
+
+Part of SKM4 Core.
+
+- **Effortless Building** (lines, walls, mirrors) works only for operators and for builders (`/role`), after the password and on land where they may build. The server refuses everybody else, and the menu does not open for them.
+- **Using things on claimed land:** FTB Chunks refused every click of a player who held a block, also on doors and chests that everybody may use. The block is now taken out of the hand for the time of the click, so everything can be used as with an empty hand; placing is refused as before. The game's own spawn protection leaves the land of the server team at the spawn to its claim.
+- **Red beam after a death:** FTB Chunks drew a "death waypoint" up to the sky that nobody could remove without its map. It is gone; the death point on Xaero's maps stays.
+- **Key B** is for the backpack. Once per install, anything else on B goes back to the pack's layout.
+- **Cats' eyes:** Cat Fighting's cat model does not show the eyes that Fresh Animations keeps apart from the skins, so they are painted back on.
+
 ## Speakers, microphones and the PA device
 
 SKM4 Sound (`source/skm4sound/README.md`): speakers, microphone stands, a wireless microphone, a music console and a PA device. Every device belongs to a zone (Arena, Dewan, School), and what is said or played there comes out of that zone's speakers; the PA device talks to all of them, with a chime before and after. Voices go through Simple Voice Chat. Everybody can talk through them; the music console and the settings are for operators and names from `/sound allow`. Staff hand out the wireless microphones. `/sound off` silences all of it. Players and server need the mod.
 
-Every player can turn the music down for themselves in the voice chat settings, under volumes: "SKM4 music". Staff add own mp3 and wav files at the console (button or drag and drop). They lie on the server only, never in this pack.
+Every player can turn the music down for themselves in the voice chat settings, under volumes: "SKM4 music". Staff add own mp3 and wav files at the console (button or drag and drop). The red x at the end of a row, pressed twice, takes a song away again. They lie on the server only, never in this pack.
 
 ## Cameras and holograms (admins)
 

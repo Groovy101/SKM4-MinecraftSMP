@@ -51,7 +51,7 @@
   "msg.skm4sound.sending": "%2$s%%: %1$s",
   "msg.skm4sound.added": "Added: %s",
   "msg.skm4sound.not_added": "%1$s: %2$s",
-  "msg.skm4sound.delete": "delete",
-  "msg.skm4sound.sure": "sure?",
+  "msg.skm4sound.delete": "Remove this song",
+  "msg.skm4sound.sure": "remove? click x",
   "msg.skm4sound.pa_pause": "The next announcement can start in %s s"
 }
