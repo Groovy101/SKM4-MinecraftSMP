@@ -186,6 +186,12 @@ SKM4 TV (`source/skm4tv/README.md`): a small TV and a big one. Channel 1 plays t
 
 YouTube and Twitch play on the TV itself with MCEF (Modrinth, only for players). A player presses PLAY ON THE TV in the remote once; the browser (124 MB) is loaded then, never at the start of the game. Without that, links open in the player's own browser. The browser is Chromium 116 of 2023 and gets no security updates, so the mod lets it open only the two embedded players and nothing else. `config/mcef/mcef.properties` belongs to the pack.
 
+## Speakers, microphones and the PA device
+
+SKM4 Sound (`source/skm4sound/README.md`): speakers, microphone stands, a wireless microphone, a music console and a PA device. Every device belongs to a zone (Arena, Dewan, School), and what is said or played there comes out of that zone's speakers; the PA device talks to all of them, with a chime before and after. Voices go through Simple Voice Chat. Only operators and names from `/sound allow` can use the devices. `/sound off` silences all of it. Players and server need the mod.
+
+Every player can turn the music down for themselves in the voice chat settings, under volumes: "SKM4 music". Staff add own mp3 and wav files at the console (button or drag and drop). They lie on the server only, never in this pack.
+
 ## Cameras and holograms (admins)
 
 SKM4 CCTV: cameras with name and passcode, live pictures on TVs and on the SKeMa PC. `/cctv place|pair|layout|viewer|stats`. SKM4 Holo: a table that shows an area live as a hologram, and a projector for a figure, an item, a clock or a text. `/holo area|table|projector|info`. Players and server need both.

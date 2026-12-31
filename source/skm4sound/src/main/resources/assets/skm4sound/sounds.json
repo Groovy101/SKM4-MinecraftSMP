@@ -1,0 +1,20 @@
+{
+ "pa_open": {
+  "subtitle": "subtitles.skm4sound.chime",
+  "sounds": [
+   {
+    "name": "skm4sound:pa_open",
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "pa_close": {
+  "subtitle": "subtitles.skm4sound.chime",
+  "sounds": [
+   {
+    "name": "skm4sound:pa_close",
+    "attenuation_distance": 64
+   }
+  ]
+ }
+}

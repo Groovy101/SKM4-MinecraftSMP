@@ -1,0 +1,8 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "dev.skm4.sound.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["TalkKeyMixin"],
+  "injectors": { "defaultRequire": 0 }
+}

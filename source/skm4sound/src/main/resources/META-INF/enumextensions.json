@@ -1,0 +1,10 @@
+{
+  "entries": [
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "SKM4SOUND_MICROPHONE",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": { "class": "dev/skm4/sound/client/Pose", "field": "MICROPHONE" }
+    }
+  ]
+}

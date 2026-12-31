@@ -1,0 +1,100 @@
+{
+ "variants": {
+  "face=wall,facing=north,lit=false": {
+   "model": "skm4sound:block/speaker_wall",
+   "y": 0
+  },
+  "face=wall,facing=north,lit=true": {
+   "model": "skm4sound:block/speaker_wall_on",
+   "y": 0
+  },
+  "face=wall,facing=east,lit=false": {
+   "model": "skm4sound:block/speaker_wall",
+   "y": 90
+  },
+  "face=wall,facing=east,lit=true": {
+   "model": "skm4sound:block/speaker_wall_on",
+   "y": 90
+  },
+  "face=wall,facing=south,lit=false": {
+   "model": "skm4sound:block/speaker_wall",
+   "y": 180
+  },
+  "face=wall,facing=south,lit=true": {
+   "model": "skm4sound:block/speaker_wall_on",
+   "y": 180
+  },
+  "face=wall,facing=west,lit=false": {
+   "model": "skm4sound:block/speaker_wall",
+   "y": 270
+  },
+  "face=wall,facing=west,lit=true": {
+   "model": "skm4sound:block/speaker_wall_on",
+   "y": 270
+  },
+  "face=floor,facing=north,lit=false": {
+   "model": "skm4sound:block/speaker_floor",
+   "y": 0
+  },
+  "face=floor,facing=north,lit=true": {
+   "model": "skm4sound:block/speaker_floor_on",
+   "y": 0
+  },
+  "face=floor,facing=east,lit=false": {
+   "model": "skm4sound:block/speaker_floor",
+   "y": 90
+  },
+  "face=floor,facing=east,lit=true": {
+   "model": "skm4sound:block/speaker_floor_on",
+   "y": 90
+  },
+  "face=floor,facing=south,lit=false": {
+   "model": "skm4sound:block/speaker_floor",
+   "y": 180
+  },
+  "face=floor,facing=south,lit=true": {
+   "model": "skm4sound:block/speaker_floor_on",
+   "y": 180
+  },
+  "face=floor,facing=west,lit=false": {
+   "model": "skm4sound:block/speaker_floor",
+   "y": 270
+  },
+  "face=floor,facing=west,lit=true": {
+   "model": "skm4sound:block/speaker_floor_on",
+   "y": 270
+  },
+  "face=ceiling,facing=north,lit=false": {
+   "model": "skm4sound:block/speaker_ceiling",
+   "y": 0
+  },
+  "face=ceiling,facing=north,lit=true": {
+   "model": "skm4sound:block/speaker_ceiling_on",
+   "y": 0
+  },
+  "face=ceiling,facing=east,lit=false": {
+   "model": "skm4sound:block/speaker_ceiling",
+   "y": 90
+  },
+  "face=ceiling,facing=east,lit=true": {
+   "model": "skm4sound:block/speaker_ceiling_on",
+   "y": 90
+  },
+  "face=ceiling,facing=south,lit=false": {
+   "model": "skm4sound:block/speaker_ceiling",
+   "y": 180
+  },
+  "face=ceiling,facing=south,lit=true": {
+   "model": "skm4sound:block/speaker_ceiling_on",
+   "y": 180
+  },
+  "face=ceiling,facing=west,lit=false": {
+   "model": "skm4sound:block/speaker_ceiling",
+   "y": 270
+  },
+  "face=ceiling,facing=west,lit=true": {
+   "model": "skm4sound:block/speaker_ceiling_on",
+   "y": 270
+  }
+ }
+}

@@ -1,0 +1,38 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="skm4sound"
+version="${version}"
+displayName="SKM4 Sound"
+authors="SKM4 server team"
+description='''
+Speakers, microphones, a music console and the PA device of the school. Voices travel through Simple Voice Chat and come out of the speakers.
+'''
+# The arm that holds a microphone to the mouth.
+enumExtensions="META-INF/enumextensions.json"
+
+[[mixins]]
+config="skm4sound.mixins.json"
+
+[[dependencies.skm4sound]]
+modId="neoforge"
+type="required"
+versionRange="[21.1,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.skm4sound]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.skm4sound]]
+modId="voicechat"
+type="required"
+versionRange="[1.21.1-2.6,)"
+ordering="AFTER"
+side="BOTH"
