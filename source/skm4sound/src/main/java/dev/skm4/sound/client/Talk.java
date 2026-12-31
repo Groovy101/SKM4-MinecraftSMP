@@ -53,11 +53,16 @@ public final class Talk {
     }
     static float raised(float part) { float t = Mth.lerp(part, was, up); return t * t * (3 - 2 * t); }
 
+    /** The voice chat's mute switch only counts for those who talk without a key. With push to talk it does nothing, but it is on from the start and the api reports it all the same. */
+    static boolean muted(VoicechatClientApi api) {
+        return api.isMuted() && "VOICE".equalsIgnoreCase(api.getClientConfig().getString("microphone_activation_type", "VOICE"));
+    }
+
     static void draw(GuiGraphics g, DeltaTracker d) {
         Minecraft mc = Minecraft.getInstance();
         if (air.how() == 0 || mc.player == null || mc.options.hideGui) return;
         VoicechatClientApi api = Out.api();
-        Component trouble = api == null || api.isDisconnected() ? Net.msg("voice_gone") : api.isDisabled() ? Net.msg("voice_off") : api.isMuted() ? Net.msg("voice_muted") : null;
+        Component trouble = api == null || api.isDisconnected() ? Net.msg("voice_gone") : api.isDisabled() ? Net.msg("voice_off") : muted(api) ? Net.msg("voice_muted") : null;
         boolean blink = air.open() && (mc.player.tickCount / 10 & 1) == 0;
         Component sign = Net.msg(air.open() ? "on_air" : "wait"), where = trouble != null ? trouble : air.how() == 3 ? Net.msg(air.open() ? "everywhere" : "chime") : Component.literal(air.zone());
         int w = Math.max(mc.font.width(sign) + 16, mc.font.width(where)) + 14, x = (g.guiWidth() - w) / 2, y = 44;           // below the box that names the block one looks at
