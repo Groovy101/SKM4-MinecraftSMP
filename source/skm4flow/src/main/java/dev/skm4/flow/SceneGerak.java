@@ -19,7 +19,12 @@ final class SceneGerak extends Scene {
     SceneGerak(boolean big) {
         super(big ? "redcarpet" : "gerak", big ? 106 : 66, big ? 40 : 24);
         this.big = big;
+        out = big ? new Star() : new Pillion();
     }
+
+    private final Scene out;
+
+    @Override Scene exit() { return out; }
 
     // ---- the ride: when -----------------------------------------------------------------------------
 
@@ -249,16 +254,23 @@ final class SceneGerak extends Scene {
     /** The scooter, with who drives it. */
     private void scooter(PoseStack ps, VertexConsumer vc, Set s) {
         float t = s.t;
-        int l = s.light, glow = Parts.lit(l, 15);
         ps.pushPose();
         walls(ps, s.room);
         ride(ps, t, s.room);
-        float turn = (rideX(t, s.room) - halt(s.room)) / (3.5F * P * small(s.room));
+        // The front wheel stands still in the brake.
+        bike(ps, vc, s, (rideX(t, s.room) - halt(s.room)) / (3.5F * P * small(s.room)), t > BRAKE + 1 && t < OFF, t > BRAKE && t < 30);
+        driver(ps, vc, s);
+        ps.popPose();
+        Cut.off();
+    }
+
+    /** The scooter alone, in its own pose. turn: how far its wheels are turned, stuck: the front one is not, red: the brake light. */
+    private static void bike(PoseStack ps, VertexConsumer vc, Set s, float turn, boolean stuck, boolean red) {
+        int l = s.light, glow = Parts.lit(l, 15);
         for (int end = -1; end <= 1; end += 2) {
             ps.pushPose();
             ps.translate(0, 3.5F * P, end * 11 * P);
-            // The front wheel stands still in the brake.
-            ps.mulPose(Axis.XP.rotation(end > 0 && t > BRAKE + 1 && t < OFF ? 0.4F : turn));
+            ps.mulPose(Axis.XP.rotation(end > 0 && stuck ? 0.4F : turn));
             round(ps, vc, Tex.CONCRETE, -1, 1, 3.5F, 1, l, 0x1C1E22);
             b(ps, vc, Tex.IRON, -1.3F, -0.5F, -2.5F, 1.3F, 0.5F, 2.5F, l, 0xFFFFFF);
             b(ps, vc, Tex.IRON, -1.25F, -2.5F, -0.5F, 1.25F, 2.5F, 0.5F, l, 0xFFFFFF);
@@ -275,7 +287,7 @@ final class SceneGerak extends Scene {
         b(ps, vc, -2, 14, 8, 2, 18, 10, glow, 0xFFF2B8);
         b(ps, vc, Tex.IRON, -7, 18, 6.5F, -5, 20, 7.5F, l, 0xFFFFFF);
         b(ps, vc, Tex.IRON, 5, 18, 6.5F, 7, 20, 7.5F, l, 0xFFFFFF);
-        b(ps, vc, -2, 8, -16, 2, 10, -15, glow, t > BRAKE && t < 30 ? 0xFF4A3A : 0xB0242A);
+        b(ps, vc, -2, 8, -16, 2, 10, -15, glow, red ? 0xFF4A3A : 0xB0242A);
         b(ps, vc, -5, 4, -16, -3, 6, -7, l, 0x7C848B);
         // The box for deliveries, with our roof on it.
         b(ps, vc, Tex.CONCRETE, -5, 12, -18, 5, 20, -8, l, GREEN);
@@ -287,9 +299,6 @@ final class SceneGerak extends Scene {
             b(ps, vc, a, 15, -16, b, 16, -14, l, WHITE);
             b(ps, vc, a, 15, -12, b, 16, -10, l, WHITE);
         }
-        driver(ps, vc, s);
-        ps.popPose();
-        Cut.off();
     }
 
     private void driver(PoseStack ps, VertexConsumer vc, Set s) {
@@ -302,14 +311,7 @@ final class SceneGerak extends Scene {
         // The right hand counts the stars, folds, cheers, and later reaches out to the side for the helmet.
         float arm = 150 * counts + 8 * Mth.sin(t * 1.25F) * counts + 165 * joy + 104 * grabs + (150 + 18 * Mth.sin(t * 0.9F)) * waves;
         hold(arm, -62 * (1 - Flow.clamp(counts + joy + grabs + waves)) - 40 * begs, 165 * joy, -62 * (1 - joy) - 40 * begs, -45 - lean, -45 - lean, -74 * sees * (1 - 0.3F * grabs), -26 * during(t, FLY, FEET + 1, 3) - 12 * counts + 14 * bonk);
-        man(ps, vc, ST, s.light, SKIN, GREEN, GREEN, DARK);
-        // White stripe over the jacket.
-        b(ps, vc, -4.3F, 17, -2.3F, 4.3F, 19, 2.3F, s.light, WHITE);
-        ps.pushPose();
-        neck(ps, ST);
-        ps.translate(0, 0.1F * Math.max(0, bonk), 0);
-        helmet(ps, vc, s.light, true);
-        ps.popPose();
+        rider(ps, vc, s.light, bonk);
         if (t >= SNATCH) {
             ps.pushPose();
             joint(ps, -6, 22, -ST.lift, ST.rightSwing);
@@ -321,10 +323,26 @@ final class SceneGerak extends Scene {
         }
     }
 
+    /** Whoever drives, held like ST. bonk: the helmet jumps. */
+    private static void rider(PoseStack ps, VertexConsumer vc, int light, float bonk) {
+        man(ps, vc, ST, light, SKIN, GREEN, GREEN, DARK);
+        // White stripe over the jacket.
+        b(ps, vc, -4.3F, 17, -2.3F, 4.3F, 19, 2.3F, light, WHITE);
+        ps.pushPose();
+        neck(ps, ST);
+        ps.translate(0, 0.1F * Math.max(0, bonk), 0);
+        helmet(ps, vc, light, true);
+        ps.popPose();
+    }
+
     /** The helmet on the head of the figure: at the landing it slips over the nose. */
     private void lent(PoseStack ps, VertexConsumer vc, Set s) {
-        if (s.t >= SNATCH || s.doll.gone) return;
-        float slip = ease(s.t, FEET, FEET + 1.5F) * (1 - Flow.pop(part(s.t, FEET + 9, FEET + 13)));
+        if (s.t < SNATCH) worn(ps, vc, s, ease(s.t, FEET, FEET + 1.5F) * (1 - Flow.pop(part(s.t, FEET + 9, FEET + 13))));
+    }
+
+    /** slip: how far it hangs over the nose. */
+    private static void worn(PoseStack ps, VertexConsumer vc, Set s, float slip) {
+        if (s.doll.gone) return;
         ps.pushPose();
         walls(ps, s.room);
         s.doll.limb(ps, Skin.Limb.HEAD);
@@ -428,23 +446,23 @@ final class SceneGerak extends Scene {
     }
 
     /** How strong photographer i flashes in this moment, 0 to 1. */
-    private static float flash(int i, float t) {
+    private static float flash(float[][] all, int i, float t) {
         float most = 0;
-        for (float[] f : FLASHES) if ((f[1] == i || f[1] < 0) && t >= f[0] && t < f[0] + 2.6F) most = Math.max(most, 1 - (t - f[0]) / 2.6F);
+        for (float[] f : all) if ((f[1] == i || f[1] < 0) && t >= f[0] && t < f[0] + 2.6F) most = Math.max(most, 1 - (t - f[0]) / 2.6F);
         return most;
     }
 
     /** All of them together: what falls on the car, the carpet and the figure. */
-    private static float flashes(float t) {
+    private static float flashes(float[][] all, float t) {
         float sum = 0;
-        for (float[] f : FLASHES) if (t >= f[0] && t < f[0] + 2.6F) sum += (f[1] < 0 ? 1.6F : 0.4F) * (1 - (t - f[0]) / 2.6F);
+        for (float[] f : all) if (t >= f[0] && t < f[0] + 2.6F) sum += (f[1] < 0 ? 1.6F : 0.4F) * (1 - (t - f[0]) / 2.6F);
         return Math.min(1, sum);
     }
 
     /** The great ones only. */
-    private static float everybody(float t) {
+    private static float everybody(float[][] all, float t) {
         float most = 0;
-        for (float[] f : FLASHES) if (f[1] < 0 && t >= f[0] && t < f[0] + 3) most = Math.max(most, 1 - (t - f[0]) / 3);
+        for (float[] f : all) if (f[1] < 0 && t >= f[0] && t < f[0] + 3) most = Math.max(most, 1 - (t - f[0]) / 3);
         return most;
     }
 
@@ -472,7 +490,7 @@ final class SceneGerak extends Scene {
     private static float walk(float t) { return -1.28F * (1 - ease(t, UP - 1, STOP)); }
 
     private void famous(float t, Room room, Doll d) {
-        float k = toy(room), lit = flashes(t);
+        float k = toy(room), lit = flashes(FLASHES, t);
         d.gone = t < DOOR - 1;
         // Out of a toy the figure comes as a toy, and pops up to its size when all of it is outside.
         float grown = k + (1 - k) * Flow.pop(part(t, SLIDE + 4, SLIDE + 8));
@@ -498,7 +516,7 @@ final class SceneGerak extends Scene {
             // One sees the shoe. The rest is a shape in the light of the car.
             int dim = Parts.mix(0x4A3A30, 0xFFFFFF, Flow.clamp(out * 1.4F + 0.5F * lit));
             d.motion = (c, p) -> { if (c.limb != Skin.Limb.RIGHT_LEG) p.tint = dim; };
-            d.glow = 0.3F * everybody(t);
+            d.glow = 0.3F * everybody(FLASHES, t);
             return;
         }
         float length = 1.28F * k - nearer(room);
@@ -536,7 +554,7 @@ final class SceneGerak extends Scene {
         d.st.headYaw += -30 * fling;
         d.roll += 6 * fling;
         d.yaw += -14 * fling;
-        d.glow = 0.3F * everybody(t) + 0.08F * lit;
+        d.glow = 0.3F * everybody(FLASHES, t) + 0.08F * lit;
         d.sx *= grown; d.sy *= grown; d.sz *= grown;
         if (t >= before - 0.01F) d.rest();
     }
@@ -583,25 +601,44 @@ final class SceneGerak extends Scene {
 
     // ---- the car ------------------------------------------------------------------------------------
 
-    /** From the pose of the set to the car: pixels, x forwards from the middle of the back door, y up, z 0 is its near side. */
-    private static void car(PoseStack ps, float t) {
-        ps.translate(carX(t), 0, SIDE * P);
+    /** What the car does in a moment. x: how far it is from its place. dip, side, hum: on its springs. door, front: how far these two are open, degrees. wind: in the flags. */
+    private static final class Car {
+        float x, dip, side, hum, door, front, wind, lit;
+        /** How far the window of the back door is up. */
+        float glass = 1;
+    }
+
+    private static Car car(float t) {
+        Car c = new Car();
+        c.x = carX(t);
         // Softly on its springs: the nose dips, somebody gets out, a door shuts, somebody jumps in.
-        float dip = 1.5F * wobble(t, PARKED - 1, 0.62F, 0.17F) - 1.4F * during(t, LEAVES, LEAVES + 14, 4) + 0.7F * wobble(t, LAND + 3, 1.1F, 0.3F), side = 1.6F * wobble(t, SLIDE + 3, 0.8F, 0.2F) - 1.8F * wobble(t, SHOE, 1.2F, 0.3F) - 2 * wobble(t, LEAVES, 1, 0.25F);
+        c.dip = 1.5F * wobble(t, PARKED - 1, 0.62F, 0.17F) - 1.4F * during(t, LEAVES, LEAVES + 14, 4) + 0.7F * wobble(t, LAND + 3, 1.1F, 0.3F);
+        c.side = 1.6F * wobble(t, SLIDE + 3, 0.8F, 0.2F) - 1.8F * wobble(t, SHOE, 1.2F, 0.3F) - 2 * wobble(t, LEAVES, 1, 0.25F);
+        c.hum = 0.012F * Mth.sin(t * 0.9F) * (1 - part(t, PARKED - 6, PARKED));
+        c.door = doorOpen(t);
+        c.front = 78 * (Flow.pop(part(t, PARKED + 1, PARKED + 4)) * (1 - Flow.in(part(t, PARKED + 9, PARKED + 11))));
+        c.wind = 1 - 0.8F * ease(t, PARKED - 6, PARKED + 4) + 0.8F * ease(t, LEAVES, LEAVES + 6);
+        c.lit = flashes(FLASHES, t);
+        return c;
+    }
+
+    /** From the pose of the set to the car: pixels, x forwards from the middle of the back door, y up, z 0 is its near side. */
+    private static void sprung(PoseStack ps, Car c) {
+        ps.translate(c.x, 0, SIDE * P);
         ps.translate(26 * P, 5 * P, -12 * P);
-        ps.mulPose(Axis.ZP.rotationDegrees(-dip));
-        ps.mulPose(Axis.XP.rotationDegrees(side));
-        ps.translate(-26 * P, -5 * P + 0.012F * Mth.sin(t * 0.9F) * (1 - part(t, PARKED - 6, PARKED)), 12 * P);
+        ps.mulPose(Axis.ZP.rotationDegrees(-c.dip));
+        ps.mulPose(Axis.XP.rotationDegrees(c.side));
+        ps.translate(-26 * P, -5 * P + c.hum, 12 * P);
     }
 
     private static float doorOpen(float t) { return 96 * Flow.pop(part(t, DOOR, DOOR + 5)) * (1 - Flow.in(part(t, LAND + 1, LAND + 3))); }
 
-    private void limousine(PoseStack ps, VertexConsumer vc, Set s) {
-        float t = s.t, turn = carX(t) / (5 * P), lit = flashes(t);
+    private static void limousine(PoseStack ps, VertexConsumer vc, Set s, Car c) {
+        float turn = c.x / (5 * P), lit = c.lit;
         int l = s.light, shiny = Parts.lit(l, (int) (15 * lit)), chrome = Parts.mix(CHROME, 0xFFFFFF, lit), paint = Parts.mix(BLACK, 0x4A5060, 0.7F * lit);
         for (int i = 0; i < (s.few ? 2 : 4); i++) {
             ps.pushPose();
-            ps.translate((i % 2 == 0 ? -18 : 66) * P + carX(t), 5 * P, (SIDE + (i < 2 ? 0 : -21)) * P);
+            ps.translate((i % 2 == 0 ? -18 : 66) * P + c.x, 5 * P, (SIDE + (i < 2 ? 0 : -21)) * P);
             ps.mulPose(Axis.YP.rotationDegrees(-90));
             ps.mulPose(Axis.XP.rotation(-turn));
             // Now x of the wheel is z of the car.
@@ -615,7 +652,7 @@ final class SceneGerak extends Scene {
             ps.popPose();
         }
         ps.pushPose();
-        car(ps, t);
+        sprung(ps, c);
         // Below: the boot, the long part, the bonnet. The back door is a real hole.
         b(ps, vc, Tex.CONCRETE, -28, 4, -24, -8, 14, 0, shiny, paint);
         b(ps, vc, Tex.CONCRETE, 8, 4, -24, 60, 14, 0, shiny, paint);
@@ -649,16 +686,16 @@ final class SceneGerak extends Scene {
         b(ps, vc, 17, 26, -7, 19, 27, -6.6F, Parts.BRIGHT, WHITE);
         b(ps, vc, 15, 25, -7, 17, 26, -6.6F, Parts.BRIGHT, WHITE);
         b(ps, vc, 19, 25, -7, 21, 26, -6.6F, Parts.BRIGHT, WHITE);
-        inside(ps, vc, s);
-        if (!s.few) flags(ps, vc, s);
-        door(ps, vc, s, shiny, chrome, paint);
-        frontDoor(ps, vc, s, shiny, chrome, paint);
+        inside(ps, vc, s, c);
+        if (!s.few) flags(ps, vc, s, c.wind);
+        door(ps, vc, c, shiny, chrome, paint);
+        frontDoor(ps, vc, s, c.front, shiny, chrome, paint);
         ps.popPose();
     }
 
     /** Warm light and a red bench. */
-    private void inside(PoseStack ps, VertexConsumer vc, Set s) {
-        if (doorOpen(s.t) < 1) return;
+    private static void inside(PoseStack ps, VertexConsumer vc, Set s, Car c) {
+        if (c.door < 1 && c.glass >= 1) return;
         int lamp = Parts.lit(s.light, 14);
         b(ps, vc, -8, 21, -20, 8, 22, -2, Parts.BRIGHT, 0xFFF0C8);
         b(ps, vc, -8, 6, -21, 8, 10, -14, lamp, 0xC43A3A);
@@ -668,8 +705,7 @@ final class SceneGerak extends Scene {
     }
 
     /** Two small flags on the bonnet that flutter while it drives. */
-    private void flags(PoseStack ps, VertexConsumer vc, Set s) {
-        float wind = 1 - 0.8F * ease(s.t, PARKED - 6, PARKED + 4) + 0.8F * ease(s.t, LEAVES, LEAVES + 6);
+    private static void flags(PoseStack ps, VertexConsumer vc, Set s, float wind) {
         for (int z = -22; z <= -2; z += 20) {
             b(ps, vc, Tex.IRON, 74, 13, z - 0.5F, 75, 23, z + 0.5F, s.light, 0xFFFFFF);
             ps.pushPose();
@@ -684,18 +720,18 @@ final class SceneGerak extends Scene {
         }
     }
 
-    private void door(PoseStack ps, VertexConsumer vc, Set s, int shiny, int chrome, int paint) {
+    private static void door(PoseStack ps, VertexConsumer vc, Car c, int shiny, int chrome, int paint) {
         ps.pushPose();
         ps.translate(8 * P, 0, 0);
-        ps.mulPose(Axis.YP.rotationDegrees(doorOpen(s.t)));
-        leaf(ps, vc, -16, shiny, chrome, paint);
+        ps.mulPose(Axis.YP.rotationDegrees(c.door));
+        leaf(ps, vc, -16, c.glass, shiny, chrome, paint);
         ps.popPose();
     }
 
-    /** A door with its hinge at the origin, as wide as `end` pixels to the back. */
-    private static void leaf(PoseStack ps, VertexConsumer vc, float end, int shiny, int chrome, int paint) {
+    /** A door with its hinge at the origin, as wide as `end` pixels to the back. up: how much of its window is shut. */
+    private static void leaf(PoseStack ps, VertexConsumer vc, float end, float up, int shiny, int chrome, int paint) {
         b(ps, vc, Tex.CONCRETE, end, 5, -1.5F, 0, 14, 0, shiny, paint);
-        b(ps, vc, end, 14, -1.2F, 0, 21, -0.4F, shiny, GLASS);
+        b(ps, vc, end, 14, -1.2F, 0, 14 + 7 * up, -0.4F, shiny, GLASS);
         b(ps, vc, Tex.CONCRETE, end, 21, -1.5F, 0, 22, 0, shiny, paint);
         b(ps, vc, Tex.IRON, end, 9, 0, 0, 10, 0.5F, shiny, chrome);
         b(ps, vc, Tex.GOLD, end + 1, 11, 0, end + 4, 12, 0.8F, shiny, 0xFFFFFF);
@@ -703,14 +739,13 @@ final class SceneGerak extends Scene {
     }
 
     /** The driver gets out here; there is only the dark behind it. */
-    private void frontDoor(PoseStack ps, VertexConsumer vc, Set s, int shiny, int chrome, int paint) {
-        float open = 78 * (Flow.pop(part(s.t, PARKED + 1, PARKED + 4)) * (1 - Flow.in(part(s.t, PARKED + 9, PARKED + 11))));
+    private static void frontDoor(PoseStack ps, VertexConsumer vc, Set s, float open, int shiny, int chrome, int paint) {
         if (open < 0.5F) return;
         b(ps, vc, 36, 5, 0.1F, 48, 22, 0.6F, s.light, 0x0C0D10);
         ps.pushPose();
         ps.translate(48 * P, 0, 1.2F * P);
         ps.mulPose(Axis.YP.rotationDegrees(open));
-        leaf(ps, vc, -12, shiny, chrome, paint);
+        leaf(ps, vc, -12, 1, shiny, chrome, paint);
         ps.popPose();
     }
 
@@ -729,7 +764,7 @@ final class SceneGerak extends Scene {
         // They nearly forget him. A jump onto the roof, both hands at the sign, and he hangs in the wind like the figure on the scooter.
         float wind = ease(t, LEAVES, LEAVES + 9), wave = Mth.sin(t * 1.5F), crouch = during(t, l + 3, l + 8, 2);
         if (leap > 0) {
-            car(ps, t);
+            sprung(ps, car(t));
             pitch = 90 * Flow.out(leap) + (24 + 9 * wave) * wind - 7 * wobble(t, LEAVES, 1.2F, 0.4F);
             float a = pitch * Mth.DEG_TO_RAD;
             x = Mth.lerp(leap, x - carX(t), 12 * P - 1.18F * Mth.sin(a));
@@ -748,6 +783,12 @@ final class SceneGerak extends Scene {
         float show = during(t, DOOR + 4, SLIDE + 6, 3);
         float up = Flow.out(leap) * 178, stays = 1 - Math.min(1, leap * 2);
         hold(12 * moves, -72 * pulls + 70 * Mth.sin(t * 2.3F) * moves - 140 * salute * stays + 40 * crouch - up, 96 * show, -70 * Mth.sin(t * 2.3F) * moves + 40 * crouch - up, legs - pitch * (leap > 0 ? 0 : 1), -legs - pitch * (leap > 0 ? 0 : 1), 30 * show, -20 * bow - 50 * Flow.out(leap));
+        uniform(ps, vc, s, true);
+        ps.popPose();
+    }
+
+    /** The driver of the limousine, held like ST. capped: with the cap on. */
+    private static void uniform(PoseStack ps, VertexConsumer vc, Set s, boolean capped) {
         man(ps, vc, ST, s.light, SKIN, 0x1E2128, 0x1E2128, 0x1E2128);
         b(ps, vc, -1.5F, 15, 2, 1.5F, 24, 2.3F, s.light, WHITE);
         b(ps, vc, Tex.CONCRETE, -0.5F, 17, 2.3F, 0.5F, 23, 2.6F, s.light, 0x101216);
@@ -758,12 +799,16 @@ final class SceneGerak extends Scene {
             ps.popPose();
         }
         neck(ps, ST);
-        b(ps, vc, -4.4F, 6, -4.4F, 4.4F, 9, 4.4F, s.light, 0x16181D);
-        b(ps, vc, Tex.CONCRETE, -4.4F, 6, 4.4F, 4.4F, 7, 7, s.light, 0x101216);
-        b(ps, vc, Tex.GOLD, -1, 7, 4.4F, 1, 8.6F, 4.8F, s.light, 0xFFFFFF);
+        if (capped) cap(ps, vc, s.light); else b(ps, vc, -4.2F, 6, -4.2F, 4.2F, 8.2F, 4.2F, s.light, 0x3A281C);
         b(ps, vc, -2, 1.5F, 4, 2, 2.5F, 4.6F, s.light, 0x3A281C);
         face(ps, vc, s.light, 0x3A281C);
-        ps.popPose();
+    }
+
+    /** In the pose of a head. */
+    private static void cap(PoseStack ps, VertexConsumer vc, int light) {
+        b(ps, vc, -4.4F, 6, -4.4F, 4.4F, 9, 4.4F, light, 0x16181D);
+        b(ps, vc, Tex.CONCRETE, -4.4F, 6, 4.4F, 4.4F, 7, 7, light, 0x101216);
+        b(ps, vc, Tex.GOLD, -1, 7, 4.4F, 1, 8.6F, 4.8F, light, 0xFFFFFF);
     }
 
     // ---- the carpet ---------------------------------------------------------------------------------
@@ -781,7 +826,7 @@ final class SceneGerak extends Scene {
     private static final int OVER = LAND + 10, PACKED = LAND + 19;
 
     private void carpet(PoseStack ps, VertexConsumer vc, Set s) {
-        float t = s.t, lies = unrolled(t), lit = flashes(t);
+        float t = s.t, lies = unrolled(t), lit = flashes(FLASHES, t);
         int l = Parts.lit(s.light, (int) (15 * lit)), red = Parts.mix(RED, 0xFF8A80, 0.5F * lit), n = s.few ? 4 : 13;
         float age = t - ROLLED;
         for (int i = 0; i < n; i++) {
@@ -805,6 +850,11 @@ final class SceneGerak extends Scene {
         } else if (t > ROLLED + 9 && t < LAND + 5) return;
         else if (t > LAND) y += hop(t, OVER, OVER + 6, 36 / toy(s.room)) + hop(t, OVER + 6, OVER + 9, 3);
         else if (t > ROLLED) { float f = part(t, ROLLED, ROLLED + 9); y += 9 * Math.abs(Mth.sin(f * Mth.PI * 2)) * (1 - f) * (1 - f); r *= 1 - 0.7F * f; }
+        bundle(ps, vc, s, x, y, z, r, spin);
+    }
+
+    /** What is not rolled out yet, in pixels. */
+    private static void bundle(PoseStack ps, VertexConsumer vc, Set s, float x, float y, float z, float r, float spin) {
         ps.pushPose();
         ps.translate(x * P, y * P, z * P);
         ps.mulPose(Axis.XP.rotation(spin));
@@ -889,32 +939,36 @@ final class SceneGerak extends Scene {
         float t = s.t;
         for (int i = 0; i < CROWD.length; i++) {
             if (s.few && (i % 3 == 2 || i == 4) || t < CROWD[i][4]) continue;
-            float runs = Math.max(during(t, CROWD[i][4], CROWD[i][4] + 8, 2), part(t, leaves(i), leaves(i) + 2)), legs = 55 * Mth.sin(t * 2.1F + i) * runs, flash = flash(i, t);
-            int[] c = CLOTHES[i];
+            float runs = Math.max(during(t, CROWD[i][4], CROWD[i][4] + 8, 2), part(t, leaves(i), leaves(i) + 2)), legs = 55 * Mth.sin(t * 2.1F + i) * runs;
             ps.pushPose();
             stand(ps, i, t);
-            // Both hands at the camera; while running it is held up high.
-            boolean catches = i == CATCHER && t > LAND - 1 && t < LEAVES;
-            float up = catches ? 172 : 112 + 26 * runs;
-            hold(-10, -up, -10, -up, legs, -legs, 0, 6 * flash);
-            man(ps, vc, ST, s.light, SKIN, c[0], c[0], c[1]);
-            b(ps, vc, -4.4F, 30.5F, -4.4F, 4.4F, 33.4F, i == 3 ? 7 : 4.4F, s.light, c[2]);
-            ps.translate(0, (catches ? 14 : 26.5F + 5 * runs + 0.8F * flash) * P, (catches ? 3 : 8) * P);
-            b(ps, vc, Tex.CONCRETE, -3.5F, -2, -1.5F, 3.5F, 3, 1.5F, s.light, 0x1C1E22);
-            b(ps, vc, -1.5F, -1, 1.5F, 1.5F, 2, 4.5F, s.light, 0x3B4047);
-            b(ps, vc, -2, 3, -1, 2, 5, 1, flash > 0 ? Parts.BRIGHT : s.light, flash > 0 ? 0xFFFFFF : CHROME);
-            if (flash > 0.1F) {
-                // A star of white pixels for two ticks, that grows and shrinks by whole ones.
-                ps.translate(0, 4 * P, 1.5F * P);
-                float far = 2 + Math.round(5 * flash), near = far > 4 ? 2 : 1;
-                Parts.airy = true;
-                b(ps, vc, -far, -0.5F, -0.5F, far, 0.5F, 0.5F, Parts.BRIGHT, 0xFFFFFF);
-                b(ps, vc, -0.5F, -far, -0.5F, 0.5F, far, 0.5F, Parts.BRIGHT, 0xFFFFFF);
-                b(ps, vc, -near - 0.5F, -1.5F, -1, near + 0.5F, 1.5F, 1, Parts.BRIGHT, 0xFFFFFF);
-                b(ps, vc, -1.5F, -near - 0.5F, -1.2F, 1.5F, near + 0.5F, 1.2F, Parts.BRIGHT, 0xFFFFFF);
-                Parts.airy = false;
-            }
+            snapper(ps, vc, s, i, runs, legs, flash(FLASHES, i, t), i == CATCHER && t > LAND - 1 && t < LEAVES);
             ps.popPose();
+        }
+    }
+
+    /** A photographer, from the feet. */
+    private static void snapper(PoseStack ps, VertexConsumer vc, Set s, int i, float runs, float legs, float flash, boolean catches) {
+        int[] c = CLOTHES[i];
+        // Both hands at the camera; while running it is held up high.
+        float up = catches ? 172 : 112 + 26 * runs;
+        hold(-10, -up, -10, -up, legs, -legs, 0, 6 * flash);
+        man(ps, vc, ST, s.light, SKIN, c[0], c[0], c[1]);
+        b(ps, vc, -4.4F, 30.5F, -4.4F, 4.4F, 33.4F, i == 3 ? 7 : 4.4F, s.light, c[2]);
+        ps.translate(0, (catches ? 14 : 26.5F + 5 * runs + 0.8F * flash) * P, (catches ? 3 : 8) * P);
+        b(ps, vc, Tex.CONCRETE, -3.5F, -2, -1.5F, 3.5F, 3, 1.5F, s.light, 0x1C1E22);
+        b(ps, vc, -1.5F, -1, 1.5F, 1.5F, 2, 4.5F, s.light, 0x3B4047);
+        b(ps, vc, -2, 3, -1, 2, 5, 1, flash > 0 ? Parts.BRIGHT : s.light, flash > 0 ? 0xFFFFFF : CHROME);
+        if (flash > 0.1F) {
+            // A star of white pixels for two ticks, that grows and shrinks by whole ones.
+            ps.translate(0, 4 * P, 1.5F * P);
+            float far = 2 + Math.round(5 * flash), near = far > 4 ? 2 : 1;
+            Parts.airy = true;
+            b(ps, vc, -far, -0.5F, -0.5F, far, 0.5F, 0.5F, Parts.BRIGHT, 0xFFFFFF);
+            b(ps, vc, -0.5F, -far, -0.5F, 0.5F, far, 0.5F, Parts.BRIGHT, 0xFFFFFF);
+            b(ps, vc, -near - 0.5F, -1.5F, -1, near + 0.5F, 1.5F, 1, Parts.BRIGHT, 0xFFFFFF);
+            b(ps, vc, -1.5F, -near - 0.5F, -1.2F, 1.5F, near + 0.5F, 1.2F, Parts.BRIGHT, 0xFFFFFF);
+            Parts.airy = false;
         }
     }
 
@@ -968,6 +1022,15 @@ final class SceneGerak extends Scene {
 
     private static float wobbleOff(float t, float at) { return t < at ? 0 : (float) Math.exp(-(t - at) * 0.5F) * (1 - part(t, at + 8, at + 12)); }
 
+    /** Rubber on the ground, darker towards its end. a: how much of it is left. */
+    private static void skid(PoseStack ps, VertexConsumer vc, Set s, float from, float to, float halt, float a) {
+        ps.pushPose();
+        ps.translate(0, Ground.OVER, 0);
+        int faint = (int) (110 * a) << 24 | 0x1A1C20, strong = (int) (190 * a) << 24 | 0x1A1C20;
+        Ground.pixels(ps, vc, Tex.PLAIN, from, LANE - 0.22F, to, LANE + 0.22F, s.light, (px, pz) -> Math.abs(pz - LANE - 0.09F * Mth.sin((px - halt) * 3.2F)) > 1.1F * P ? 0 : px < from + 0.5F * (to - from) ? faint : strong);
+        ps.popPose();
+    }
+
     @Override void ground(PoseStack ps, VertexConsumer vc, Set s) {
         float t = s.t;
         if (!big) {
@@ -980,11 +1043,7 @@ final class SceneGerak extends Scene {
             // Where the front wheel stood still.
             float from = Math.max(rideX(BRAKE + 1, s.room), -s.room.right()), to = Math.min(halt, x) + 11 * P * k, a = 1 - ease(t, before, before + after - 2);
             if (t > BRAKE + 1 && a > 0) {
-                ps.pushPose();
-                ps.translate(0, Ground.OVER, 0);
-                int faint = (int) (110 * a) << 24 | 0x1A1C20, strong = (int) (190 * a) << 24 | 0x1A1C20;
-                Ground.pixels(ps, vc, Tex.PLAIN, from, LANE - 0.22F, to, LANE + 0.22F, s.light, (px, pz) -> Math.abs(pz - LANE - 0.09F * Mth.sin((px - halt) * 3.2F)) > 1.1F * P ? 0 : px < from + 0.5F * (to - from) ? faint : strong);
-                ps.popPose();
+                skid(ps, vc, s, from, to, halt, a);
             }
             return;
         }
@@ -1011,7 +1070,7 @@ final class SceneGerak extends Scene {
         ps.pushPose();
         walls(ps, s.room);
         set(ps, s.room);
-        limousine(ps, vc, s);
+        limousine(ps, vc, s, car(s.t));
         carpet(ps, vc, s);
         crowd(ps, vc, s);
         chauffeur(ps, vc, s);
@@ -1066,15 +1125,19 @@ final class SceneGerak extends Scene {
         }
     }
 
-    @Override void shine(PoseStack ps, VertexConsumer vc, Set s, float unit, float strength) {
-        float t = s.t, in = opens(t, true, s.room), out = opens(t, false, s.room);
-        float k = big ? toy(s.room) : small(s.room), lane = big ? nearer(s.room) - 2.7F * k : LANE, come = big ? lane : lane - bow(s.room) * 0.88F;
+    /** The glow of both curtains. y, z0, z1: where they are. */
+    private static void ends(PoseStack ps, VertexConsumer vc, Set s, float half, float y, float z0, float z1, float in, float out) {
         for (int side = 0; side < 2; side++) {
             ps.pushPose();
-            ps.translate(side == 0 ? -s.room.right() : s.room.left(), 0.7F * k, side == 0 ? come : lane);
-            Glow.add(ps, vc, unit * 1.5F * k, 0xFFC84A, 0.7F * (side == 0 ? in : out) * strength);
+            ps.translate(side == 0 ? -s.room.right() : s.room.left(), y, side == 0 ? z0 : z1);
+            Glow.add(ps, vc, half, 0xFFC84A, 0.7F * (side == 0 ? in : out));
             ps.popPose();
         }
+    }
+
+    @Override void shine(PoseStack ps, VertexConsumer vc, Set s, float unit, float strength) {
+        float t = s.t, k = big ? toy(s.room) : small(s.room), lane = big ? nearer(s.room) - 2.7F * k : LANE, come = big ? lane : lane - bow(s.room) * 0.88F;
+        ends(ps, vc, s, unit * 1.5F * k, 0.7F * k, come, lane, opens(t, true, s.room) * strength, opens(t, false, s.room) * strength);
         if (!big) {
             float x = rideX(t, s.room);
             if (x > -s.room.right() - 0.4F && x < s.room.left()) {
@@ -1093,40 +1156,48 @@ final class SceneGerak extends Scene {
         }
         ps.pushPose();
         set(ps, s.room);
-        // Headlights, and the lamp behind the open door.
-        float front = carX(t) + 82 * P;
+        lamps(ps, vc, s, unit * k, strength, k, car(t));
+        for (int i = 0; i < CROWD.length; i++) {
+            float f = flash(FLASHES, i, t);
+            if (f <= 0) continue;
+            ps.pushPose();
+            stand(ps, i, t);
+            flare(ps, vc, unit * k, f, strength);
+            ps.popPose();
+        }
+        ps.translate(0, 0.02F, -0.9F);
+        Glow.pool(ps, vc, 2, 0xF0F4FF, 0.55F * flashes(FLASHES, t) * strength);
+        ps.popPose();
+    }
+
+    /** The light of one flash, in the pose of who makes it. */
+    private static void flare(PoseStack ps, VertexConsumer vc, float unit, float f, float strength) {
+        ps.translate(0, 31 * P, 11 * P);
+        Glow.add(ps, vc, unit * (0.5F + 0.5F * f), 0xFFFFFF, f * strength);
+        Glow.add(ps, vc, unit * 1.5F, unit * 0.09F, 0xDCE8FF, 0.9F * f * strength);
+    }
+
+    /** Headlights, the light under the car, and the lamp behind the open door. k: how large the set is. */
+    private static void lamps(PoseStack ps, VertexConsumer vc, Set s, float unit, float strength, float k, Car c) {
+        float front = c.x + 82 * P;
         if (front * k > -s.room.right() && front * k < s.room.left()) for (int z = -21; z <= -3; z += 18) {
             ps.pushPose();
             ps.translate(front, 10 * P, (SIDE + z) * P);
-            Glow.add(ps, vc, unit * 0.6F * k, 0xFFF0C8, 0.8F * strength);
+            Glow.add(ps, vc, unit * 0.6F, 0xFFF0C8, 0.8F * strength);
             ps.popPose();
         }
         for (int i = 0; i < (s.few ? 2 : 4); i++) {
-            float at = carX(t) - 0.4F + 1.35F * i;
+            float at = c.x - 0.4F + 1.35F * i;
             if (at * k < -s.room.right() + 0.9F * k || at * k > s.room.left() - 0.9F * k) continue;
             ps.pushPose();
             ps.translate(at, 0, SIDE * P - 0.05F);
             Glow.pool(ps, vc, 1, 0x1FD070, 0.42F * strength);
             ps.popPose();
         }
-        float lamp = Flow.clamp(doorOpen(t) / 90);
+        float lamp = Flow.clamp(c.door / 90);
         ps.pushPose();
-        ps.translate(carX(t), 0.95F, -2.1F);
-        Glow.add(ps, vc, unit * 1.1F * k, 0xFFD48A, 0.4F * lamp * strength);
-        ps.popPose();
-        float all = flashes(t);
-        for (int i = 0; i < CROWD.length; i++) {
-            float f = flash(i, t);
-            if (f <= 0) continue;
-            ps.pushPose();
-            stand(ps, i, t);
-            ps.translate(0, 31 * P, 11 * P);
-            Glow.add(ps, vc, unit * (0.5F + 0.5F * f) * k, 0xFFFFFF, f * strength);
-            Glow.add(ps, vc, unit * 1.5F * k, unit * 0.09F * k, 0xDCE8FF, 0.9F * f * strength);
-            ps.popPose();
-        }
-        ps.translate(0, 0.02F, -0.9F);
-        Glow.pool(ps, vc, 2, 0xF0F4FF, 0.55F * all * strength);
+        ps.translate(c.x, 0.95F, -2.1F);
+        Glow.add(ps, vc, unit * 1.1F, 0xFFD48A, 0.4F * lamp * strength);
         ps.popPose();
     }
 
@@ -1173,6 +1244,706 @@ final class SceneGerak extends Scene {
         // Every flash is a click; close together only each second one.
         int n = 0;
         for (float[] f : FLASHES) if (Math.round(f[0]) == t && n++ == 0 && (f[1] < 0 || t < STOP || t % 2 == 0)) at.play(SoundEvents.SPYGLASS_USE, f[1] < 0 ? 1 : 0.5F, f[1] < 0 ? 1.3F : 1.6F + 0.06F * f[1]);
+    }
+
+    // ================================================================================================
+    //  The way out
+    // ================================================================================================
+
+    /** Where a place in this pose is, seen from the pose it began with. x, y, z: in pixels. */
+    private static Vector3f spot(PoseStack ps, float x, float y, float z) { return ps.last().pose().transformPosition(new Vector3f(x * P, y * P, z * P)); }
+
+    /**
+     * An arm out, and the scooter is there, and brakes much too late again. This time it is the spare helmet that does not stop: off its box, up, and onto the head that waits for it.
+     * A jump onto the box, and off on the back wheel, with the passenger behind it like a flag.
+     */
+    private final class Pillion extends Exit {
+        /** The brake, the helmet flies, it stands, the back wheel comes down, the helmet too; the jump, the seat, and off. The fifth star is late as always. */
+        private static final int BRAKE = 9, KICK = 12, STILL = 15, SLAM = 17, BONK = 20, JUMP = 22, SIT = 27, OFF = 31, FIFTH = 46, STRAIGHT = 10;
+
+        Pillion() { super(SceneGerak.this, 43, 26); }
+
+        @Override float far() { return SceneGerak.this.far(); }
+
+        @Override float wide() { return SceneGerak.this.wide(); }
+
+        // ---- the ride ---------------------------------------------------------------------------------
+
+        /** It stops with the box right behind the figure. */
+        private static float stop(Room room) { return Math.min(0.8F, room.left() - 0.95F) * small(room); }
+
+        private static float from(Room room) { return -Math.min(room.right(), Room.WIDE) - (room.right() < Room.WIDE - 0.1F ? 2 : 0.6F); }
+
+        private static float x(float t, Room room) {
+            float stop = stop(room), way = Math.min(2.6F, (stop - from(room)) * 0.4F), k = 1 - part(t, BRAKE, STILL), go = Math.max(0, t - OFF);
+            return t < BRAKE ? Mth.lerp(t / BRAKE, from(room), stop - way) : stop - way * k * k + 0.085F * go * go;
+        }
+
+        /** Where there is room it leaves in a bow, past whoever looks. */
+        private static float bend(Room room) { return room.front() > 5 && room.left() > 5 ? 0.022F : 0; }
+
+        private static float z(float t, Room room) {
+            float k = 1 - part(t, 0, STRAIGHT), on = t < OFF ? 0 : x(t, room) - stop(room);
+            return LANE - bow(room) * k * k + bend(room) * on * on;
+        }
+
+        private static float heads(float t, Room room) {
+            if (t >= OFF) return 90 - (float) Mth.atan2(2 * bend(room) * (x(t, room) - stop(room)), 1) * Mth.RAD_TO_DEG;
+            return 90 - (float) Mth.atan2(2 * bow(room) * (1 - part(t, 0, STRAIGHT)) / STRAIGHT, x(1, room) - x(0, room)) * Mth.RAD_TO_DEG;
+        }
+
+        /** As for the entrance: above 0 the back wheel is up, below 0 the front wheel. */
+        private static float tips(float t) {
+            float down = part(t, STILL, SLAM);
+            float brake = t < STILL ? 33 * Flow.out(part(t, BRAKE + 1, STILL - 1)) : 33 * (1 - down * down) + hop(t, SLAM, SLAM + 3.5F, 7) + hop(t, SLAM + 3.5F, SLAM + 6, 2);
+            return brake - 7 * blow(t, SIT, 1.1F, 0.4F) * (1 - part(t, OFF - 3, OFF - 1)) + 6 * during(t, OFF - 3.5F, OFF + 0.5F, 2) - 36 * Flow.pop(part(t, OFF, OFF + 5)) * (1 - 0.4F * ease(t, OFF + 6, OFF + 12));
+        }
+
+        /** The springs: somebody sits down. */
+        private static float sag(float t) { return 0.15F * blow(t, SIT, 1.2F, 0.35F) * (1 - part(t, OFF + 2, OFF + 5)) + 0.07F * during(t, OFF - 3, OFF + 1, 2) + 0.05F * blow(t, SLAM, 1.4F, 0.6F); }
+
+        private static void place(PoseStack ps, float t, Room room) {
+            float k = small(room), nose = tips(t), sag = sag(t), at = (nose > 0 ? 11 : -11) * P, swerve = 1 - part(t, BRAKE, STILL), rev = during(t, OFF - 3, OFF + 1, 1);
+            ps.translate(x(t, room) + 0.012F * Mth.sin(t * 5.3F) * rev, 0, z(t, room));
+            ps.scale(k * (1 + 0.5F * sag), k * (1 - sag), k * (1 + 0.5F * sag));
+            ps.mulPose(Axis.YP.rotationDegrees(heads(t, room) + 4 * Mth.sin(t * 0.9F) * swerve + 13 * during(t, BRAKE, SLAM + 3, 4)));
+            ps.mulPose(Axis.ZP.rotationDegrees(6 * Mth.sin(t * 0.9F + 1) * swerve + 3 * Mth.sin(t * 1.3F) * ease(t, OFF + 3, OFF + 8)));
+            ps.translate(0, 0, at);
+            ps.mulPose(Axis.XP.rotationDegrees(nose));
+            ps.translate(0, 0, -at);
+        }
+
+        private static PoseStack placed(float t, Room room) { PoseStack ps = new PoseStack(); place(ps, t, room); return ps; }
+
+        // ---- who leaves -------------------------------------------------------------------------------
+
+        @Override void figure(float t, Room room, Doll d) {
+            if (t < JUMP) { waits(t, d); return; }
+            float k = part(t, JUMP, SIT), slip = ease(t, OFF, OFF + 2.5F), hang = ease(t, OFF + 1.8F, OFF + 5.8F), hit = blow(t, SIT, 1.25F, 0.42F) * (1 - slip);
+            PoseStack on = placed(Math.max(t, SIT), room);
+            Vector3f seat = spot(on, 0, 21, -13), hold = spot(on, 0, 23, -5);
+            seat.y += 0.12F;
+            float look = heads(t, room), dirX = Mth.sin(look * Mth.DEG_TO_RAD), dirZ = Mth.cos(look * Mth.DEG_TO_RAD);
+            // Hangs on to the shoulders of the driver, and the rest hangs in the wind.
+            float flag = 101 + 6 * Mth.sin(t * 1.5F), a = flag * Mth.DEG_TO_RAD, reach = 1.2F, top = room.up() - 1.46F;
+            float x = Mth.lerp(hang, seat.x - 0.32F * slip * dirX, hold.x - reach * Mth.sin(a) * dirX), z = Mth.lerp(hang, seat.z - 0.32F * slip * dirZ, hold.z - reach * Mth.sin(a) * dirZ);
+            float y = Mth.lerp(hang, seat.y + 0.1F * slip, Math.min(room.up() - 0.3F, hold.y - reach * Mth.cos(a)));
+            // Thrown up out of the seat before the wind has all of it.
+            y += Math.min(0.4F, Math.max(0, room.up() - y - 1.3F)) * Mth.sin(hang * Mth.PI);
+            // Under a low ceiling the head has to go down.
+            float duck = (float) Math.acos(Mth.clamp((room.up() - seat.y - 0.05F) / 1.27F, 0.3F, 1)) * Mth.RAD_TO_DEG;
+            float turn = ease(k, 0, 0.8F), arc = 4 * k * (1 - k) * Mth.clamp(top - 0.5F * (0.7F + seat.y), 0, 0.6F), up = Mth.sin(k * Mth.PI), sits = ease(k, 0.45F, 1);
+            d.pivot = 0.7F;
+            d.x = x * k;
+            d.z = z * ease(k, 0, 0.9F);
+            d.y = Mth.lerp(k, 0.7F, y) + arc - 0.7F;
+            d.yaw = look * turn;
+            d.pitch = Mth.lerp(hang, (tips(t) * 0.8F + duck) * sits - 14 * slip + 22 * up, flag);
+            // Over the box and over the shoulders of the driver, and down on both sides.
+            float kick = 26 * Mth.sin(t * 1.7F) * hang, flail = slip * (1 - hang);
+            d.st.rightLeg = -(80 * sits + 84 * up * (1 - 0.7F * sits)) * (1 - hang) + kick;
+            d.st.leftLeg = -(80 * sits + 84 * up * (1 - 0.7F * sits)) * (1 - hang) - kick;
+            d.st.rightApart = d.st.leftApart = Mth.lerp(hang, 38 * ease(k, 0.2F, 0.7F) + 26 * up, 10);
+            d.st.lift = 14 * sits + 120 * up * (1 - sits) + 62 * flail + 30 * Math.max(0, hit);
+            d.st.leftOut = 14 * sits + 120 * up * (1 - sits) + 48 * flail + 30 * Math.max(0, hit);
+            d.st.rightSwing = d.st.leftSwing = Mth.lerp(hang, -58 * sits - 100 * slip, -178);
+            d.st.headPitch = Mth.lerp(hang, 14 * hit - 24 * slip - duck * sits, -52);
+            d.st.headYaw = -30 * hang;
+            d.squash(0.3F * hit - 0.14F * up);
+            d.gone = t >= before - 0.01F || d.x - 0.95F > room.left();
+        }
+
+        /** Sticks out an arm, is nearly blown over, and gets a helmet. */
+        private void waits(float t, Doll d) {
+            float hail = Flow.pop(part(t, 2, 6)) * (1 - ease(t, BRAKE, BRAKE + 3)), blown = during(t, BRAKE - 0.5F, STILL + 1, 3), hit = blow(t, BONK, 1.3F, 0.45F), low = ease(t, JUMP - 2, JUMP - 0.3F), up = during(t, KICK, BONK + 0.5F, 2.5F);
+            d.st.lift = (100 + 9 * Mth.sin(t * 1.7F)) * hail + 34 * blown + 30 * Math.max(0, hit);
+            d.st.leftOut = 12 * hail + 88 * blown + 30 * Math.max(0, hit);
+            d.st.rightSwing = -52 * blown + 52 * low;
+            d.st.leftSwing = 52 * low;
+            d.st.headYaw = -52 * ease(t, 1, 4) * (1 - ease(t, BRAKE, KICK)) + 40 * blown * (1 - up);
+            d.st.headPitch = -46 * up + 20 * hit;
+            d.st.headTilt = 6 * hail;
+            // Leans out to look; then the wind of it goes by.
+            d.roll = 6 * hail - 13 * blown + 4 * during(t, STILL, BONK, 3);
+            d.squash(-0.05F * hail + 0.27F * hit * (1 - low) + 0.22F * low);
+        }
+
+        @Override void cut(PoseStack ps, Set s) { if (s.t > SIT) walls(ps, s.room); }
+
+        // ---- scooter, driver, helmet --------------------------------------------------------------------
+
+        private void driver(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t, bonk = blow(t, SLAM, 1.4F, 0.4F) + blow(t, SIT, 1.4F, 0.4F), sees = during(t, KICK - 1, OFF - 3, 3), follows = during(t, KICK, BONK + 1, 3), thumb = during(t, BONK - 1, SIT, 3), low = during(t, OFF - 4, OFF + 1, 2), off = ease(t, OFF, OFF + 3), joy = ease(t, OFF + 4, OFF + 7);
+            ps.translate(0, 13 * P - 12 * P * 0.9375F + hop(t, SIT, SIT + 4, 0.12F), -4 * P);
+            float lean = 8 - 14 * during(t, BRAKE, STILL + 2, 3) + 14 * low + 10 * off;
+            ps.translate(0, 12 * P, 0);
+            ps.mulPose(Axis.XP.rotationDegrees(lean));
+            ps.translate(0, -12 * P, 0);
+            // Over the shoulder with the thumb: up there. Later the same arm is up for joy.
+            hold(62 * thumb + 160 * joy + 14 * Mth.sin(t * 1.1F) * joy, Mth.lerp(thumb, -62, 40 + 14 * Mth.sin(t * 1.9F)) * (1 - joy) - 8 * low, 0, -62 - 8 * low, -45 - lean, -45 - lean, -74 * sees, -34 * follows + 14 * bonk);
+            rider(ps, vc, s.light, bonk);
+        }
+
+        /** The helmet rides on the box, flies, and is worn. */
+        private void spare(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t;
+            if (t >= BONK) { worn(ps, vc, s, ease(t, BONK, BONK + 1) * (1 - Flow.pop(part(t, SIT, SIT + 3)))); return; }
+            ps.pushPose();
+            walls(ps, s.room);
+            if (t < KICK) {
+                place(ps, t, s.room);
+                ps.translate(0, 20 * P + 0.05F * Math.abs(Mth.sin(t * 1.9F)), -13 * P);
+            } else {
+                float f = part(t, KICK, BONK), k = Mth.lerp(f, small(s.room), 0.89F);
+                Vector3f a = spot(placed(KICK, s.room), 0, 20, -13);
+                PoseStack at = new PoseStack();
+                s.doll.limb(at, Skin.Limb.HEAD);
+                Vector3f b = spot(at, 0, 0, 0);
+                ps.translate(Mth.lerp(f, a.x, b.x), Mth.lerp(f, a.y, b.y) + 4 * f * (1 - f) * Mth.clamp(s.room.up() - 0.75F - 0.5F * (a.y + b.y), 0, 1.35F), Mth.lerp(f, a.z, b.z));
+                ps.mulPose(Axis.YP.rotationDegrees(103 * (1 - f)));
+                ps.translate(0, 5 * P * k, 0);
+                ps.mulPose(Axis.XP.rotationDegrees(33 + 327 * f + 360 * f));
+                ps.translate(0, -5 * P * k, 0);
+                ps.scale(k, k, k);
+            }
+            helmet(ps, vc, s.light, false);
+            Cut.off();
+            ps.popPose();
+        }
+
+        /** Out of the cloud that is left: five stars, and the last one has to fall down first. */
+        private void stars(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t, k = small(s.room), x = Math.min(stop(s.room), 0.5F), y = Math.min(1.6F, s.room.up() - 0.6F) + 0.03F * Mth.sin(t * 0.5F);
+            if (t < before - 4) return;
+            ps.pushPose();
+            ps.translate(x, y, LANE);
+            float turned = facing(s, x, LANE);
+            ps.mulPose(Axis.YP.rotation(turned));
+            ps.scale(k, k, k);
+            Parts.airy = true;
+            for (int i = 0; i < 5; i++) {
+                float at = star(i), falls = i < 4 ? 0 : 1 - part(t, FIFTH - 3, FIFTH), fly = Flow.in(part(t, FIFTH + 6 + 1.1F * (4 - i), FIFTH + 14 + 1.1F * (4 - i))), size = (i < 4 ? Flow.pop(part(t, at, at + 3)) : part(t, FIFTH - 3, FIFTH - 2)) * (1 - 0.5F * fly);
+                float goes = 8 * fly;
+                if (fly >= 1 || size < 0.02F || x + goes > s.room.left() - 0.2F) continue;
+                ps.pushPose();
+                ps.translate(goes * Mth.cos(turned) / k, 0.35F * Mth.sin(fly * Mth.PI) - 0.45F * fly, goes * Mth.sin(turned) / k);
+                // The last one knocks the others about.
+                ps.translate((i - 2) * 6 * P * (1 - fly), (i == 2 ? 2 : i % 2 == 1 ? 1 : 0) * P - (i < 4 ? 0.7F * (1 - Flow.out(part(t, at, at + 4))) : 0) + (1 - (1 - falls) * (1 - falls)) * Math.min(1.1F, (s.room.up() - y - 0.2F) / k) + 0.16F * during(t, FIFTH + (4 - i) * 0.5F, FIFTH + 4 + (4 - i) * 0.5F, 1.5F) * (i < 4 ? 1 : 0), 0);
+                if (fly > 0) ps.mulPose(Axis.YP.rotation(fly * 9));
+                if (i == 4) { ps.mulPose(Axis.ZP.rotationDegrees(150 * falls)); size *= 1 + 0.7F * blow(t, FIFTH, 1.3F, 0.5F); }
+                ps.scale(size, size, size);
+                SceneGerak.star(ps, vc, Parts.BRIGHT, t < at + 1.5F ? 0xFFF6C0 : 0xFFC62E);
+                ps.popPose();
+            }
+            Parts.airy = false;
+            ps.popPose();
+        }
+
+        private static float star(int i) { return i < 4 ? 39 + 1.3F * i : FIFTH; }
+
+        private float comes(float t, Room room) { return during(t, 0, room.right() < 5 ? STILL : 9, 3); }
+
+        private float goes(float t) { return during(t, OFF + 1, before + 5, 4); }
+
+        @Override void solid(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t, k = small(s.room), in = LANE - bow(s.room) * 0.88F, on = s.room.left() - stop(s.room), out = LANE + bend(s.room) * on * on;
+            ps.pushPose();
+            walls(ps, s.room);
+            place(ps, t, s.room);
+            bike(ps, vc, s, (x(t, s.room) - stop(s.room)) / (3.5F * P * k) + 3 * Math.max(0, t - OFF + 3) * (1 - part(t, OFF + 3, OFF + 6)), t > BRAKE + 1 && t < OFF, t > BRAKE && t < SLAM + 4);
+            driver(ps, vc, s);
+            ps.popPose();
+            Cut.off();
+            spare(ps, vc, s);
+            stars(ps, vc, s);
+            curtain(ps, vc, s, -s.room.right(), in - 0.5F, in + 0.5F, 2.1F * k, comes(t, s.room));
+            curtain(ps, vc, s, s.room.left(), out - 0.6F, out + 0.6F, 2.1F * k, goes(t));
+        }
+
+        // ---- what lies on the ground, smoke and light -----------------------------------------------------
+
+        @Override void ground(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t, x = x(t, s.room), k = small(s.room), stop = stop(s.room), left = 1 - ease(t, before + 6, before + after - 2);
+            if (x > -s.room.right() && x < s.room.left()) {
+                float z = z(t, s.room), a = heads(t, s.room) * Mth.DEG_TO_RAD;
+                for (int i = -1; i <= (s.few ? -1 : 1); i += 2) Ground.shadow(ps, vc, x + 0.45F * i * k * Mth.sin(a), z + 0.45F * i * k * Mth.cos(a), 0.55F * k, 0.36F * k, 0, s.light);
+            }
+            if (!s.doll.gone && s.doll.x < s.room.left()) Ground.shadow(ps, vc, s.doll.x, s.doll.z, 0.4F, 0.4F, Math.max(0, s.doll.y), s.light);
+            if (left <= 0) return;
+            // Where the front wheel stood still, and where the back wheel did not.
+            float from = Math.max(x(BRAKE + 1, s.room), -s.room.right()), to = Math.min(stop, x) + 11 * P * k;
+            if (t > BRAKE + 1) skid(ps, vc, s, from, to, stop, left);
+        }
+
+        @Override void soft(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t, k = small(s.room), stop = stop(s.room), back = stop - 11 * P * k;
+            int n = s.few ? 8 : 22;
+            for (int i = 0; i < n; i++) {
+                float[] r = BITS[i];
+                float when = BRAKE + 1 + 6 * i / (float) n, f = (t - when) / (8 + 5 * r[1]), x = x(when, s.room) + 11 * P * k;
+                if (f <= 0 || f >= 1 || x < -s.room.right() + 0.1F) continue;
+                puff(ps, vc, x + 0.5F * f * r[0], 0.08F + 0.5F * f * r[2], LANE + (r[3] - 0.35F) * 0.9F * f, (0.13F + 0.13F * Flow.out(f * 2)) * (0.7F + 0.6F * r[4]), f, s.light, 0xF0000000 | (i % 2 == 0 ? 0xE4E4E0 : 0xCFCFCB));
+            }
+            // Puff, puff, puff on its way in.
+            for (int i = 0; i < 5; i++) {
+                float when = 1 + 1.7F * i, f = (t - when) / 9, x = x(when, s.room) - 17 * P * k;
+                if (f > 0 && f < 1 && x > -s.room.right() + 0.1F) puff(ps, vc, x - 0.3F * f, 0.3F * k + 0.5F * f, z(when, s.room) + 0.2F * k, 0.12F + 0.1F * f, f, s.light, 0xF0B9BFC4);
+            }
+            // The back wheel spins before it grips, and all of that stays here.
+            int m = s.few ? 12 : 36;
+            for (int i = 0; i < m; i++) {
+                float[] r = BITS[i];
+                float when = OFF - 2.5F + 6 * i / (float) m, f = (t - when) / (13 + 9 * r[1]), grown = Flow.out(f * 2.2F), x = back + 0.4F * part(when, OFF, OFF + 4) - (0.2F + 1.1F * r[0]) * grown + 0.25F;
+                if (f <= 0 || f >= 1) continue;
+                puff(ps, vc, Math.max(x, -s.room.right() + 0.15F), 0.12F + (0.15F + 0.85F * r[2]) * grown, LANE + (r[3] - 0.5F) * 1.1F * grown, (0.16F + 0.2F * grown) * (0.7F + 0.6F * r[4]), f, s.light, 0xF0000000 | (i % 3 == 0 ? 0xB4B8BC : 0xE4E4E0));
+            }
+            for (int i = 0; i < 6; i++) {
+                float when = OFF + 3 + 1.1F * i, f = (t - when) / 9, x = x(when, s.room) - 17 * P * k;
+                if (f > 0 && f < 1 && x < s.room.left() - 0.1F) puff(ps, vc, x, 0.35F * k + 0.5F * f, z(when, s.room), 0.18F + 0.14F * f, f, s.light, 0xF0B9BFC4);
+            }
+            // Dust where the back wheel comes down and where the feet leave.
+            for (int j = 0; j < 2; j++) {
+                float f = (t - (j == 0 ? SLAM : JUMP)) / 9;
+                if (f <= 0 || f >= 1) continue;
+                for (int i = 0; i < (s.few ? 5 : 9); i++) {
+                    float a = i / (s.few ? 5F : 9F) * Mth.TWO_PI, reach = 0.2F + (0.4F + 0.3F * BITS[i][2]) * Flow.out(f);
+                    puff(ps, vc, (j == 0 ? back : 0) + Mth.sin(a) * reach, 0.06F + 0.1F * f, (j == 0 ? LANE : 0) + Mth.cos(a) * reach, 0.2F, f, s.light, 0xF0D9C7A0);
+                }
+            }
+        }
+
+        @Override void shine(PoseStack ps, VertexConsumer vc, Set s, float unit, float strength) {
+            float t = s.t, k = small(s.room), x = x(t, s.room), on = s.room.left() - stop(s.room);
+            ends(ps, vc, s, unit * 1.5F * k, 0.7F * k, LANE - bow(s.room) * 0.88F, LANE + bend(s.room) * on * on, comes(t, s.room) * strength, goes(t) * strength);
+            if (x > -s.room.right() - 0.4F && x < s.room.left()) {
+                ps.pushPose();
+                place(ps, t, s.room);
+                ps.translate(0, 16 * P, 11 * P);
+                Glow.add(ps, vc, unit * 0.5F * k, 0xFFF0B0, 0.7F * strength);
+                ps.popPose();
+            }
+            if (t < FIFTH) return;
+            float ding = (float) Math.exp(-(t - FIFTH) * 0.4F);
+            ps.pushPose();
+            ps.translate(Math.min(stop(s.room), 0.5F) + 0.75F * k, Math.min(1.6F, s.room.up() - 0.6F), LANE + 0.1F);
+            Glow.add(ps, vc, unit * (0.5F + 0.6F * (1 - ding)), 0xFFD24A, 0.9F * ding * strength);
+            ps.popPose();
+        }
+
+        @Override void camera(float t, Room room, Cam c) {
+            float wide = Math.min(1, room.sides() / 3);
+            c.x = (-0.4F * during(t, 2, BRAKE + 4, 5) + 0.4F * ease(t, BRAKE, STILL + 3) + 0.5F * during(t, OFF, before, 5) - 0.15F * ease(t, before - 4, before + 2)) * wide;
+            c.y = 0.3F * during(t, KICK - 1, SIT + 2, 5) + 0.1F * ease(t, OFF, OFF + 6);
+            // In the end closer, to the stars.
+            c.near = 1 + 0.1F * during(t, 2, KICK, 5) - 0.1F * during(t, BONK - 2, OFF, 5) - 0.2F * ease(t, before - 4, before + 4);
+            c.shake = 0.05F * wobbleOff(t, SLAM) + 0.06F * wobbleOff(t, SIT) + 0.07F * wobbleOff(t, OFF);
+        }
+
+        @Override void sound(int t, Room room, Noise.At at) {
+            if (t == 1) at.play(own("vehicle_engine"), 0.6F, 1.7F);
+            if (t == 4 || t == 6) at.play(own("van_horn"), 0.5F, 1.8F);
+            if (t == BRAKE) at.play(own("vehicle_brake"), 0.8F, 1.7F);
+            if (t == KICK) at.play(SoundEvents.PLAYER_ATTACK_SWEEP, 0.6F, 1.3F);
+            if (t == SLAM) at.play(SoundEvents.CHAIN_PLACE, 0.8F, 0.8F);
+            if (t == BONK) at.play(SoundEvents.BAMBOO_WOOD_HIT, 1, 1.3F);
+            if (t == JUMP) at.play(SoundEvents.SLIME_JUMP_SMALL, 0.7F, 1.2F);
+            if (t == SIT) { at.play(SoundEvents.SLIME_BLOCK_FALL, 0.8F, 1.2F); at.play(SoundEvents.CHAIN_PLACE, 0.6F, 1.2F); }
+            if (t == OFF - 3) at.play(own("vehicle_engine"), 0.7F, 1.3F);
+            if (t == OFF) { at.play(own("vehicle_engine"), 0.9F, 1.9F); at.play(own("vehicle_brake"), 0.5F, 2); }
+            for (int i = 0; i < 4; i++) if (t == Math.round(star(i))) at.play(SoundEvents.NOTE_BLOCK_BELL, 0.6F, 1 + 0.14F * i);
+            if (t == FIFTH) { at.play(SoundEvents.NOTE_BLOCK_BELL, 0.9F, 1.78F); at.play(SoundEvents.PLAYER_LEVELUP, 0.3F, 1.7F); }
+            if (t == FIFTH + 4) at.play(own("van_horn"), 0.25F, 1.8F);
+        }
+    }
+
+    /**
+     * A star leaves. The car, the carpet, a last wave; a turn in the air while the carpet rolls through under the feet, the walk to the door, and the seat. The door has shut on the
+     * carpet, so all of it goes along, with the chauffeur who stands on it.
+     */
+    private final class Star extends Exit {
+        /** The car stands, the carpet rolls and lies there, the jump over it, the walk, the seat, the door shut, the arm, and off. */
+        private static final int PARK = 14, ROLL = 13, ROLLED = 19, HOP = 15, TURNED = 21, DOOR = 20, SEAT = 34, PLOP = 39, SLAM = 45, LEAVE = 48, YANK = 50, THROWN = 7, WORN = 12;
+        /** In pixels: a little further than the spot. */
+        private static final float LENGTH = 40;
+
+        Star() { super(SceneGerak.this, 55, 26); }
+
+        @Override float far() { return SceneGerak.this.far(); }
+
+        @Override float wide() { return SceneGerak.this.wide(); }
+
+        /** When, and who; below 0 everybody. */
+        private static final float[][] SNAPS;
+        static {
+            java.util.List<float[]> all = new java.util.ArrayList<>(java.util.List.of(new float[] {6, 0}, new float[] {9, 2}, new float[] {11, 0}, new float[] {13.5F, 3}, new float[] {17, 2}, new float[] {TURNED, -1}));
+            int n = 0;
+            for (float t = TURNED + 3; t < SEAT + 2; t += 1.5F) all.add(new float[] {t, (n++ * 3 + n / 4) % 4});
+            all.add(new float[] {PLOP + 1, -1});
+            all.add(new float[] {SLAM + 1, 1});
+            all.add(new float[] {LEAVE + 1, -1});
+            all.add(new float[] {LEAVE + 3, 2});
+            all.add(new float[] {LEAVE + 4.5F, -1});
+            all.add(new float[] {LEAVE + 8, -1});
+            SNAPS = all.toArray(float[][]::new);
+        }
+
+        // ---- the car ----------------------------------------------------------------------------------
+
+        private static float drives(float t) {
+            float k = 1 - part(t, 0, PARK), go = Math.max(0, t - LEAVE);
+            return -15.5F * k * k * (0.55F + 0.45F * k) + 0.045F * go * go;
+        }
+
+        private static Car driven(float t) {
+            Car c = new Car();
+            c.x = drives(t);
+            c.dip = 1.7F * blow(t, PARK - 1, 0.7F, 0.2F) * (1 - part(t, LEAVE - 4, LEAVE)) - 1.7F * during(t, LEAVE, LEAVE + 14, 4);
+            c.side = 3 * blow(t, PLOP, 0.9F, 0.22F) - 2 * blow(t, SLAM, 1.1F, 0.28F);
+            c.hum = 0.012F * Mth.sin(t * 0.9F) * (1 - during(t, PARK - 6, LEAVE, 5));
+            c.door = 96 * Flow.pop(part(t, DOOR, DOOR + 4)) * (1 - Flow.in(part(t, SLAM - 2.5F, SLAM)));
+            c.front = 78 * Flow.pop(part(t, PARK - 1, PARK + 1.5F)) * (1 - Flow.in(part(t, PARK + 4, PARK + 6)));
+            c.wind = 1 - 0.8F * during(t, PARK - 5, LEAVE + 6, 6);
+            c.lit = flashes(SNAPS, t);
+            c.glass = 1 - ease(t, SLAM, SLAM + 1.5F) * (1 - ease(t, LEAVE + 6, LEAVE + 9));
+            return c;
+        }
+
+        // ---- who leaves -----------------------------------------------------------------------------------
+
+        @Override void figure(float t, Room room, Doll d) {
+            float k = toy(room), length = 1.3F * k - nearer(room), all = everybody(SNAPS, t);
+            d.gone = t >= before - 0.01F;
+            d.glow = 0.3F * all + 0.08F * flashes(SNAPS, t);
+            if (t < TURNED) { waves(t, room, d); return; }
+            if (t >= SEAT) { sits(t, room, d, length, k); return; }
+            int steps = steps(length, 3);
+            float s = steps * ease(t, TURNED, SEAT), beat = Mth.PI * s, back = during(t, TURNED + 3, SEAT - 1, 3), hit = blow(t, TURNED, 1.3F, 0.5F) * (1 - part(t, SEAT - 4, SEAT));
+            d.pitch = -5 * during(t, TURNED, SEAT, 4);
+            d.yaw = 180;
+            d.z = walk(d, s, steps, length, 4) - length;
+            // It leans to its own side, and that is the other one from here.
+            d.x = -d.x;
+            d.y += 0.03F;
+            d.st.rightSwing = 24 * Mth.sin(beat - 0.4F) * (1 - back);
+            d.st.leftSwing = -24 * Mth.sin(beat - 0.4F);
+            // Once more over the shoulder.
+            d.st.lift = (140 + 20 * Mth.sin(t * 1.3F)) * back + 8;
+            d.st.leftOut = 8;
+            d.st.headYaw = -62 * back;
+            d.st.headTilt = -5 * back;
+            d.squash(0.22F * hit);
+        }
+
+        /** Waves, gets the glasses, and jumps over the carpet that comes rolling. */
+        private void waves(float t, Room room, Doll d) {
+            float wave = Flow.pop(part(t, 2, 5.5F)) * (1 - ease(t, HOP - 3, HOP)), k = part(t, HOP, TURNED), low = during(t, HOP - 2.5F, HOP + 1, 2), nod = blow(t, WORN, 1.2F, 0.4F) * (1 - part(t, HOP, HOP + 3)), air = Mth.sin(k * Mth.PI);
+            d.st.lift = (140 + 24 * Mth.sin(t * 1.25F)) * wave + 128 * air + 8 * k;
+            d.st.leftOut = 26 * wave + 128 * air + 8 * k;
+            d.st.leftSwing = d.st.rightSwing = 46 * low;
+            d.st.headTilt = 7 * Mth.sin(t * 0.62F) * wave;
+            d.st.headPitch = -7 * wave + 16 * nod;
+            d.st.rightApart = d.st.leftApart = 24 * air;
+            d.roll = 3 * Mth.sin(t * 0.62F) * wave;
+            d.yaw = 180 * Flow.smooth(k);
+            d.y = 4 * k * (1 - k) * Mth.clamp(room.up() - 2.2F, 0.12F, 0.46F) + 0.03F * k;
+            d.squash(0.2F * low + 0.07F * nod - 0.08F * air);
+        }
+
+        /** Round once more, down onto the bench with the hips first, the legs after them; and then there is only an arm. */
+        private void sits(float t, Room room, Doll d, float length, float k) {
+            float turn = ease(t, SEAT, SEAT + 3), in = ease(t, SEAT + 1.8F, PLOP), back = ease(t, SEAT + 1.8F, PLOP - 0.8F), hit = blow(t, PLOP, 1.2F, 0.4F), legs = ease(t, PLOP + 1.5F, PLOP + 5), shut = ease(t, SLAM + 0.2F, SLAM + 1.6F), size = Mth.lerp(ease(t, SEAT, PLOP - 1), 1, k);
+            float arm = Flow.pop(part(t, SLAM + 1, SLAM + 3.5F)), away = ease(t, before - 1.8F, before - 0.3F), wave = Mth.sin((t - SLAM) * 1.5F);
+            float pitch = -57 * back * (1 - shut), hipY = Mth.lerp(in, 0.73F * size, 0.52F * k) + hop(t, SEAT, SEAT + 3.6F, Mth.clamp(room.up() - 2.1F, 0, 0.24F));
+            d.squash(0.16F * hit * (1 - legs));
+            d.sx *= size; d.sy *= size; d.sz *= size;
+            d.pivot = 0.7F * size;
+            d.x = (drives(t) - 0.3F * shut) * k;
+            d.y = hipY - d.pivot;
+            d.z = Mth.lerp(in, -length, nearer(room) - (2.42F + 0.6F * away - 0.12F * arm) * k);
+            d.yaw = 180 + 180 * turn + 90 * legs;
+            d.pitch = pitch;
+            float up = 84 * back + 34 * Mth.sin(legs * Mth.PI);
+            d.st.rightLeg = -up - pitch + 9 * hit;
+            d.st.leftLeg = -up - pitch - 9 * hit;
+            d.st.rightApart = d.st.leftApart = 14 * back * (1 - legs);
+            d.st.lift = 8 + 86 * Mth.sin(in * Mth.PI) + 40 * Math.max(0, hit) + 26 * back * (1 - shut) + (112 + 34 * wave) * arm;
+            d.st.leftOut = 8 + 86 * Mth.sin(in * Mth.PI) + 40 * Math.max(0, hit) + 26 * back * (1 - shut);
+            d.st.headPitch = 36 * back * (1 - shut);
+            // The face stays with the people as long as it can.
+            d.st.headYaw = -58 * legs;
+            // Behind the door there is no room for the rest.
+            if (t > SLAM) d.motion = (c, p) -> { if (c.limb != Skin.Limb.RIGHT_ARM) p.size = 0; };
+        }
+
+        /** In the hand out of the window: a white cloth, as on every platform. */
+        private void cloth(PoseStack ps, VertexConsumer vc, Set s) {
+            if (s.t < SLAM + 1.5F || s.doll.gone) return;
+            ps.pushPose();
+            s.doll.limb(ps, Skin.Limb.RIGHT_ARM);
+            ps.translate(0, -0.62F, 0);
+            for (int i = 0; i < 3; i++) {
+                ps.mulPose(Axis.ZP.rotationDegrees(46 * Mth.cos((s.t - SLAM) * 1.5F - 0.9F * i)));
+                b(ps, vc, Tex.WOOL, -0.5F, -3, -2.5F, 0.5F, 0, 2.5F, s.light, 0xFFFFFF);
+                ps.translate(0, -3 * P, 0);
+            }
+            ps.popPose();
+        }
+
+        /** One of the photographers wears them, and gives them back. */
+        private void shades(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t, k = toy(s.room);
+            if (t < CREW[1][4] || t >= SLAM) return;
+            ps.pushPose();
+            if (t >= WORN) s.doll.limb(ps, Skin.Limb.HEAD);
+            else if (t >= THROWN) {
+                float f = part(t, THROWN, WORN);
+                PoseStack at = new PoseStack();
+                s.doll.limb(at, Skin.Limb.HEAD);
+                Vector3f b = spot(at, 0, 0, 0), a = snaps(1, THROWN, new Vector3f());
+                ps.translate(Mth.lerp(f, a.x * k, b.x), Mth.lerp(f, (a.y + 1.3F) * k, b.y) + 4 * f * (1 - f) * Mth.clamp(s.room.up() - 1.9F, 0, 0.7F), Mth.lerp(f, a.z * k + nearer(s.room), b.z));
+                ps.mulPose(Axis.YP.rotationDegrees(80 * (1 - f)));
+                ps.translate(0, 0.22F, 0);
+                ps.mulPose(Axis.ZP.rotationDegrees(720 * f));
+                ps.translate(0, -0.22F, 0);
+                float size = Mth.lerp(f, k * CREW[1][2], 1);
+                ps.scale(size, size, size);
+            } else {
+                walls(ps, s.room);
+                set(ps, s.room);
+                poses(ps, 1, t);
+                ps.scale(0.9375F, 0.9375F, 0.9375F);
+                neck(ps, hold(0, 0, 0, 0, 0, 0, 0, 0));
+            }
+            glasses(ps, vc, s.light);
+            Cut.off();
+            ps.popPose();
+        }
+
+        // ---- the carpet -----------------------------------------------------------------------------------
+
+        private static final int PIECES = 10;
+        private static final float PIECE = LENGTH * P / PIECES, TICK = 0.25F;
+        /** The carpet while it is dragged: x and z of its joints, for every quarter of a tick. Each joint only follows the one before it, so it swings round behind the car. */
+        private static final float[][] TRAIN = new float[4 * 34][2 * PIECES + 2];
+        static {
+            for (int i = 0; i <= PIECES; i++) TRAIN[0][2 * i + 1] = SIDE * P + i * PIECE;
+            for (int n = 1; n < TRAIN.length; n++) {
+                float[] a = TRAIN[n] = TRAIN[n - 1].clone();
+                a[0] = drives(LEAVE + n * TICK);
+                for (int i = 1; i <= PIECES; i++) {
+                    float dx = a[2 * i] - a[2 * i - 2], dz = a[2 * i + 1] - a[2 * i - 1], l = Mth.sqrt(dx * dx + dz * dz);
+                    if (l <= PIECE) continue;
+                    a[2 * i] = a[2 * i - 2] + dx / l * PIECE;
+                    a[2 * i + 1] = a[2 * i - 1] + dz / l * PIECE;
+                }
+            }
+        }
+
+        private static float train(float t, int j) {
+            float n = Mth.clamp((t - LEAVE) / TICK, 0, TRAIN.length - 1.01F);
+            return Mth.lerp(n - (int) n, TRAIN[(int) n][j], TRAIN[(int) n + 1][j]);
+        }
+
+        private void carpet(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t, lit = flashes(SNAPS, t), k = part(t, ROLL, ROLLED), lies = LENGTH * (1 - (1 - k) * (1 - k)), age = t - ROLLED;
+            if (t < ROLL) return;
+            int l = Parts.lit(s.light, (int) (15 * lit)), red = Parts.mix(RED, 0xFF8A80, 0.5F * lit);
+            float one = LENGTH / PIECES, pull = ease(t, LEAVE, LEAVE + 3);
+            for (int i = 0; i < PIECES; i++) {
+                float a = i * one, b = Math.min(lies, a + one), at = age * 5 - (LENGTH - a), wave = age > 0 && age < 14 ? 2.4F * (float) Math.exp(-at * at / 60) * (1 - age / 14) : 0;
+                if (b <= a) break;
+                // Dragged along it beats like a tail.
+                wave += pull * (0.6F + 0.16F * i) * Math.max(0, Mth.sin(i * 1.1F - t * 1.9F));
+                ps.pushPose();
+                if (t > LEAVE) {
+                    float x = train(t, 2 * i), z = train(t, 2 * i + 1);
+                    ps.translate(x, 0, z);
+                    ps.mulPose(Axis.YP.rotation((float) Mth.atan2(train(t, 2 * i + 2) - x, train(t, 2 * i + 3) - z)));
+                } else ps.translate(0, 0, (SIDE + a) * P);
+                b(ps, vc, Tex.GOLD, -9, 0, 0, 9, 0.4F + wave, b - a, l, 0xFFFFFF);
+                b(ps, vc, Tex.WOOL, -8, 0.1F, 0, 8, 0.55F + wave, b - a, l, red);
+                ps.popPose();
+            }
+            if (age > 9) return;
+            float f = part(t, ROLLED, ROLLED + 9), r = (1 + 2.8F * Mth.sqrt(1 - lies / LENGTH)) * (1 - 0.7F * f);
+            bundle(ps, vc, s, 0, r + 9 * Math.abs(Mth.sin(f * Mth.PI * 2)) * (1 - f) * (1 - f), SIDE + lies + r * 0.6F, r, lies / 3.2F);
+        }
+
+        // ---- the people -----------------------------------------------------------------------------------
+
+        /** Out of the front door, round to the back door, a bow, shut; and then he stands on the carpet. */
+        private void chauffeur(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t;
+            if (t < PARK) return;
+            float out = part(t, PARK, PARK + 2), run = ease(t, PARK + 2, DOOR), push = ease(t, SLAM - 3.5F, SLAM), front = ease(t, SLAM, SLAM + 3), moves = during(t, PARK + 2, DOOR + 0.5F, 1.5F) + during(t, SLAM - 3.5F, SLAM + 2, 1.5F);
+            float x = Mth.lerp(run, 2.65F, 1.32F) - 0.87F * push + 0.08F * front, z = Mth.lerp(out, -2.2F, -1.62F) + 0.28F * run + 0.05F * push, y = hop(t, PARK, PARK + 2, 0.25F) + 0.05F * Math.abs(Mth.sin(t * 2.3F)) * moves;
+            float legs = 55 * Mth.sin(t * 2.3F) * moves, bow = Flow.pop(part(t, DOOR + 5, DOOR + 9)) * (1 - ease(t, PLOP - 1, PLOP + 2)), pulls = during(t, DOOR - 1, DOOR + 4, 1.5F), pushes = during(t, SLAM - 3.5F, SLAM + 1.5F, 1.5F), salute = during(t, SLAM + 1.5F, YANK + 1, 2), show = during(t, DOOR + 4, PLOP, 3);
+            float yaw = -90 + 34 * during(t, DOOR + 1, SLAM - 3, 4) + 90 * front, pitch = 12 * moves + 46 * bow;
+            // The carpet goes, and he does not.
+            float fall = ease(t, YANK, YANK + 3.5F), flail = Mth.sin(t * 1.9F);
+            if (fall > 0) {
+                // It runs away under him, until he sits near its end.
+                float at = 3 + 3.4F * ease(t, YANK, YANK + 6), k = ease(t, YANK, YANK + 2);
+                int j = (int) at;
+                x = Mth.lerp(k, x, Mth.lerp(at - j, train(t, 2 * j), train(t, 2 * j + 2)));
+                z = Mth.lerp(k, z, Mth.lerp(at - j, train(t, 2 * j + 1), train(t, 2 * j + 3)));
+                y += hop(t, YANK, YANK + 5, 0.55F) - 0.52F * fall + 0.1F * Math.abs(Mth.sin((t - YANK) * 1.1F)) * ease(t, YANK + 5, YANK + 6);
+                yaw += 70 * fall;
+                pitch = -62 * fall + 8 * flail * fall;
+            }
+            ps.pushPose();
+            ps.translate(x, y, z);
+            ps.mulPose(Axis.YP.rotationDegrees(yaw));
+            ps.translate(0, 0.66F, 0);
+            ps.mulPose(Axis.XP.rotationDegrees(pitch));
+            ps.translate(0, -0.66F, 0);
+            float stands = 1 - fall;
+            hold((12 * moves + 20 * salute) * stands + (120 + 30 * flail) * fall, (-72 * pulls - 82 * pushes + 60 * Mth.sin(t * 2.3F) * (moves - pushes) - 140 * salute) * stands, 96 * show + (120 - 30 * flail) * fall, (-82 * pushes - 60 * Mth.sin(t * 2.3F) * (moves - pushes)) * stands,
+                    (legs - pitch) * stands - (62 + 16 * flail) * fall, (-legs - pitch) * stands - (62 - 16 * flail) * fall, 30 * show, -20 * bow + 30 * fall);
+            uniform(ps, vc, s, t < YANK);
+            ps.popPose();
+        }
+
+        /** His cap stays where he was, has a look, and falls down too. */
+        private void left(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t, f = part(t, YANK + 3, YANK + 8), size = 1 - ease(t, before + after - 8, before + after - 2);
+            if (t < YANK || size <= 0) return;
+            float y = Mth.lerp(f * f, 26.5F * P, 0) + 0.5F * ease(t, YANK, YANK + 2) * (1 - f * f) + hop(t, YANK + 8, YANK + 11.5F, 0.3F) + hop(t, YANK + 11.5F, YANK + 13.5F, 0.08F);
+            ps.pushPose();
+            ps.translate(0.05F, y, -1.29F);
+            ps.mulPose(Axis.YP.rotationDegrees(300 * part(t, YANK, YANK + 13)));
+            ps.mulPose(Axis.XP.rotationDegrees(360 * f + 14 * Mth.sin(t * 1.4F) * (1 - f)));
+            ps.scale(0.9375F * size, 0.9375F * size, 0.9375F * size);
+            ps.translate(0, -6 * P, 0);
+            cap(ps, vc, s.light);
+            ps.popPose();
+        }
+
+        /** Place, size, when they come, how much they jump, and what they wear. */
+        private static final float[][] CREW = {{-2.15F, -1.3F, 1, 0.1F, 1, 0}, {-2.65F, -0.55F, 0.8F, 0.42F, 2, 1}, {2.45F, -0.95F, 1, 0.12F, 3, 3}, {2.8F, -0.25F, 0.8F, 0.38F, 5, 5}};
+
+        /** They run after the car in the end. */
+        private static float follows(int i) { return 57 + 1.5F * i; }
+
+        private static Vector3f snaps(int i, float t, Vector3f to) {
+            float[] c = CREW[i];
+            float side = Math.signum(c[0]), in = Flow.out(part(t, c[4], c[4] + 6)), run = Math.max(0, t - follows(i)), wild = during(t, TURNED - 2, follows(i), 4);
+            float y = c[3] * Math.abs(Mth.sin(t * 0.4F + i * 1.7F)) * wild + hop(t, TURNED, TURNED + 5, 0.16F) + hop(t, LEAVE + 1, LEAVE + 6, 0.2F);
+            if (i == 1) y += hop(t, THROWN - 2, THROWN + 3, 0.3F);
+            // Those on the right have to jump out of the way of the carpet.
+            return to.set(c[0] + side * 5 * (1 - in) + 0.05F * Mth.sin(t * 0.5F + i * 2) * wild + (side > 0 ? 1.3F * ease(t, LEAVE + 1, LEAVE + 6) : 0) + 0.034F * run * run, y, Mth.lerp(Flow.smooth(run / 7), c[1], side < 0 ? -1.05F - 0.1F * i : c[1] - 0.3F));
+        }
+
+        /** From the pose of the set to the feet of a photographer, turned to where they look. */
+        private void poses(PoseStack ps, int i, float t) {
+            float[] c = CREW[i];
+            snaps(i, t, AT);
+            float comes = 1 - part(t, c[4] + 3, c[4] + 6), run = Flow.smooth((t - follows(i)) / 4), far = -1.9F * ease(t, TURNED, PLOP), look = (float) Mth.atan2(Math.min(3, drives(Math.max(t, LEAVE))) - AT.x, far - AT.z) * Mth.RAD_TO_DEG, push = during(t, TURNED, follows(i), 4);
+            ps.translate(AT.x, AT.y, AT.z);
+            ps.mulPose(Axis.YP.rotationDegrees(Mth.lerp(run, Mth.lerp(comes, look, c[0] < 0 ? 90 : -90), 90)));
+            ps.mulPose(Axis.ZP.rotationDegrees(7 * Mth.sin(t * 0.45F + i * 2.1F) * push));
+            ps.mulPose(Axis.XP.rotationDegrees(16 * Math.max(run, comes) - 20 * blow(t, c[4] + 5, 0.9F, 0.5F) * (1 - run) + 12 * push * (1 - run)));
+            ps.scale(c[2], c[2], c[2]);
+        }
+
+        private void crew(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t;
+            for (int i = 0; i < CREW.length; i++) {
+                float comes = CREW[i][4];
+                if (s.few && i == 3 || t < comes) continue;
+                float runs = Math.max(during(t, comes, comes + 6, 2), part(t, follows(i), follows(i) + 2)), legs = 55 * Mth.sin(t * 2.1F + i) * runs;
+                ps.pushPose();
+                poses(ps, i, t);
+                snapper(ps, vc, s, (int) CREW[i][5], runs, legs, flash(SNAPS, i, t), false);
+                ps.popPose();
+            }
+        }
+
+        // ---- all of it -------------------------------------------------------------------------------------
+
+        private float comes(float t) { return during(t, 0, PARK, 3); }
+
+        private float goes(float t) { return during(t, LEAVE + 4, before + after, 6); }
+
+        @Override void solid(PoseStack ps, VertexConsumer vc, Set s) {
+            float k = toy(s.room), z = nearer(s.room);
+            ps.pushPose();
+            walls(ps, s.room);
+            set(ps, s.room);
+            limousine(ps, vc, s, driven(s.t));
+            carpet(ps, vc, s);
+            crew(ps, vc, s);
+            chauffeur(ps, vc, s);
+            left(ps, vc, s);
+            Cut.off();
+            ps.popPose();
+            shades(ps, vc, s);
+            cloth(ps, vc, s);
+            curtain(ps, vc, s, -s.room.right(), z - 3.6F * k, z - 1.9F * k, 1.6F * k, comes(s.t));
+            curtain(ps, vc, s, s.room.left(), z - 3.6F * k, z - 0.8F * k, 1.6F * k, goes(s.t));
+        }
+
+        @Override void ground(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t, k = toy(s.room), x = drives(t);
+            if (t < PLOP) Ground.shadow(ps, vc, s.doll.x, s.doll.z, 0.4F, 0.4F, Math.max(0, s.doll.y), s.light);
+            ps.pushPose();
+            set(ps, s.room);
+            for (int i = 0; i < 4; i += s.few ? 2 : 1) { float at = x - 0.9F + 1.6F * i; if (at * k > -s.room.right() + 0.9F * k && at * k < s.room.left() - 0.9F * k) Ground.shadow(ps, vc, at, -2.75F, 1.1F, 0.9F, 0, s.light); }
+            if (!s.few) for (int i = 0; i < CREW.length; i++) if (t > CREW[i][4] + 2) { snaps(i, t, AT); if (Math.abs(AT.x) < 5 && AT.x * k > -s.room.right() && AT.x * k < s.room.left()) Ground.shadow(ps, vc, AT.x, AT.z, 0.3F, 0.3F, AT.y, s.light); }
+            ps.popPose();
+        }
+
+        @Override void shine(PoseStack ps, VertexConsumer vc, Set s, float unit, float strength) {
+            float t = s.t, k = toy(s.room), lane = nearer(s.room) - 2.7F * k;
+            ends(ps, vc, s, unit * 1.5F * k, 0.7F * k, lane, lane, comes(t) * strength, goes(t) * strength);
+            ps.pushPose();
+            set(ps, s.room);
+            lamps(ps, vc, s, unit * k, strength, k, driven(t));
+            for (int i = 0; i < CREW.length; i++) {
+                float f = flash(SNAPS, i, t);
+                if (f <= 0 || s.few && i == 3) continue;
+                snaps(i, t, AT);
+                if (AT.x * k > s.room.left() || AT.x * k < -s.room.right()) continue;
+                ps.pushPose();
+                poses(ps, i, t);
+                flare(ps, vc, unit * k, f, strength);
+                ps.popPose();
+            }
+            ps.translate(0, 0.02F, -0.9F);
+            Glow.pool(ps, vc, 2, 0xF0F4FF, 0.55F * flashes(SNAPS, t) * strength);
+            ps.popPose();
+        }
+
+        @Override void camera(float t, Room room, Cam c) {
+            float k = toy(room), wide = during(t, 1, HOP + 2, 7), goes = ease(t, TURNED, PLOP), off = ease(t, SLAM - 1, LEAVE + 5);
+            c.x = (0.35F * wide + 0.5F * off) * k;
+            // Where all of it is a toy: down to it.
+            c.y = -0.06F * wide - 0.12F * goes * (1 - off) - 0.75F * (1 - k) * goes;
+            c.z = (-0.5F * wide - 1.35F * goes + 0.4F * off) * k + nearer(room) * goes;
+            c.near = 1 + 0.1F * wide - (0.2F + 0.18F * (1 - k)) * goes * (1 - off) + 0.05F * off - 0.45F * (1 - k) * off;
+            c.shake = 0.03F * wobbleOff(t, TURNED) + 0.03F * wobbleOff(t, PLOP) + 0.04F * wobbleOff(t, SLAM);
+        }
+
+        @Override void sound(int t, Room room, Noise.At at) {
+            if (t == 1) at.play(own("vehicle_engine"), 0.5F, 0.85F);
+            if (t == PARK - 3) at.play(own("vehicle_brake"), 0.3F, 0.8F);
+            if (t == WORN) at.play(SoundEvents.ARMOR_EQUIP_LEATHER, 0.7F, 1.5F);
+            if (t == ROLL || t == ROLL + 3) at.play(SoundEvents.WOOL_PLACE, 0.8F, 0.9F + 0.05F * (t - ROLL));
+            if (t == HOP) at.play(SoundEvents.PLAYER_ATTACK_SWEEP, 0.4F, 1.4F);
+            if (t == ROLLED) at.play(SoundEvents.WOOL_FALL, 1, 0.8F);
+            if (t == DOOR) at.play(SoundEvents.WOODEN_TRAPDOOR_OPEN, 0.9F, 0.7F);
+            if (t == TURNED) at.play(SoundEvents.FIREWORK_ROCKET_TWINKLE, 0.6F, 1.3F);
+            for (int i = 0; i < 3; i++) if (t == TURNED + 4 + 3 * i) at.play(SoundEvents.WOOL_STEP, 0.8F, 1);
+            if (t == PLOP) at.play(SoundEvents.WOOL_FALL, 1, 0.7F);
+            if (t == SLAM) at.play(SoundEvents.WOODEN_TRAPDOOR_CLOSE, 1, 0.6F);
+            if (t == LEAVE) at.play(own("vehicle_engine"), 0.8F, 1.1F);
+            if (t == YANK) at.play(SoundEvents.SLIME_JUMP, 0.7F, 1.4F);
+            if (t == YANK + 5) at.play(SoundEvents.WOOL_FALL, 1, 0.9F);
+            if (t == YANK + 8) at.play(SoundEvents.ARMOR_EQUIP_LEATHER, 0.9F, 0.8F);
+            if (t == before + 4) at.play(own("van_horn"), 0.4F, 1.8F);
+            int n = 0;
+            for (float[] f : SNAPS) if (Math.round(f[0]) == t && n++ == 0) at.play(SoundEvents.SPYGLASS_USE, f[1] < 0 ? 1 : 0.5F, f[1] < 0 ? 1.3F : 1.6F + 0.06F * f[1]);
+        }
     }
 
     @Override void icon(PoseStack ps, VertexConsumer vc, float t) {

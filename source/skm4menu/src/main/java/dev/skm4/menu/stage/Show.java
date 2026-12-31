@@ -149,7 +149,6 @@ public final class Show {
     public double sentFor() { return sentAt < 0 ? -1 : clock - sentAt; }
     /** Mouse on the Join button: the doors open a little. */
     public void hover(boolean on) { hover = on ? 1 : 0; }
-    public double joiningFor() { return joinAt < 0 ? 0 : clock - joinAt; }
 
     private void join() { joinAt = clock; leftAt = hallAt = -1; route.reset(); chaseShift = 0; }
 

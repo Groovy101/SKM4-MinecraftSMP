@@ -31,7 +31,15 @@ public enum Kind {
     PHONE(0x8CC8FF, "handyphone:phone", "minecraft:recovery_compass"),
     BUILDING(0xF0C050, "minecraft:bricks"),
     LOOKS(0xFF9BC8, "minecraft:armor_stand"),
-    BLOCKED(0x9AA7B5, "minecraft:paper");
+    BLOCKED(0x9AA7B5, "minecraft:paper"),
+    SETTINGS(0xFF9D5C, "minecraft:comparator"),
+    PAUSE(0xC9D3DE, "minecraft:clock"),
+    WARDROBE(0xFF9BC8, "minecraft:armor_stand"),
+    CANTEEN(0xF2B01E, "minecraft:bread"),
+    NURSE(0x5FD0B8, "skm4core:plaster", "minecraft:apple"),
+    TRADER(0x5FE08A, "minecraft:emerald"),
+    RIDE(0x3FCF7A, "minecraft:minecart"),
+    PLAYERS(0xFFD568, "minecraft:player_head");
 
     private static final Kind[] ALL = values();
 

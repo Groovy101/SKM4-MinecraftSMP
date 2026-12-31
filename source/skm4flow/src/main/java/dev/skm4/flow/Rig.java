@@ -23,7 +23,14 @@ public final class Rig {
 
     private Rig() {}
 
-    public static View view(float partial) {
+    /** For the game's camera, where an error would end the game. Null: the game's own view, also after an error. */
+    public static View safe(float partial) {
+        View[] v = {null};
+        Flow.guard("The camera", () -> v[0] = view(partial));
+        return v[0];
+    }
+
+    private static View view(float partial) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return null;
         Orbit o = Departure.orbit(partial);
@@ -35,7 +42,8 @@ public final class Rig {
         if (o.clip && dist > 0.05F) dist = free(eye, look, dist);
         // From further away the eyes are too high a middle: aim at the chest.
         Vec3 at = eye.subtract(0, 0.35 * Mth.clamp(dist / 3F, 0F, 1F) * mc.player.getBbHeight() / 1.8, 0);
-        Scene.Cam c = Arrival.cam(partial);
+        Scene.Cam c = Departure.cam(partial);
+        if (c == null) c = Arrival.cam(partial);
         if (c != null) {
             at = beside(at, Bodies.sceneYaw(mc.player.getUUID()), c);
             dist *= c.near;

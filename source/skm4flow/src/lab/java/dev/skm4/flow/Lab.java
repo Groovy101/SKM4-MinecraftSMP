@@ -24,6 +24,7 @@ import org.joml.Vector3f;
  * -Dshader=comp: as with the shader pack Complementary (its formulas for creatures, eyes, bloom and tones), -Dshader=old: the same with the light as it was before {@link Hot}
  * -Dsun=0.35: how much of the sun gets there, 1 in the open, about 0.35 under a roof
  * Lab SKIN.png FOLDER icons ""                                                    the small pictures of all parts
+ * -Dstage=true: as on the stage of the Wardrobe and the trader, where the way out follows the entrance
  */
 public final class Lab {
     static final int W = Integer.getInteger("size", 300), H = Integer.getInteger("high", W);
@@ -153,10 +154,18 @@ public final class Lab {
         Process p = new ProcessBuilder("ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", W + "x" + H, "-r", "30", "-i", "-", "-vf", "scale=" + small + ":-2:flags=area", "-c:v", "libx264", "-crf", "23", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out.getPath()).redirectErrorStream(true).start();
         try (var os = new java.io.BufferedOutputStream(p.getOutputStream(), 1 << 20)) {
             int most = 0; float when = 0;
-            for (float t = from; t < to; t += 20 / 30F) { faces = 0; os.write(((java.awt.image.DataBufferByte) bgr(frame(o, t, true)).getRaster().getDataBuffer()).getData()); if (faces > most) { most = faces; when = t; } }
+            for (float t = from; t < to; t += 20 / 30F) { faces = 0; os.write(((java.awt.image.DataBufferByte) bgr(named(frame(o, t, true))).getRaster().getDataBuffer()).getData()); if (faces > most) { most = faces; when = t; } }
             System.out.println(out.getName() + ": at most " + (most - 196) + " faces, in tick " + Math.round(when) + " (the figure alone has about 400)");
         }
         System.out.print(new String(p.getInputStream().readAllBytes())); p.waitFor();
+    }
+
+    /** -Dtitle=Hell_Gate: its name in the corner of a film. */
+    static BufferedImage named(BufferedImage i) {
+        String title = System.getProperty("title"); if (title == null) return i;
+        var gr = i.createGraphics(); gr.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING, java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON); gr.setFont(new java.awt.Font("Arial", java.awt.Font.BOLD, H / 18)); title = title.replace('_', ' ');
+        int d = Math.max(1, H / 360); gr.setColor(Color.BLACK); for (int x = -d; x <= d; x += d) for (int y = -d; y <= d; y += d) gr.drawString(title, H / 28 + x, H / 12 + y); gr.setColor(Color.WHITE); gr.drawString(title, H / 28, H / 12);
+        return i;
     }
 
     static BufferedImage bgr(BufferedImage i) { BufferedImage o = new BufferedImage(W, H, BufferedImage.TYPE_3BYTE_BGR); o.createGraphics().drawImage(i, 0, 0, null); return o; }
@@ -180,7 +189,22 @@ public final class Lab {
 
     static Tex floor;
 
+    /** The same as Showing.stage, painted by the lab. */
+    static BufferedImage stage(Outfit whole, float at) {
+        Outfit o = Showing.played(whole, at); float ticks = o == whole ? at : at - Showing.out(whole);
+        flat = true; Glow.faceScreen(); lens = 1; Hot.forget();
+        java.util.Arrays.fill(depth, 0); for (int i = 0; i < W * H; i++) { r[i] = .11F; g[i] = .1F; b[i] = .19F; }
+        float yaw = Float.parseFloat(System.getProperty("yaw", "0")), block = H / 5.5F * Math.min(1, 5 / o.scene().wide());
+        PoseStack ps = new PoseStack(); ps.translate(0, -H * .28F, 0); ps.scale(block, block, block); ps.mulPose(Axis.XP.rotationDegrees(17));
+        PlayerSkin who = new PlayerSkin(ResourceLocation.withDefaultNamespace("x"), null, null, null, PlayerSkin.Model.WIDE, true);
+        Showing.solid(ps, new Sheets(1), Skin.cells(who), o, ticks, yaw, yaw, Parts.BRIGHT, Skin.Stance.head(0, 0));
+        Sink light = new Sink(o.scene() == Scene.NONE ? glow : steps, true, 1); Showing.light(ps, light, Skin.cells(who), o, ticks, yaw, block, 1); light.end();
+        for (int i = 0; i < 2; i++) { Sink rays = new Sink(ray, i == 1, 1); rays.tint = Glow.tint = i == 0; Showing.rays(ps, rays, o, ticks, yaw, 1); rays.end(); Glow.tint = false; }
+        return picture();
+    }
+
     static BufferedImage frame(Outfit o, float ticks, boolean day) {
+        if (Boolean.getBoolean("stage")) return stage(o, ticks);
         flat = false;
         float pitch = Float.parseFloat(System.getProperty("pitch", o.scene() == Scene.NONE ? "14" : "9")), yaw = Float.parseFloat(System.getProperty("yaw", "200")) + ticks * (o.scene() == Scene.NONE ? .28F : .1F), dist = Float.parseFloat(System.getProperty("dist", o.scene() == Scene.NONE ? "5.4" : "" + o.scene().far()));
         // As in the game: the chest, moved by what the scene wants. The figure looks along z.

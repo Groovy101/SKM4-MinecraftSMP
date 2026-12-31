@@ -7,6 +7,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * How a container screen looks, as a short list of what it draws instead of a picture: which textures go where, and where the slots are.
@@ -45,6 +46,21 @@ public final class PanelLayout {
     public Doll doll;
     /** Only for the creative inventory, whose slots exist on the player's own computer alone. */
     public ItemStack[] own;
+
+    // ---- only for a board, which is laid out on the reader's own computer: none of this goes over the network ----
+
+    /** Ready to draw, in the reader's language. */
+    public record Text(String text, float x, float y, float scale, int colour, boolean shadow) {}
+
+    /** The face of a player. */
+    public record Head(UUID who, short x, short y, short size) {}
+
+    /** The front of a skin as {@link Board#look()} has it, each pixel so many large. */
+    public record Look(byte[] pixels, short x, short y, short size) {}
+
+    public final List<Text> texts = new ArrayList<>();
+    public final List<Head> heads = new ArrayList<>();
+    public Look look;
 
     public int slotCount() {
         return slots.length / 2;

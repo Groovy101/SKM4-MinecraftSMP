@@ -9,7 +9,7 @@ final class FlowConfig {
     static {
         var b = new ModConfigSpec.Builder();
         ARRIVAL = flag(b, "arrival", "The camera glides down to you and a whirlwind of petals brings you in when you join.");
-        DEPARTURE = flag(b, "departure", "The wind carries you off in petals before the game disconnects (1.6 seconds, a click skips it).");
+        DEPARTURE = flag(b, "departure", "The wind carries you off in petals before the game disconnects (1.6 seconds, a click skips it). With a special entrance its own way out is played, about four seconds.");
         TITLE = flag(b, "leaveToTitle", "Leaving a server ends at the title screen instead of the server list.");
         FRIENDS = flag(b, "friends", "Other players near you also appear and disappear in the wind when they join or leave.");
         NOTICES = flag(b, "notices", "A small card with the player's face when somebody joins or leaves.");

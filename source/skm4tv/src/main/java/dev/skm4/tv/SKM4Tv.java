@@ -12,7 +12,9 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -47,11 +49,12 @@ public final class SKM4Tv {
     @SuppressWarnings("DataFlowIssue")
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TvEntity>> TV_ENTITY = ENTITIES.register("tv", () -> BlockEntityType.Builder.of(TvEntity::new, TV.get(), BIG_TV.get()).build(null));
 
-    public SKM4Tv(IEventBus bus) {
+    public SKM4Tv(IEventBus bus, ModContainer mod) {
         BLOCKS.register(bus);
         ITEMS.register(bus);
         ENTITIES.register(bus);
         bus.addListener(Net::register);
+        mod.registerConfig(ModConfig.Type.COMMON, Rules.SPEC);
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> { if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) { e.accept(TV_ITEM); e.accept(BIG_TV_ITEM); } });
         var game = NeoForge.EVENT_BUS;
         game.addListener(TvCommand::register);

@@ -21,7 +21,12 @@ final class SceneFall extends Scene {
     SceneFall(boolean big) {
         super(big ? "hero" : "skyfall", big ? 100 : 60, big ? 36 : 22);
         this.big = big;
+        out = big ? new Launch() : new Bounce();
     }
+
+    private final Scene out;
+
+    @Override Scene exit() { return out; }
 
     private static final int SKY = 0xFF8FC4F2, RED = 0xC4202C, HOT = 0xFF7A1E;
 
@@ -207,8 +212,17 @@ final class SceneFall extends Scene {
             Ground.cracks(ps, vc, 5, 7, 0.55F, 1.5F, part(age, 0, 3), 0.05F * k, s.light, (int) (150 * k) << 24 | 0x2A1E14);
             return;
         }
+        crater(ps, vc, s, age, gone, 1 - ease(t, HIT + 30, STOOD + 6));
+        // The blow runs outwards, and once more when the hero stands.
+        ring(ps, vc, age, 11, 5.4F, 0.34F, 0xF4E6CC, s.light);
+        ring(ps, vc, age - 3, 12, 4.2F, 0.16F, 0xFFD9A0, s.light);
+        ring(ps, vc, t - STOOD, 10, 3.6F, 0.14F, 0xFFE2B8, s.light);
+    }
+
+    /** age: since the blow. gone: 0 to 1, fades. glow: how much of the lava still glows. */
+    private static void crater(PoseStack ps, VertexConsumer vc, Set s, float age, float gone, float glow) {
         int dark = (int) (235 * (1 - gone)) << 24, n = s.few ? 7 : 11;
-        float grown = Flow.out(age / 7), glow = 1 - ease(t, HIT + 30, STOOD + 6), beat = 0.88F + 0.12F * Mth.sin(t * 0.45F);
+        float grown = Flow.out(age / 7), beat = 0.88F + 0.12F * Mth.sin(s.t * 0.45F);
         // Burnt ground that thins out, then the cracks: wide and dark, and the lava inside of them.
         float burnt = 1.55F * grown;
         ps.pushPose();
@@ -229,10 +243,6 @@ final class SceneFall extends Scene {
             });
             ps.popPose();
         }
-        // The blow runs outwards, and once more when the hero stands.
-        ring(ps, vc, age, 11, 5.4F, 0.34F, 0xF4E6CC, s.light);
-        ring(ps, vc, age - 3, 12, 4.2F, 0.16F, 0xFFD9A0, s.light);
-        ring(ps, vc, t - STOOD, 10, 3.6F, 0.14F, 0xFFE2B8, s.light);
     }
 
     private static void ring(PoseStack ps, VertexConsumer vc, float age, float life, float reach, float half, int rgb, int light) {
@@ -245,8 +255,9 @@ final class SceneFall extends Scene {
     }
 
     /** Indoors there is a hole over it, and in the hole is the sky. */
-    private static void ceiling(PoseStack ps, VertexConsumer vc, Set s, int hit) {
-        float open = Flow.pop(part(s.t, 2, 8)) * (1 - ease(s.t, hit + 6, hit + 16));
+    private static void ceiling(PoseStack ps, VertexConsumer vc, Set s, int hit) { ceiling(ps, vc, s, Flow.pop(part(s.t, 2, 8)) * (1 - ease(s.t, hit + 6, hit + 16))); }
+
+    private static void ceiling(PoseStack ps, VertexConsumer vc, Set s, float open) {
         if (open <= 0.02F) return;
         ps.pushPose();
         ps.translate(0, s.room.up(), 0);
@@ -263,7 +274,7 @@ final class SceneFall extends Scene {
         int hit = big ? HIT : SPLAT;
         float age = s.t - hit;
         if (age <= 0) return;
-        if (big) slabs(ps, vc, s, age);
+        if (big) slabs(ps, vc, s, Flow.pop(part(age, 0, 6)) * (1 - ease(s.t, STOOD - 2, before + 14)));
         // Pieces of the ground fly up in a bow, jump once and stay, and sink away at the end.
         int n = (big ? 40 : 14) / (s.few ? 2 : 1);
         for (int i = 0; i < n; i++) {
@@ -328,8 +339,7 @@ final class SceneFall extends Scene {
     }
 
     /** Slabs of the ground stand up in a circle, and lie down again when it is over. */
-    private void slabs(PoseStack ps, VertexConsumer vc, Set s, float age) {
-        float up = Flow.pop(part(age, 0, 6)) * (1 - ease(s.t, STOOD - 2, before + 14));
+    private static void slabs(PoseStack ps, VertexConsumer vc, Set s, float up) {
         if (up <= 0.01F) return;
         for (int i = 0; i < 9; i++) {
             float a = (i + 0.4F * BITS[i][1]) / 9 * Mth.TWO_PI + 0.35F, w = 0.375F + 0.0625F * Math.round(2.5F * BITS[i][2]), tilt = (24 + 26 * BITS[i][3]) * up, r = 1.42F + 0.2F * BITS[i][4];
@@ -353,9 +363,14 @@ final class SceneFall extends Scene {
     private void cape(PoseStack ps, VertexConsumer vc, Set s) {
         float t = s.t, burnt = part(t, before - 2, before + 20);
         if (t < HIT - 2 || burnt >= 1) return;
+        cape(ps, vc, s, Flow.pop(part(t, HIT - 2, HIT + 7)), 1 - 0.55F * ease(t, HIT + 10, RISES) + 0.75F * during(t, STOOD - 12, before + 16, 9), burnt);
+    }
+
+    /** open: unrolled, wind: how hard it blows, burnt: from below, each 0 to 1. */
+    private static void cape(PoseStack ps, VertexConsumer vc, Set s, float open, float wind, float burnt) {
+        float t = s.t, hem = -LONG * (1 - burnt);
         ps.pushPose();
         s.doll.limb(ps, Skin.Limb.BODY);
-        float open = Flow.pop(part(t, HIT - 2, HIT + 7)), wind = 1 - 0.55F * ease(t, HIT + 10, RISES) + 0.75F * during(t, STOOD - 12, before + 16, 9), hem = -LONG * (1 - burnt);
         for (int side = -1; side <= 1; side += 2) {
             ps.pushPose();
             ps.translate(side * 0.2F, -0.03F, -0.05F);
@@ -483,6 +498,324 @@ final class SceneFall extends Scene {
         if (t == LOOKS + 1) at.play(SoundEvents.ANVIL_LAND, 0.12F, 0.6F);
         if (t == RISES + 6) at.play(SoundEvents.ARMOR_EQUIP_LEATHER, 0.9F, 0.7F);
         if (t == STOOD) { at.play(SoundEvents.FIRE_EXTINGUISH, 0.6F, 0.8F); at.play(SoundEvents.MACE_SMASH_AIR, 0.7F, 0.8F); }
+    }
+
+    // ---- the way out --------------------------------------------------------------------------------
+
+    /** Free to the sky and behind: they fly away backwards and get smaller. Otherwise straight up, through the ceiling if there is one. */
+    private static boolean away(Room room) { return !room.roofed() && room.back() > Room.WIDE - 0.1F; }
+
+    /** The last one sees of somebody who has flown very far away. at: when, x, y, z: where. */
+    private static void twinkle(PoseStack ps, VertexConsumer vc, Set s, float at, float x, float y, float z) {
+        float k = part(s.t, at, at + 9);
+        if (k <= 0 || k >= 1) return;
+        float big = Mth.sin(k * Mth.PI), h = 0.5F * big;
+        ps.pushPose();
+        ps.translate(x, y, z);
+        ps.mulPose(Axis.ZP.rotationDegrees(50 * k));
+        Parts.airy = true;
+        Parts.box(ps, vc, -h, -h * 0.14F, -0.03F, h, h * 0.14F, 0.03F, Parts.BRIGHT, 0xFFF6D0);
+        Parts.box(ps, vc, -h * 0.14F, -h, -0.028F, h * 0.14F, h, 0.028F, Parts.BRIGHT, 0xFFF6D0);
+        Parts.box(ps, vc, -h * 0.3F, -h * 0.3F, -0.05F, h * 0.3F, h * 0.3F, 0.05F, Parts.BRIGHT, 0xFFFFFF);
+        Parts.airy = false;
+        ps.popPose();
+    }
+
+    private static void twinkled(PoseStack ps, VertexConsumer vc, Set s, float at, float x, float y, float z, float unit, float strength) {
+        float k = part(s.t, at, at + 9);
+        if (k <= 0 || k >= 1) return;
+        ps.pushPose();
+        ps.translate(x, y, z);
+        Glow.add(ps, vc, unit * 1.5F, 0xFFF0C0, 0.8F * Mth.sin(k * Mth.PI) * strength);
+        Glow.add(ps, vc, unit * 3.2F, unit * 0.12F, 0xFFF6DC, 0.8F * Mth.sin(k * Mth.PI) * strength);
+        ps.popPose();
+    }
+
+    /** Pieces of the ground that are thrown up. age: since then, high: how far, in blocks. */
+    private static void crumbs(PoseStack ps, VertexConsumer vc, Set s, float age, int n, float reach, float high, float gone) {
+        if (age <= 0) return;
+        for (int i = 0; i < n; i++) {
+            float[] b = BITS[i];
+            float k = Math.min(1, age / (9 + 8 * b[2])), size = (0.04F + 0.07F * b[3]) * (1 - gone);
+            if (size < 0.005F) continue;
+            float way = Mth.cos(b[0]) > 0.6F ? b[0] + (Mth.sin(b[0]) > 0 ? 1.1F : -1.1F) : b[0], out = 0.4F + reach * (0.4F + 0.6F * b[1]) * Flow.out(k);
+            ps.pushPose();
+            ps.translate(Mth.sin(way) * out, 4 * k * (1 - k) * high * (0.4F + 0.6F * b[4]) + size, Mth.cos(way) * out);
+            ps.mulPose(Axis.YP.rotation(b[4] * 6 + k * 5));
+            ps.mulPose(Axis.XP.rotation((1 - (1 - k) * (1 - k)) * 6.283F));
+            Parts.box(ps, vc, Tex.HERE, -size, -size * 0.7F, -size, size, size * 0.7F, size, s.light, i % 2 == 0 ? 0xE4DED6 : 0xFFFFFF);
+            ps.popPose();
+        }
+    }
+
+    /** Dust that rolls outwards. */
+    private static void dust(PoseStack ps, VertexConsumer vc, Set s, float age, int n, float reach, float half, float life) {
+        if (age <= 0) return;
+        for (int i = 0; i < n; i++) {
+            float[] b = BITS[i];
+            float k = age / (life * (0.7F + 0.5F * b[2])), out = 0.35F + (Mth.cos(b[0]) > 0.6F ? 0.4F : 1) * reach * Flow.out(k) * (0.7F + 0.4F * b[1]);
+            if (k < 1) puff(ps, vc, Tex.PUFF, k, Mth.sin(b[0]) * out, half * 0.7F + 0.5F * k * b[4], Mth.cos(b[0]) * out, half * (0.6F + 0.8F * b[3]) * (0.6F + 0.6F * Flow.out(k)), s.light, 0xFF000000 | (i % 3 == 0 ? 0xFFF3D2 : 0xEADAB4));
+        }
+    }
+
+    /** Back to where it came from: a look up, a deep crouch, and off like a rocket that never learned how to fly. Far away it twinkles once. */
+    private final class Bounce extends Exit {
+        /** Down into the crouch, and off. */
+        private static final int DOWN = 9, OFF = 21;
+
+        Bounce() { super(SceneFall.this, 40, 22); }
+
+        @Override float far() { return SceneFall.this.far(); }
+
+        private static float flown(float t) { float k = part(t, OFF, 39); return 0.35F * k + 0.65F * k * k; }
+
+        @Override void figure(float t, Room room, Doll d) {
+            float low = ease(t, DOWN, DOWN + 7) * (1 - part(t, OFF - 1, OFF + 1)), look = during(t, 1, DOWN + 3, 4);
+            d.st.headPitch = -34 * look + 24 * low;
+            d.st.headTilt = 8 * look;
+            if (t < OFF) {
+                // The deeper it gets, the more it trembles.
+                float shiver = low * part(t, DOWN + 5, OFF) * Mth.sin(t * 5.1F);
+                d.squash(0.36F * low + 0.02F * shiver);
+                d.x = 0.025F * shiver;
+                d.st.rightSwing = d.st.leftSwing = 62 * low;
+                d.st.lift = d.st.leftOut = 14 * low;
+                return;
+            }
+            float k = flown(t), go = part(t, OFF, OFF + 3), flap = ease(t, OFF + 2, OFF + 6);
+            boolean back = away(room);
+            d.gone = t >= 39;
+            d.pivot = 0.9F;
+            d.y = (back ? 8.2F : room.roofed() ? room.up() + 2.5F : 17) * k;
+            d.z = back ? -9 * k : 0;
+            float small = back ? 1 - 0.86F * k : 1, stretch = 0.45F * (1 - part(t, OFF + 1, OFF + 9));
+            d.sx = d.sz = small * (1 - 0.4F * stretch);
+            d.sy = small * (1 + stretch);
+            // First straight as an arrow, then arms and legs everywhere.
+            d.pitch = -24 * flap + 14 * Mth.sin(t * 0.8F) * flap;
+            d.yaw = 540 * k * flap;
+            d.st.rightSwing = d.st.leftSwing = 62 * (1 - go);
+            d.st.lift = 14 * (1 - go) + (125 + 34 * Mth.sin(t * 2.1F)) * flap;
+            d.st.leftOut = 14 * (1 - go) + (125 - 34 * Mth.sin(t * 2.1F + 0.6F)) * flap;
+            d.st.rightLeg = 34 * Mth.sin(t * 1.9F) * flap;
+            d.st.leftLeg = -34 * Mth.sin(t * 1.9F) * flap;
+        }
+
+        @Override void cut(PoseStack ps, Set s) { if (s.room.roofed()) Cut.keep(ps, 0, -1, 0, -s.room.up()); }
+
+        @Override void camera(float t, Room room, Cam c) {
+            float low = during(t, DOWN - 3, OFF, 5), up = ease(t, OFF - 1, OFF + 9);
+            c.y = -0.35F * low + (room.roofed() ? 0.4F : 2.4F) * up;
+            c.near = 1 - 0.12F * low + 0.3F * up;
+            c.shake = 0.02F * part(t, DOWN + 5, OFF) * (t < OFF ? 1 : 0) + (t >= OFF ? 0.13F * (float) Math.exp(-(t - OFF) * 0.3F) : 0);
+        }
+
+        @Override void ground(PoseStack ps, VertexConsumer vc, Set s) {
+            if (!s.doll.gone) Ground.shadow(ps, vc, 0, s.doll.z, 0.3F + 0.2F * s.doll.sx, 0.3F + 0.2F * s.doll.sx, Math.max(0, s.doll.y), s.light);
+            if (s.room.roofed()) ceiling(ps, vc, s, Flow.pop(part(s.t, OFF, OFF + 4)) * (1 - ease(s.t, before + 2, before + 9)));
+            float age = s.t - OFF, left = 1 - ease(s.t, before + 4, before + after - 2);
+            if (age <= 0) return;
+            Ground.cracks(ps, vc, 5, 7, 0.2F, 1.6F, part(age, 0, 3), 0.05F * left, s.light, (int) (150 * left) << 24 | 0x2A1E14);
+            ring(ps, vc, age, 9, 2.8F, 0.2F, 0xF4E6CC, s.light);
+        }
+
+        @Override void solid(PoseStack ps, VertexConsumer vc, Set s) {
+            crumbs(ps, vc, s, s.t - OFF, s.few ? 7 : 16, 1.3F, 1.5F, ease(s.t, before, before + 12));
+            if (away(s.room)) twinkle(ps, vc, s, before, 0, 8.6F, -9); else if (!s.room.roofed()) twinkle(ps, vc, s, before, 0.5F, 6.2F, -1);
+        }
+
+        @Override void soft(PoseStack ps, VertexConsumer vc, Set s) {
+            float age = s.t - OFF;
+            dust(ps, vc, s, age, s.few ? 8 : 18, 1.7F, 0.17F, 13);
+            // A trail of little clouds that stay where it has been.
+            for (int i = 0; i < (s.few ? 8 : 20); i++) {
+                float when = OFF + 0.8F * i, k = (s.t - when) / 12;
+                if (k <= 0 || k >= 1) continue;
+                float at = flown(when), y = 0.3F + (away(s.room) ? 8.2F : 17) * at;
+                if (y > s.room.up() - 0.2F) continue;
+                puff(ps, vc, Tex.PUFF, k, 0.12F * (BITS[i][1] - 0.5F), y, away(s.room) ? -9 * at : 0, (0.26F - 0.14F * at) * (0.7F + 0.5F * BITS[i][2]), s.light, 0xFFF6F2E8);
+            }
+        }
+
+        @Override void shine(PoseStack ps, VertexConsumer vc, Set s, float unit, float strength) {
+            if (away(s.room)) twinkled(ps, vc, s, before, 0, 8.6F, -9, unit, strength); else if (!s.room.roofed()) twinkled(ps, vc, s, before, 0.5F, 6.2F, -1, unit, strength);
+        }
+
+        @Override void sound(int t, Room room, Noise.At at) {
+            if (t == DOWN + 1) at.play(SoundEvents.SLIME_BLOCK_STEP, 0.9F, 0.7F);
+            if (t == DOWN + 7) at.play(SoundEvents.SLIME_BLOCK_STEP, 0.7F, 1.1F);
+            if (t == OFF) { at.play(SoundEvents.SLIME_JUMP, 1, 0.7F); at.play(SoundEvents.FIREWORK_ROCKET_LAUNCH, 1, 1.2F); }
+            if (t == before) at.play(SoundEvents.AMETHYST_BLOCK_CHIME, 1, 2);
+        }
+    }
+
+    /** Down on one fist once more, the stones rise, and then straight up, fist first, through the clouds. */
+    private final class Launch extends Exit {
+        /** The fist hits the ground, the head comes up, and off. */
+        private static final int FIST = 11, HEAD = 24, OFF = 33;
+
+        Launch() { super(SceneFall.this, 46, 26); }
+
+        @Override float far() { return SceneFall.this.far(); }
+
+        @Override float wide() { return SceneFall.this.wide(); }
+
+        @Override float lamp(float t, Room room, Vector3f at) { return super.lamp(t, room, at) * (1 + 0.4F * part(t, FIST, OFF)); }
+
+        private static float flown(float t) { float k = part(t, OFF, 45); return 0.2F * k + 0.8F * k * k; }
+
+        private static float high(Room room, float t) { return (room.roofed() ? room.up() + 3 : 22) * flown(t); }
+
+        @Override void figure(float t, Room room, Doll d) {
+            float down = ease(t, 5, FIST), go = Flow.smooth(part(t, OFF - 1, OFF + 2)), hit = wobble(t, FIST, 1.1F, 0.3F), charge = part(t, FIST + 2, OFF);
+            pose(d, down * (1 - go), ease(t, HEAD, HEAD + 4));
+            // Before that a breath: up on the toes, both fists out.
+            float breath = during(t, 0, 7, 3.5F);
+            d.y += 0.06F * breath;
+            d.st.lift += 30 * breath;
+            d.st.leftOut += 30 * breath;
+            d.st.headPitch -= 14 * breath;
+            d.squash(0.15F * hit * (1 - go) + 0.12F * ease(t, OFF - 5, OFF - 1) * (1 - go) - 0.3F * go * (1 - 0.6F * part(t, OFF + 3, 45)));
+            d.x = 0.02F * Mth.sin(t * 5.3F) * charge * (1 - go);
+            d.tint = Parts.mix(0xFFFFFF, 0xFFA058, 0.6F * charge);
+            d.glow = 0.3F * charge * charge;
+            if (t < OFF - 1) return;
+            d.gone = t >= 45;
+            d.y += high(room, t);
+            d.pitch += 6 * go;
+            d.st.lift += 168 * go;
+            d.st.leftSwing += 12 * go;
+            d.st.headPitch -= 26 * go;
+        }
+
+        @Override void cut(PoseStack ps, Set s) { if (s.room.roofed()) Cut.keep(ps, 0, -1, 0, -s.room.up()); }
+
+        @Override void camera(float t, Room room, Cam c) {
+            float low = during(t, FIST - 5, OFF + 1, 6), close = ease(t, FIST + 4, HEAD + 4) * (1 - ease(t, OFF - 2, OFF + 3)), up = ease(t, OFF, OFF + 9);
+            c.y = -0.5F * low + (room.roofed() ? 0.3F : 2.3F) * up;
+            c.near = 1 - 0.24F * close + 0.26F * up;
+            c.shake = (t >= FIST ? 0.12F * (float) Math.exp(-(t - FIST) * 0.4F) : 0) + (t < OFF ? 0.05F * part(t, HEAD, OFF) : 0.28F * (float) Math.exp(-(t - OFF) * 0.18F));
+        }
+
+        /** What the stones and the light do: grows until it goes off. */
+        private static float charge(float t) { return ease(t, FIST + 2, OFF - 2); }
+
+        @Override void ground(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t, age = t - OFF, gone = part(t, before + 6, before + after - 3);
+            if (!s.doll.gone) Ground.shadow(ps, vc, 0, 0, 0.7F, 0.7F, Math.max(0, s.doll.y), s.light);
+            if (s.room.roofed()) ceiling(ps, vc, s, Flow.pop(part(t, OFF, OFF + 4)) * (1 - ease(t, before + 2, before + 10)));
+            if (t < FIST) return;
+            // Small cracks from the fist, that tear open when it goes off.
+            if (age < 0) {
+                Ground.cracks(ps, vc, 9, 7, 0.2F, 1.7F, part(t, FIST, FIST + 5), 0.12F, s.light, 0xDC1C1412);
+                ps.pushPose();
+                ps.translate(0, 0.004F, 0);
+                float hot = charge(t);
+                Ground.cracks(ps, vc, 9, 7, 0.2F, 1.7F, 0.2F + 0.8F * hot, 0.0625F, Parts.BRIGHT, (at, side, x, z) -> hot - at * 0.5F < 0.1F ? 0 : 0xFF000000 | (hot - at * 0.5F > 0.55F ? 0xFFE27A : 0xE8601A));
+                ps.popPose();
+            } else crater(ps, vc, s, age + 1.5F, gone, 1 - ease(t, OFF + 4, before + 14));
+            ring(ps, vc, t - FIST, 9, 2.6F, 0.16F, 0xF4E6CC, s.light);
+            ring(ps, vc, age, 11, 5.4F, 0.34F, 0xF4E6CC, s.light);
+            ring(ps, vc, age - 3, 12, 4.2F, 0.16F, 0xFFD9A0, s.light);
+        }
+
+        @Override void solid(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t, age = t - OFF, sink = ease(t, before + 4, before + 18);
+            if (!s.doll.gone && t > 1) {
+                // Through the ceiling together with whoever wears it.
+                cut(ps, s);
+                cape(ps, vc, s, Flow.pop(part(t, 1, 8)), age > 0 ? 0.2F : 0.5F + 0.9F * charge(t), 0);
+                Cut.off();
+            }
+            if (age > 0) slabs(ps, vc, s, Flow.pop(part(age, 0, 6)) * (1 - sink));
+            crumbs(ps, vc, s, age, s.few ? 12 : 30, 3, 2.6F, sink);
+            // The stones around rise and tremble, and circle faster and faster.
+            float up = charge(t) * (1 - part(age, 0, 2));
+            if (up > 0) for (int i = 0; i < (s.few ? 8 : 18); i++) {
+                float[] b = BITS[i];
+                float a = b[0] + 0.0028F * (t - FIST) * (t - FIST), r = 0.95F + 0.9F * b[1], size = 0.04F + 0.06F * b[3];
+                ps.pushPose();
+                ps.translate(Mth.sin(a) * r, (0.2F + 1.4F * b[2]) * up + 0.03F * Mth.sin(t * 1.9F + i), Mth.cos(a) * r);
+                ps.mulPose(Axis.YP.rotation(a * 2 + t * 0.1F));
+                ps.mulPose(Axis.XP.rotation(b[4] * 6 + t * 0.12F));
+                Parts.box(ps, vc, i % 4 == 0 ? Tex.MAGMA : Tex.HERE, -size, -size * 0.7F, -size, size, size * 0.7F, size, i % 4 == 0 ? Parts.lit(s.light, 14) : s.light, 0xFFFFFF);
+                ps.popPose();
+            }
+            if (age > 0) {
+                // The fire it rides on.
+                Parts.airy = true;
+                for (int i = 0; i < (s.few ? 14 : 34); i++) {
+                    float[] b = BITS[i];
+                    float when = OFF + 12 * b[1], k = (t - when) / (5 + 5 * b[2]);
+                    if (k <= 0 || k >= 1) continue;
+                    float y = high(s.room, when) + 0.3F - 0.8F * k, half = (0.3F + 0.2F * b[3]) * (1 - k);
+                    if (y + half > s.room.up()) continue;
+                    ps.pushPose();
+                    ps.translate((b[4] - 0.5F) * (0.5F + 0.9F * k), Math.max(y, half), (b[5] - 0.5F) * (0.5F + 0.9F * k));
+                    ps.mulPose(Axis.YP.rotation(b[5] * 6 + t * 0.4F));
+                    ps.mulPose(Axis.XP.rotation(b[4] * 6 + t * 0.3F));
+                    if (i % 3 == 0) Parts.sprite(ps, vc, Tex.FLAME, 0, half * 1.1F, Parts.BRIGHT, 0xFFFFFFFF);
+                    else Parts.cube(ps, vc, k < 0.4F ? Tex.SHROOMLIGHT : Tex.MAGMA, half * 0.6F, Parts.BRIGHT, k < 0.4F ? 0xFFF4D0 : 0xFFD8A0);
+                    ps.popPose();
+                }
+                Parts.airy = false;
+            }
+            if (!s.room.roofed()) twinkle(ps, vc, s, before + 2, 0.4F, 6.4F, -1.5F);
+        }
+
+        @Override void soft(PoseStack ps, VertexConsumer vc, Set s) {
+            float age = s.t - OFF;
+            dust(ps, vc, s, s.t - FIST, s.few ? 5 : 12, 1.3F, 0.13F, 11);
+            dust(ps, vc, s, age, s.few ? 16 : 40, 3.4F, 0.3F, 22);
+            if (age > 0) for (int i = 0; i < (s.few ? 10 : 30); i++) {
+                float[] b = BITS[i];
+                float when = OFF + 12 * i / 30F * (s.few ? 3 : 1), k = (s.t - when) / (14 + 8 * b[1]);
+                if (k <= 0 || k >= 1) continue;
+                float y = high(s.room, when) + 0.2F;
+                if (y < s.room.up() - 0.3F) puff(ps, vc, Tex.SMOKE, k, (b[2] - 0.5F) * (0.4F + 1.1F * k), y, (b[3] - 0.5F) * (0.4F + 1.1F * k), 0.34F + 0.3F * Flow.out(k), s.light, 235 << 24 | (k < 0.12F ? 0xFFB060 : i % 2 == 0 ? 0x9A938B : 0xB8B0A6));
+            }
+        }
+
+        @Override void shine(PoseStack ps, VertexConsumer vc, Set s, float unit, float strength) {
+            float t = s.t, age = t - OFF, charge = charge(t);
+            if (age < 0) {
+                if (charge <= 0) return;
+                Glow.pool(ps, vc, 1.2F + 1.4F * charge, HOT, 0.6F * charge * strength);
+                ps.pushPose();
+                ps.translate(0, 0.8F, 0);
+                Glow.add(ps, vc, unit * (0.9F + 0.6F * charge), HOT, 0.45F * charge * (0.85F + 0.15F * Mth.sin(t * 1.9F)) * strength);
+                ps.popPose();
+                return;
+            }
+            float flash = (float) Math.exp(-age * 0.3F);
+            Glow.pool(ps, vc, 2 + 2.6F * Flow.out(age / 8), 0xFF7A24, (0.9F * flash + 0.3F * (1 - ease(t, before, before + 14))) * strength);
+            ps.pushPose();
+            ps.translate(0, 0.9F, 0);
+            Glow.add(ps, vc, unit * (2.2F + 2.6F * Flow.out(age / 5)), 0xFFD9A0, flash * strength);
+            Glow.add(ps, vc, unit * (4 + 5 * Flow.out(age / 5)), unit * 0.2F, 0xFFF0D0, 0.9F * flash * strength);
+            ps.popPose();
+            // The line of light it leaves behind.
+            float top = Math.min(s.room.up(), high(s.room, t) + 0.6F), fade = 1 - part(age, 5, 15);
+            if (fade > 0) Glow.line(ps, vc, new Vector3f(0, 0.1F, 0), new Vector3f(0, top, 0), 0.5F, 0xFF9A3A, 0.65F * fade * strength);
+            if (!s.doll.gone && s.doll.y + 0.4F < s.room.up()) {
+                ps.pushPose();
+                ps.translate(0, s.doll.y + 0.2F, 0);
+                Glow.add(ps, vc, unit * 1.7F, HOT, 0.8F * strength);
+                Glow.add(ps, vc, unit * 0.8F, 0xFFE8A8, 0.9F * strength);
+                ps.popPose();
+            }
+            if (!s.room.roofed()) twinkled(ps, vc, s, before + 2, 0.4F, 6.4F, -1.5F, unit, strength);
+        }
+
+        @Override void sound(int t, Room room, Noise.At at) {
+            if (t == 2) at.play(SoundEvents.ARMOR_EQUIP_LEATHER, 1, 0.8F);
+            if (t == FIST) { at.play(SoundEvents.MACE_SMASH_GROUND, 0.9F, 0.9F); at.play(SoundEvents.DEEPSLATE_BREAK, 0.8F, 0.7F); }
+            if (t == FIST + 4) at.play(SoundEvents.BEACON_POWER_SELECT, 0.6F, 0.6F);
+            if (t == HEAD) at.play(SoundEvents.FIRECHARGE_USE, 0.6F, 0.6F);
+            if (t == OFF) { at.play(SoundEvents.GENERIC_EXPLODE, 0.9F, 0.8F); at.play(SoundEvents.FIREWORK_ROCKET_LAUNCH, 1, 0.6F); }
+            if (t == OFF + 3) at.play(SoundEvents.LIGHTNING_BOLT_THUNDER, 0.2F, 1.8F);
+            if (t == before + 2) at.play(SoundEvents.AMETHYST_BLOCK_CHIME, 0.9F, 2);
+        }
     }
 
     // ---- the picture in the shop --------------------------------------------------------------------

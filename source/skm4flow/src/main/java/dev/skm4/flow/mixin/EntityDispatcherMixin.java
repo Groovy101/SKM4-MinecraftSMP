@@ -14,6 +14,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class EntityDispatcherMixin {
     @Inject(method = "shouldRender", at = @At("HEAD"), cancellable = true)
     private void skm4flow$onlyWind(Entity entity, Frustum frustum, double x, double y, double z, CallbackInfoReturnable<Boolean> cir) {
-        if (Arrival.onlyWind(entity) || Arrival.aside(entity)) cir.setReturnValue(false);
+        if (Arrival.leftOut(entity)) cir.setReturnValue(false);
     }
 }

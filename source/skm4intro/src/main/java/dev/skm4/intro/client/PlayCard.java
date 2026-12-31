@@ -90,6 +90,8 @@ final class PlayCard {
 
     /** Whatever happens: without it there is no card, and PlayScreen closes itself. */
     static void clear() {
+        // Whatever way the card goes, a password that was typed on it is not needed any longer and must not stay in the memory.
+        Password.forget();
         LATCH.clear();
         THRESHOLD.clear();
         kept = -1;
@@ -167,7 +169,7 @@ final class PlayCard {
 
     static void tick() {
         Minecraft mc = Minecraft.getInstance();
-        if (leaving) { if (!film && mc.player != null && !shatter()) Intro.light(); clear(); Password.forget(); return; }
+        if (leaving) { if (!film && mc.player != null && !shatter()) Intro.light(); clear(); return; }
         if (mc.player == null || mc.level == null) return;
         THRESHOLD.tick(mc.screen instanceof net.minecraft.client.gui.screens.ReceivingLevelScreen, mc.player.isSpectator(), Stage.here(mc.level, mc.player.chunkPosition().x, mc.player.chunkPosition().z));
         if (kept >= 0 && !due()) {

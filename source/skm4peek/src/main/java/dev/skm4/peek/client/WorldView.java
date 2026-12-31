@@ -74,7 +74,7 @@ final class WorldView {
 
     private static void hologram(Figure f, PoseStack pose, MultiBufferSource buffers, float partial) {
         PanelTexture t = f.panel;
-        float unit = f.pictured ? f.unit = Place.unit(t.width, t.height) : 0.0072F * PeekSettings.SIZE.get().floatValue();
+        float unit = f.pictured ? f.unit = Place.unit(t.width, t.height, f.sheet) : 0.0072F * PeekSettings.SIZE.get().floatValue();
         // It unfolds from the hands
         float open = f.show >= 1 ? 1 : Figure.spring(f.show);
         float breathe = Mth.sin((f.player.tickCount + partial) * 0.06F + f.player.getId()) * 0.006F;

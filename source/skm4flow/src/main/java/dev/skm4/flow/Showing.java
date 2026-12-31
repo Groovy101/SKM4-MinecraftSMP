@@ -17,7 +17,13 @@ final class Showing {
     /** What comes after the figure stands there. Not with a special entrance: that has its own end. */
     private static final int REST = 94;
 
-    static int length(Outfit o) { return o.scene().before + (o.scene() == Scene.NONE ? REST : o.scene().after + 24); }
+    static int length(Outfit o) { return out(o) + o.scene().exit().before + o.scene().exit().after - (o.scene().exit() == Scene.NONE ? Bodies.GATHER : 0); }
+
+    /** When the way out begins: a special entrance is shown together with how one leaves with it. */
+    static int out(Outfit o) { return o.scene().before + (o.scene() == Scene.NONE ? REST : o.scene().leaves() ? o.scene().after : o.scene().after + 24); }
+
+    /** What is played in this moment of a showing: the way in, or the way out from `out` on. */
+    static Outfit played(Outfit o, float ticks) { return o.scene().exit() != Scene.NONE && ticks >= out(o) ? new Outfit(o.wind(), o.reveal(), o.mark(), o.scene().exit()) : o; }
 
     /** For the lab: how much room a scene has. */
     static Room room = Room.OPEN;
@@ -56,6 +62,8 @@ final class Showing {
     static void solid(PoseStack ps, Layers l, Skin.Cell[] cells, Outfit o, float ticks, float yaw, float headYaw, int light, Skin.Stance stance) {
         Scene scene = o.scene();
         int length = length(o), land = scene.before;
+        // Nobody stands there any more, also in the pause before it begins again.
+        boolean left = scene.leaves() && ticks >= land;
         boolean plays = ticks >= 0 && ticks < length, in = plays && ticks < land, special = scene != Scene.NONE, scened = special && plays && ticks < land + scene.after;
         float t = in ? ticks / land : ticks - land, pop = ticks - land;
         Scene.Set set = scened ? open(ps, o, ticks, yaw, light) : null;
@@ -77,7 +85,7 @@ final class Showing {
             ps.mulPose(Axis.YP.rotationDegrees(-yaw));
             scene.cut(ps, set);
             if (!set.doll.gone) doll(ps, l.skin(), cells, set.doll, light);
-        } else {
+        } else if (!left) {
             model(ps, yaw);
             Skin.draw(ps, l.skin(), cells, in ? o.wind().form(t) : Skin.STILL, light, stance, Skin.Look.PLAIN);
         }
@@ -204,9 +212,11 @@ final class Showing {
         Lighting.setupFor3DItems();
     }
 
-    static void stage(GuiGraphics g, float x, float feet, float block, float yaw, PlayerSkin skin, Outfit o, float ticks) {
+    static void stage(GuiGraphics g, float x, float feet, float block, float yaw, PlayerSkin skin, Outfit whole, float at) {
+        Outfit o = played(whole, at);
+        float ticks = o == whole ? at : at - out(whole);
         // What is wide has to be further away.
-        float shown = ticks < 0 || ticks >= length(o) ? 1 : Math.min(1, 5 / o.scene().wide()), k = 1 - (1 - shown) * (1 - Flow.smooth((ticks - o.scene().before - o.scene().after + 8) / 12));
+        float shown = ticks < 0 || ticks >= length(o) ? 1 : Math.min(1, 5 / o.scene().wide()), k = 1 - (1 - shown) * (o.scene().leaves() ? Flow.smooth(ticks / 8) : 1 - Flow.smooth((ticks - o.scene().before - o.scene().after + 8) / 12));
         PoseStack ps = begin(g, x, feet, block * k, TILT, 300);
         var me = net.minecraft.client.Minecraft.getInstance().player;
         admin = me != null && Admins.KNOWN.contains(me.getUUID());

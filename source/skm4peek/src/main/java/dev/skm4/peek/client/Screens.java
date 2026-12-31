@@ -17,9 +17,13 @@ import java.util.Map;
 
 /** Which screen means which activity. The list is screens.json in this mod; a class there also stands for everything that extends it. */
 public final class Screens {
-    /** panel: others may see the screen itself. */
-    public record What(Kind kind, boolean panel) {
+    /** panel: others may see the screen itself. board: it is no container, but somebody can tell what is on it. */
+    public record What(Kind kind, boolean panel, boolean board) {
         static final What NOTHING = new What(Kind.NONE, false), PRIVATE = new What(Kind.BLOCKED, false);
+
+        What(Kind kind, boolean panel) {
+            this(kind, panel, false);
+        }
     }
 
     private static final Map<String, What> EXACT = new HashMap<>(), PACKAGES = new HashMap<>();
@@ -36,8 +40,8 @@ public final class Screens {
                 if (key.equals("NOTHING")) what = What.NOTHING;
                 else if (key.equals("PRIVATE")) what = What.PRIVATE;
                 else {
-                    boolean icon = key.endsWith(" icon only");
-                    what = new What(Kind.valueOf(icon ? key.substring(0, key.length() - 10) : key), !icon);
+                    boolean icon = key.endsWith(" icon only"), board = key.endsWith(" board");
+                    what = new What(Kind.valueOf(key.split(" ")[0]), !icon && !board, board);
                 }
                 for (var name : all.getAsJsonArray(key)) {
                     String s = name.getAsString();

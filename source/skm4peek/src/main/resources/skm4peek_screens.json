@@ -1,7 +1,10 @@
 {
-  "_help": "Activity -> screens. A class also stands for its subclasses; a name ending in * is a prefix; @modid is every screen of that mod. PRIVATE wins over everything: others only see 'busy'. 'icon only' never shows the screen itself. Players can add their own private screens in the settings.",
+  "_help": "Activity -> screens. A class also stands for its subclasses; a name ending in * is a prefix; @modid is every screen of that mod. PRIVATE wins over everything: others only see 'busy'. NOTHING: not even that, for what nobody should know of. 'icon only' never shows the screen itself; 'board' tells in words what is on it, see client/WidgetBoard and Showing in SKM4 Core. Players can add their own private screens in the settings.",
   "NOTHING": [
-    "dev.skm4.core.client.TabMenu$Menu", "dev.skm4.core.client.CreditsScreen", "dev.skm4.core.admin.client.AdminScreen",
+    "dev.skm4.core.client.TabMenu$Menu", "dev.skm4.core.client.CreditsScreen",
+    "dev.skm4.core.admin.client.*", "dev.skm4.core.tab.client.TicketScreen", "dev.skm4.core.launch.client.LaunchScreen", "dev.skm4.core.assembly.client.AskScreen",
+    "dev.skm4.core.secret.client.*", "dev.skm4.core.overseer.*", "dev.skm4.cctv.*", "@skm4cctv", "dev.skm4.holo.*", "@skm4holo",
+    "dev.skm4.intro.client.*", "io.github.truscdo.mixauth.*",
     "com.simibubi.create.content.contraptions.wrench.RadialWrenchMenu", "com.simibubi.create.content.equipment.toolbox.RadialToolboxMenu",
     "com.simibubi.create.content.schematics.client.ToolSelectionScreen", "com.simibubi.create.content.redstone.link.controller.LinkedControllerClientHandler$1",
     "com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsScreen", "neoforge.nl.requios.effortlessbuilding.screen.RadialMenu",
@@ -19,7 +22,7 @@
     "io.github.lightman314.lightmanscurrency.client.gui.screen.inventory.PlayerTradeScreen",
     "io.github.lightman314.lightmanscurrency.client.gui.screen.NotificationScreen", "io.github.lightman314.lightmanscurrency.client.gui.screen.TeamManagerScreen",
     "com.craisinlord.antos.content.client.screen.*", "com.craisinlord.antos.content.client.studio.*",
-    "dev.skm4.core.admin.client.NewsletterEditorScreen", "dev.skm4.core.client.BailScreen",
+    "dev.skm4.core.client.BailScreen",
     "de.markusbordihn.easynpc.configui.*", "de.markusbordihn.easynpc.client.screen.inventory.*",
     "net.blay09.mods.waystones.client.gui.screen.AdminSelectionScreen",
     "net.minecraft.client.gui.screens.inventory.AbstractCommandBlockEditScreen", "net.minecraft.client.gui.screens.inventory.StructureBlockEditScreen", "net.minecraft.client.gui.screens.inventory.JigsawBlockEditScreen",
@@ -64,6 +67,7 @@
     "com.mrcrayfish.furniture.refurbished.client.gui.screen.FreezerScreen", "net.mcreator.testt.client.gui.HappyGhastInventoryScreen", "com.craisinlord.antarchy.content.client.screen.DorrieInventoryScreen",
     "net.raptorzizi.fangs_n_claws.entity.horse.HorseArmorScreen", "com.iafenvoy.iceandfire.screen.gui.DragonScreen", "com.iafenvoy.iceandfire.screen.gui.HippogryphScreen", "com.iafenvoy.iceandfire.screen.gui.HippocampusScreen"
   ],
+  "STORAGE icon only": ["dev.skm4.core.post.client.PostScreen"],
   "COOKING": [
     "net.minecraft.client.gui.screens.inventory.AbstractFurnaceScreen", "vectorwing.farmersdelight.client.gui.CookingPotScreen", "net.satisfy.farm_and_charm.client.gui.CookingPotGui",
     "net.satisfy.farm_and_charm.client.gui.RoasterGui", "net.satisfy.farm_and_charm.client.gui.StoveGui", "umpaz.brewinandchewin.client.gui.KegScreen", "com.unlikepaladin.pfm.client.screens.OvenScreen",
@@ -84,7 +88,7 @@
     "io.github.lightman314.lightmanscurrency.client.gui.screen.NetworkTerminalScreen", "com.simibubi.create.content.logistics.stockTicker.StockKeeperRequestScreen"
   ],
   "MAP icon only": [
-    "xaero.map.gui.*", "xaero.common.gui.*", "com.chaosthedude.naturescompass.gui.*", "dev.skm4.core.client.GerakScreen", "dev.skm4.core.client.GerakGpsScreen",
+    "xaero.map.gui.*", "xaero.common.gui.*", "com.chaosthedude.naturescompass.gui.*", 
     "net.blay09.mods.waystones.client.gui.screen.*", "dev.ftb.mods.ftbchunks.client.gui.*"
   ],
   "QUESTS": ["io.ejekta.bountiful.client.*"],
@@ -115,8 +119,16 @@
   ],
   "MACHINE": ["com.simibubi.create.*", "io.github.lucaargolo.kibe.client.screen.*", "net.exavior.jackpot.gui.screen.SlotMachineScreen", "net.exavior.jackpot.gui.screen.PlinkoScreen", "net.exavior.jackpot.gui.screen.PoolScreen"],
   "LOOKS icon only": ["com.mrcrayfish.backpacked.client.gui.screen.CustomiseBackpackScreen"],
+  "PAUSE board": ["net.minecraft.client.gui.screens.PauseScreen"],
+  "SETTINGS board": ["net.minecraft.client.gui.screens.options.*", "net.caffeinemc.mods.sodium.client.gui.VideoSettingsScreen"],
+  "WARDROBE board": ["dev.skm4.core.tab.client.SkinScreen"],
+  "CANTEEN board": ["dev.skm4.core.canteen.client.CanteenScreen"],
+  "NURSE board": ["dev.skm4.core.canteen.client.NurseScreen"],
+  "TRADER board": ["dev.skm4.core.trader.client.TraderScreen"],
+  "RIDE board": ["dev.skm4.core.client.GerakScreen"],
+  "PLAYERS board": ["dev.skm4.core.tab.client.TabScreen"],
   "MENU icon only": [
-    "net.minecraft.client.gui.screens.PauseScreen", "net.minecraft.client.gui.screens.options.*", "net.minecraft.client.gui.screens.packs.*", "net.neoforged.neoforge.client.gui.*",
+    "net.minecraft.client.gui.screens.packs.*", "net.neoforged.neoforge.client.gui.*",
     "com.blamejared.controlling.client.*", "net.zynwro.afkstation.*", "net.irisshaders.iris.gui.*", "net.caffeinemc.mods.sodium.*", "com.seibel.distanthorizons.*", "xaero.lib.client.gui.*",
     "xaeroplus.*", "snownee.jade.gui.*", "dlovin.inventoryhud.gui.*", "traben.tconfig.gui.*", "me.shedaniel.clothconfig2.gui.*", "dev.isxander.yacl3.gui.*", "me.fzzyhmstrs.fzzy_config.screen.*",
     "com.teamresourceful.resourcefulconfig.client.*", "org.violetmoon.zeta.client.config.*", "net.createmod.catnip.config.ui.*", "io.github.lightman314.lightmanscurrency.api.config.client.*",

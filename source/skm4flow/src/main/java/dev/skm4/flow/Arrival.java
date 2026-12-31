@@ -51,11 +51,13 @@ public final class Arrival {
     private static int flashAt = -1;
     /** The figure has begun to build, or there is none and the plain player is shown. */
     private static int built = -1;
+    /** Tells the server when the others may see the player. */
+    private static final Comer.Own OWN = new Comer.Own();
 
     private Arrival() {}
 
     static void register() {
-        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn e) -> { stop(); joined = now(); came = -1; stood = null; mouseX = Minecraft.getInstance().mouseHandler.xpos(); mouseY = Minecraft.getInstance().mouseHandler.ypos(); touched = -100; CALM.reset(joined); pending = FlowConfig.arrival(); });
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn e) -> { stop(); joined = now(); came = -1; stood = null; mouseX = Minecraft.getInstance().mouseHandler.xpos(); mouseY = Minecraft.getInstance().mouseHandler.ypos(); touched = -100; CALM.reset(joined); OWN.reset(); pending = FlowConfig.arrival(); });
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> stop());
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Opening e) -> latest = e.getNewScreen());
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Closing e) -> {
@@ -64,6 +66,8 @@ public final class Arrival {
         // Before everybody else in this tick, because the figure (Bodies) and the camera have to agree.
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Pre e) -> watch());
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> Flow.guard("The entrance", Arrival::tick));
+        // Not in tick(): SKM4 Intro stops that while its card or the film is up. And without a guard that could switch it off: the others would wait for nothing.
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> stands());
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Post e) -> { STRIDE.picture(now()); CALM.picture(now()); });
         NeoForge.EVENT_BUS.addListener((MovementInputUpdateEvent e) -> {
             if (!active()) return;
@@ -102,10 +106,16 @@ public final class Arrival {
     /** Until the body forms in the wind nobody stands there, not even a shadow: the first sight of yourself is being built. */
     static boolean unseen() { return active() && (built < 0 || FLIGHT.all - built < 14) && Bodies.fits(Minecraft.getInstance().player); }
 
+    /** Whoever is not to be drawn, for the game's own drawing of the world, where an error would end the game. */
+    public static boolean leftOut(net.minecraft.world.entity.Entity e) { return Flow.ask("Who is in the picture", () -> onlyWind(e) || aside(e)); }
+
     /** Asked for everybody in the world, once per frame. */
     public static boolean onlyWind(net.minecraft.world.entity.Entity e) {
         return e instanceof net.minecraft.client.player.AbstractClientPlayer && Bodies.onlyWind(e.getUUID());
     }
+
+    /** They are on the server, but their own game has not brought them in yet. */
+    public static boolean held(net.minecraft.world.entity.player.Player p) { return Bodies.held(p.getUUID()); }
 
     /** Who is left out of the picture. They stay out until it is over: coming and going would be seen even more. */
     private static final it.unimi.dsi.fastutil.ints.IntOpenHashSet ASIDE = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
@@ -115,6 +125,7 @@ public final class Arrival {
      * player does not see them, and only until the camera goes into the eyes. Asked for every entity, once per frame; SKM4 Core asks it for the speech bubbles.
      */
     public static boolean aside(net.minecraft.world.entity.Entity e) {
+        if (Departure.filmed()) return Departure.aside(e);
         if (FLIGHT.phase == null || FLIGHT.phase == Phase.SKY || built < 0 || FLIGHT.phase == Phase.ENTER && FLIGHT.age > Flight.ENTER / 2) {
             if (!ASIDE.isEmpty()) ASIDE.clear();
             return false;
@@ -267,6 +278,14 @@ public final class Arrival {
         stop();
         if (waits) { password = PASSWORD; blind = false; }
         CALM.again();
+    }
+
+    /** The others get to see the player, and read that they have joined, when the figure begins to form here. */
+    private static void stands() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null || mc.getConnection() == null) return;
+        boolean covered = mc.screen != null && !(mc.screen instanceof ChatScreen) || mc.getOverlay() != null;
+        if (OWN.tick(active() && built >= 0, coming(), mc.player.isSpectator(), covered)) Comers.stands(mc.getConnection());
     }
 
     private static void tick() {

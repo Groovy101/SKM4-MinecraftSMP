@@ -20,7 +20,7 @@ public abstract class CameraMixin {
 
     @Inject(method = "setup", at = @At("TAIL"))
     private void skm4flow$rig(BlockGetter level, Entity entity, boolean detachedIn, boolean mirror, float partial, CallbackInfo ci) {
-        Rig.View v = Rig.view(partial);
+        Rig.View v = Rig.safe(partial);
         if (v == null) return;
         setRotation(v.yaw(), v.pitch());
         setPosition(v.pos());

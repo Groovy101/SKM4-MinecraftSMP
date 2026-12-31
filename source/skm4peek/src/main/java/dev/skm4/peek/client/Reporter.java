@@ -1,5 +1,6 @@
 package dev.skm4.peek.client;
 
+import dev.skm4.peek.Board;
 import dev.skm4.peek.Kind;
 import dev.skm4.peek.Net;
 import dev.skm4.peek.PanelLayout;
@@ -17,7 +18,7 @@ import net.neoforged.neoforge.network.connection.ConnectionType;
 
 import java.util.Arrays;
 
-/** Tells the server what this player is doing. Text is never read or sent, only that a key was pressed. */
+/** Tells the server what this player is doing. Text is never read or sent, only that somebody types. */
 final class Reporter {
     private static final int IDLE_AFTER = 5 * 60 * 1000;
     static boolean watched;
@@ -32,6 +33,10 @@ final class Reporter {
     private static byte[] sentLayout;
     private static Screen layoutScreen;
     private static Net.MyHand sentHand;
+    /** How often a window that is no container is looked at, in ticks. */
+    private static final int BOARD_EVERY = 4;
+    private static Board sentBoard;
+    private static Net.MyTouch sentTouch;
     private static int tick;
 
     private Reporter() {}
@@ -45,6 +50,8 @@ final class Reporter {
         typedIn = null;
         lastSent = null;
         sentHand = null;
+        sentBoard = null;
+        sentTouch = null;
         lastInput = System.currentTimeMillis();
         Recorder.take();
     }
@@ -63,10 +70,11 @@ final class Reporter {
         input();
         if (command(screen)) return;
         Kind kind = Screens.of(screen).kind();
-        // Nobody needs to know how long a password is
+        // Whoever is somewhere secret or at a password does not type at all, as far as others know
         if (kind == Kind.BLOCKED || (kind == Kind.NONE && !(screen instanceof ChatScreen))) return;
         if (screen instanceof ChatScreen || kind == Kind.WRITING || screen.getFocused() instanceof EditBox) {
-            keys++;
+            // The number of keys is the length of the text, which is only told where others get to see the text itself: chat, signs and books
+            if (screen instanceof ChatScreen || kind == Kind.WRITING) keys++;
             typedIn = screen;
             lastKey = System.currentTimeMillis();
         }
@@ -99,7 +107,11 @@ final class Reporter {
         tick++;
         long now = System.currentTimeMillis();
         Net.Wishes w = new Net.Wishes((byte) PeekSettings.SHARE.get().ordinal(), PeekSettings.PANELS.get(), PeekSettings.BOXES.get());
-        if (!w.equals(wishes)) send(wishes = w);
+        if (!w.equals(wishes)) {
+            // Whoever shares again starts from the beginning: the server has forgotten what was open
+            if (wishes == null || w.share() != wishes.share()) sentLayout = null;
+            send(wishes = w);
+        }
 
         double mx = mc.mouseHandler.xpos(), my = mc.mouseHandler.ypos();
         if (Math.abs(mx - lastMouseX) + Math.abs(my - lastMouseY) > 1.5 || player.input.getMoveVector().lengthSquared() > 0) input();
@@ -124,7 +136,9 @@ final class Reporter {
                 send(new Net.MyPanel(null));
             }
             Recorder.take();
-        } else panel(player, box);
+        }
+        board(mc, player, what, mine);
+        if (box != null && (watched || mine)) panel(player, box);
         boolean typing = (flags & Net.Doing.TYPING) != 0;
         if (watched && PeekSettings.SHARE.get() != PeekSettings.Share.NOTHING && (sentLayout != null || typing) && tick % 2 == 0) {
             Net.MyHand hand = hand(mc, box);
@@ -132,6 +146,45 @@ final class Reporter {
         }
         if (mine) Peers.myself(player, doing, box, hand(mc, box));
         else Peers.notMyself(player);
+    }
+
+    /** A window that is no container, told in words, and only when something on it has changed. */
+    private static void board(Minecraft mc, LocalPlayer player, Screens.What what, boolean mine) {
+        boolean tell = watched && PeekSettings.SHARE.get() == PeekSettings.Share.EVERYTHING && mc.getConnection().hasChannel(Net.MyBoard.TYPE);
+        if (!tell || !what.board()) noBoard();
+        if (!what.board() || !(tell || mine)) {
+            Peers.myBoard(player, null, clicks);
+            return;
+        }
+        if (tick % BOARD_EVERY != 0) return;
+        Board now = null;
+        try {
+            now = Compat.board(mc.screen, what.kind());
+        } catch (RuntimeException | LinkageError e) {
+            SKM4Peek.LOG.debug("Could not tell what is on {}", mc.screen, e);
+        }
+        if (mine) Peers.myBoard(player, now, clicks);
+        if (!tell) return;
+        if (now == null) {
+            noBoard();
+            return;
+        }
+        Board.Tile t = now.pointed();
+        byte at = (byte) now.at(), fill = (byte) (t == null ? 0 : t.fill());
+        if (sentBoard == null || !now.touches(sentBoard)) {
+            send(new Net.MyBoard(now));
+            sentTouch = new Net.MyTouch(at, fill, t == null ? null : t.value(), sentTouch == null ? clicks : sentTouch.clicks());
+        }
+        sentBoard = now;
+        Net.MyTouch touch = new Net.MyTouch(at, fill, t == null ? null : t.value(), clicks);
+        if (!touch.equals(sentTouch)) send(sentTouch = touch);
+    }
+
+    private static void noBoard() {
+        if (sentBoard == null) return;
+        sentBoard = null;
+        sentTouch = null;
+        send(new Net.MyBoard(null));
     }
 
     private static Net.MyHand hand(Minecraft mc, AbstractContainerScreen<?> box) {
@@ -174,6 +227,8 @@ final class Reporter {
             sentLayout = null;
             sentHand = null;
             lastSent = null;
+            sentBoard = null;
+            sentTouch = null;
             Recorder.again();
         }
     }

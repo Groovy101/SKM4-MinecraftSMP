@@ -27,7 +27,7 @@ Two TVs for the school and for players' homes. Our own film plays on the TV itse
 - **Remote:** right-click the TV. It has power, channels, volume, lock and the field for the link.
 - **High up:** a Big TV also opens its remote from up to 14 blocks away: look at it and right-click with an empty hand. The server measures distance and line of sight itself and then asks claims, spawn protection and jail as for a normal click.
 - **Watch:** channel 2 or 3, then PLAY ON THE TV once, or WATCH for your own browser.
-- **Who may what:** everybody within 14 blocks may switch it on, change the channel and the volume. The owner (who placed it) and operators may also lock it and set the link.
+- **Who may what:** everybody within 14 blocks may switch it on, change the channel and the volume. The owner (who placed it) and operators may also lock it and set the link (only operators, if the server says so, see below).
 - **Redstone:** power coming on switches it on, power going off switches it off.
 - **Sound of the film:** follows the slider "Jukebox/Note Blocks". Only the nearest TV is heard, up to 16 blocks.
 - **Cameras:** channel 4, then CAMERAS.
@@ -47,6 +47,13 @@ Two TVs for the school and for players' homes. Our own film plays on the TV itse
 | `trailerPicturesPerSecond` | 15 | Less is lighter; 0 shows a still card instead of the film |
 | `trailerSound` | true | The sound of the film |
 | `previewPictures` | true | `false`: nothing is loaded from the internet, the TV shows a plain card |
+
+## Settings of the server
+`config/skm4tv-common.toml`; only the server's file counts, and changes are read while the server runs.
+
+| Setting | Normal | Meaning |
+|---|---|---|
+| `linksForEverybody` | true | `false`: only operators may put a YouTube or Twitch link on a TV. Links that are already there stay, and everything else works as before |
 
 ## For operators
 `/tv place tv|big_tv <pos> <facing> [wall|stand]`, `/tv info <pos>`, and `/tv set <pos>` with `power on|off`, `channel <1-4>`, `volume <0-100>`, `locked <true|false>`, `youtube <link>`, `twitch <name>`. `<pos>` may be any part of a Big TV. A TV placed by command has no owner, so only operators can set its link. Use `/tv place` and not `/setblock` for a Big TV, or only one of its six parts will be there.

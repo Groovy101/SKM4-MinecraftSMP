@@ -34,10 +34,14 @@ import java.util.concurrent.Future;
  * touching this mod. Also approved: every jar in the server's own mods folder, and what an admin allowed by hand.
  */
 public final class Approved {
-    /** @param meta key of the packwiz entry; it changes whenever the file changes */
+    /** @param hash of the file itself, see {@link Hashes#key}; empty when only its name is known */
     private record Item(String name, String file, String hash, String project, String path, long seen) {
         Item seenNow() {
             return new Item(name, file, hash, project, path, System.currentTimeMillis());
+        }
+
+        static boolean whole(Item i) {
+            return i != null && i.name != null && i.file != null && i.hash != null && i.project != null && i.path != null;
         }
     }
 
@@ -113,6 +117,12 @@ public final class Approved {
             if (Files.exists(cacheFile())) {
                 Cache c = GSON.fromJson(Files.readString(cacheFile()), Cache.class);
                 if (c != null && c.items != null && c.current != null) {
+                    if (c.items.values().removeIf(i -> !Item.whole(i)) | !c.items.keySet().containsAll(c.current)) {
+                        SKM4Fair.LOG.warn("[SKM4 fair play] The saved list is damaged, what is missing is read from the pack again");
+                        // Neither up to date nor fresh, or the missing files would be taken for strangers until the pack changes.
+                        c.index = "";
+                        c.read = 0;
+                    }
                     cache = c;
                 }
             }
@@ -176,7 +186,12 @@ public final class Approved {
         Set<String> ids = new HashSet<>();
         Set<String> files = new HashSet<>();
         Set<String> paths = new HashSet<>();
-        cache.current.forEach(h -> paths.add(cache.items.get(h).path));
+        cache.current.forEach(h -> {
+            Item i = cache.items.get(h);
+            if (i != null) {
+                paths.add(i.path);
+            }
+        });
         PackHistory.FILES.forEach((hash, about) -> {
             if (paths.isEmpty() || paths.contains(about.get(3))) {
                 m.put(hash, about.get(0));

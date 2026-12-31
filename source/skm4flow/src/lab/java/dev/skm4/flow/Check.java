@@ -66,8 +66,13 @@ public final class Check {
         stage();
         Random r = new Random(5);
         String[] names = {"ALI", "GROOVY101", "XX_DRAGON_KING_X", "A-B!", "ÉÑ字 X"};
+        java.util.List<Scene> every = new java.util.ArrayList<>(Scene.ALL);
         for (Scene s : Scene.ALL) {
-            if (a.length > 1 && !a[1].contains(s.id)) continue;
+            where = s.id;
+            if (s.exit() == Scene.NONE) { if (a.length < 2 || a[1].contains(s.id)) fail("it has no way out"); } else every.add(s.exit());
+        }
+        for (Scene s : every) {
+            if (a.length > 1 && !a[1].contains(s.id) && !(s.leaves() && a[1].contains(s.id.replace(".exit", "")))) continue;
             int most = 0, before = bad;
             for (int run = 0; run < 14; run++) {
                 boolean flat = run % 4 == 3;
@@ -127,16 +132,29 @@ public final class Check {
                     if (moved > 0.15F) fail("the camera jumps by " + moved);
                 }
                 Doll d = new Doll();
+                Scene.Cam c = new Scene.Cam().rest();
+                if (s.leaves()) {
+                    // The way out begins where the game stops drawing the player, and at its end nobody is there.
+                    d.rest();
+                    s.figure(s.before - 0.0001F, room, d);
+                    where = s.id + " at the end, run " + run + " " + room;
+                    if (!d.gone) fail("the figure is still there");
+                    s.camera(0, room, c);
+                    if (Math.abs(c.x) + Math.abs(c.y) + Math.abs(c.z) + Math.abs(c.near - 1) + Math.abs(c.shake) > 0.02F) fail("the camera does not begin at rest");
+                    if (s.after < s.last() + Scene.VEIL) fail("it is over before the sheet has closed");
+                    if (s.before > (s.id.matches("(hellgate|container|redcarpet|popup|holiday|milkcrown|hero).exit") ? 62 : s.id.equals("vault.exit") ? 76 : 46)) fail("it takes too long: " + s.before);
+                }
                 d.rest();
-                s.figure(s.before - 0.0001F, room, d);
-                where = s.id + " landing, run " + run + " " + room;
+                s.figure(s.leaves() ? 0 : s.before - 0.0001F, room, d);
+                where = s.id + (s.leaves() ? " beginning, run " : " landing, run ") + run + " " + room;
                 if (d.gone) fail("the figure is gone");
                 float rest = Math.abs(d.x) + Math.abs(d.y) + Math.abs(d.z) + Math.abs(wrap(d.yaw)) / 60 + Math.abs(wrap(d.pitch)) / 60 + Math.abs(wrap(d.roll)) / 60 + Math.abs(d.sx - 1) + Math.abs(d.sy - 1) + Math.abs(d.sz - 1) + d.white + d.glow;
                 if (rest > 0.03F) fail("not at rest: " + d.x + " " + d.y + " " + d.z + " turned " + d.yaw + " " + d.pitch + " " + d.roll + " size " + d.sx + " " + d.sy + " " + d.sz + " white " + d.white + " glow " + d.glow);
-                Scene.Cam c = new Scene.Cam().rest();
-                s.camera(s.before + 6.01F, room, c);
+                if (s.leaves()) continue;
+                s.camera(s.before + 6.01F, room, c.rest());
                 if (Math.abs(c.x) + Math.abs(c.y) + Math.abs(c.z) + Math.abs(c.near - 1) + Math.abs(c.shake) > 0.02F) fail("the camera is not at rest: " + c.x + " " + c.y + " " + c.z + " " + c.near + " " + c.shake);
             }
+            if (s.leaves()) { System.out.println((bad == before ? "ok  " : "BAD ") + s.id + ": gone at " + s.before + ", at most " + most + " faces without the figure"); continue; }
             Scene.surfaces(new PoseStack(), 0, 0, 0, 0, Tex.DIRT.cell);
             Glow.faceScreen();
             where = s.id + " icon";

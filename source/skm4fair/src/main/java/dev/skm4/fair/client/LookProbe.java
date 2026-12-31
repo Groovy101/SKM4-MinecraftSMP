@@ -14,13 +14,16 @@ import java.util.Arrays;
 import java.util.BitSet;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
+import java.util.concurrent.Executor;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
+import java.util.stream.Collectors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
@@ -50,8 +53,8 @@ import net.neoforged.neoforge.client.model.data.ModelData;
 
 /**
  * Looks at what the game really draws, so it makes no difference what an x-ray pack or mod is called. Two questions: are ground
- * blocks still solid, and does an ore with rock on all sides stay hidden? Render thread only, and only inside a world: Polytone,
- * which the pack ships, applies a resource pack's block changes after joining.
+ * blocks still solid, and does an ore with rock on all sides stay hidden? Render thread only, but for the reading of files, and only
+ * inside a world: Polytone, which the pack ships, applies a resource pack's block changes after joining.
  */
 final class LookProbe {
     /** Full, solid cubes that no pack we ship touches. Not magma, glowstone or redstone blocks: Visual Effects+ changes those. */
@@ -77,15 +80,18 @@ final class LookProbe {
     private LookProbe() {
     }
 
-    static Findings.Look run() {
-        long start = System.nanoTime();
+    /**
+     * Does the quick look and lines up everything else.
+     *
+     * @param reader where files are read
+     */
+    static FullLook begin(int changes, Executor reader) {
         SOLID.clear();
-        Findings.Look look = quick();
-        attempt(look, "models", () -> models(look));
-        attempt(look, "packs", () -> polytone(look));
-        attempt(look, "connected textures", () -> connected(look));
-        SKM4Fair.LOG.debug("[SKM4 fair play] Full look: {} ms", (System.nanoTime() - start) / 1_000_000);
-        return look;
+        FullLook full = new FullLook(quick(), changes, reader);
+        models(full);
+        polytone(full);
+        connected(full);
+        return full;
     }
 
     /** The part that is cheap enough for every few seconds, which is how x-ray that is switched on with a key gets noticed. */
@@ -132,14 +138,16 @@ final class LookProbe {
     }
 
     /** One part that breaks, say after an update of Sodium, must not take the others down, nor look like a clean result. */
-    private static void attempt(Findings.Look look, String part, Runnable run) {
+    static boolean attempt(Findings.Look look, String part, Runnable run) {
         try {
             run.run();
+            return true;
         } catch (RuntimeException | LinkageError e) {
             look.failed.add(part);
             if (BROKEN.add(part)) {
                 SKM4Fair.LOG.warn("[SKM4 fair play] Could not check: {}", part, e);
             }
+            return false;
         }
     }
 
@@ -150,25 +158,31 @@ final class LookProbe {
 
     // ---- models: what resource packs change ----
 
-    private static void models(Findings.Look look) {
+    private static void models(FullLook full) {
+        Findings.Look look = full.slow;
         List<Block> ground = new ArrayList<>();
         List<Block> ores = new ArrayList<>();
         for (Block b : ROCK) {
-            Shape s = shape(b.defaultBlockState());
-            if (s.covered < 0.75F) {
-                add(look.open, id(b));
-                ground.add(b);
-            }
+            shape(full, b, s -> {
+                if (s.covered < 0.75F) {
+                    add(look.open, id(b));
+                    ground.add(b);
+                }
+            });
         }
         for (Block b : ORE) {
-            Shape s = shape(b.defaultBlockState());
-            if (s.alwaysDrawn >= 0.5F) {
-                (s.flat ? look.bare : look.thick).add(id(b));
-                ores.add(b);
-            }
+            shape(full, b, s -> {
+                if (s.alwaysDrawn >= 0.5F) {
+                    (s.flat ? look.bare : look.thick).add(id(b));
+                    ores.add(b);
+                }
+            });
         }
-        suppliers(ground).forEach(s -> add(look.openFrom, s));
-        look.oresFrom.addAll(suppliers(ores));
+        ResourceManager rm = Minecraft.getInstance().getResourceManager();
+        full.aside("models", () -> {
+            suppliers(rm, ground).forEach(s -> add(look.openFrom, s));
+            look.oresFrom.addAll(suppliers(rm, ores));
+        });
     }
 
     /**
@@ -177,37 +191,46 @@ final class LookProbe {
      * @param flat        nothing but the six sides of a cube
      */
     private record Shape(float covered, float alwaysDrawn, boolean flat) {
+        Shape and(Shape o) {
+            return new Shape(Math.min(covered, o.covered), Math.max(alwaysDrawn, o.alwaysDrawn), flat && o.flat);
+        }
     }
 
-    private static Shape shape(BlockState state) {
+    /** One step for each of the model's random looks. */
+    private static void shape(FullLook full, Block b, Consumer<Shape> then) {
+        BlockState state = b.defaultBlockState();
+        Shape[] sum = {new Shape(1, 0, true)};
+        for (long seed : SEEDS) {
+            full.step("models", () -> sum[0] = sum[0].and(shape(state, seed)));
+        }
+        full.step("models", () -> then.accept(sum[0]));
+    }
+
+    private static Shape shape(BlockState state, long seed) {
         BakedModel model = Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
         float covered = 1;
-        float always = 0;
         boolean flat = true;
-        for (long seed : SEEDS) {
-            BitSet[] any = new BitSet[6];
-            BitSet[] uncut = new BitSet[6];
-            for (int i = 0; i < 6; i++) {
-                any[i] = new BitSet(GRID * GRID);
-                uncut[i] = new BitSet(GRID * GRID);
-            }
-            for (RenderType type : model.getRenderTypes(state, RandomSource.create(seed), ModelData.EMPTY)) {
-                for (int i = 0; i <= 6; i++) {
-                    Direction side = i == 6 ? null : SIDES[i];
-                    for (BakedQuad q : model.getQuads(state, side, RandomSource.create(seed), ModelData.EMPTY, type)) {
-                        flat &= paint(q, type, any, side == null ? uncut : null);
-                    }
+        BitSet[] any = new BitSet[6];
+        BitSet[] uncut = new BitSet[6];
+        for (int i = 0; i < 6; i++) {
+            any[i] = new BitSet(GRID * GRID);
+            uncut[i] = new BitSet(GRID * GRID);
+        }
+        for (RenderType type : model.getRenderTypes(state, RandomSource.create(seed), ModelData.EMPTY)) {
+            for (int i = 0; i <= 6; i++) {
+                Direction side = i == 6 ? null : SIDES[i];
+                for (BakedQuad q : model.getQuads(state, side, RandomSource.create(seed), ModelData.EMPTY, type)) {
+                    flat &= paint(q, type, any, side == null ? uncut : null);
                 }
             }
-            float[] u = new float[6];
-            for (int i = 0; i < 6; i++) {
-                covered = Math.min(covered, any[i].cardinality() / (float) (GRID * GRID));
-                u[i] = uncut[i].cardinality() / (float) (GRID * GRID);
-            }
-            Arrays.sort(u);
-            always = Math.max(always, u[3]);
         }
-        return new Shape(covered, always, flat);
+        float[] u = new float[6];
+        for (int i = 0; i < 6; i++) {
+            covered = Math.min(covered, any[i].cardinality() / (float) (GRID * GRID));
+            u[i] = uncut[i].cardinality() / (float) (GRID * GRID);
+        }
+        Arrays.sort(u);
+        return new Shape(covered, u[3], flat);
     }
 
     /** Marks where a quad covers its side of the block. False when it isn't part of a plain cube. */
@@ -407,8 +430,12 @@ final class LookProbe {
     /** An id, a tag or a pattern. Not "spores". */
     private static final Pattern ORES = Pattern.compile("(?<![a-z])ores?(?![a-z])|ancient_debris");
 
-    private static void polytone(Findings.Look look) {
+    private static void polytone(FullLook full) {
         ResourceManager rm = Minecraft.getInstance().getResourceManager();
+        full.aside("packs", () -> polytone(rm, full.slow));
+    }
+
+    private static void polytone(ResourceManager rm, Findings.Look look) {
         for (var e : rm.listResources("polytone", l -> l.getPath().endsWith(".json")).entrySet()) {
             String path = e.getKey().getPath();
             if (!path.contains("/block_modifiers/") && !path.contains("/block_properties/")) {
@@ -441,13 +468,25 @@ final class LookProbe {
 
     // ---- Continuity, which the pack ships: connected textures replace the picture of a block without touching its model ----
 
-    private static void connected(Findings.Look look) {
+    private static void connected(FullLook full) {
         // The solid layer is drawn without holes, whatever the picture says. Nearly always that is the end of it.
-        List<Block> holey = ROCK.stream().filter(b -> !solidLayer(b)).toList();
-        if (holey.isEmpty()) {
-            return;
+        Map<Block, Set<String>> holey = new LinkedHashMap<>();
+        for (Block b : ROCK) {
+            full.step("connected textures", () -> {
+                if (!solidLayer(b)) {
+                    holey.put(b, sprites(b));
+                }
+            });
         }
         ResourceManager rm = Minecraft.getInstance().getResourceManager();
+        full.aside("connected textures", () -> {
+            if (!holey.isEmpty()) {
+                connected(rm, holey, full.slow);
+            }
+        });
+    }
+
+    private static void connected(ResourceManager rm, Map<Block, Set<String>> holey, Findings.Look look) {
         // Pack by pack: a harmless file of the same name in another pack doesn't replace this one for Continuity.
         for (PackResources pack : rm.listPacks().filter(p -> p.packId().startsWith("file/")).toList()) {
             for (String space : pack.getNamespaces(PackType.CLIENT_RESOURCES)) {
@@ -471,8 +510,8 @@ final class LookProbe {
                             on.add(part.replaceFirst("^block_", ""));
                         }
                     }
-                    for (Block b : holey) {
-                        if (!look.open.contains(id(b)) && (on.contains(id(b)) || sprites(b).anyMatch(on::contains)) && seeThroughTile(rm, at, p.getProperty("tiles", ""))) {
+                    for (Block b : holey.keySet()) {
+                        if (!look.open.contains(id(b)) && (on.contains(id(b)) || holey.get(b).stream().anyMatch(on::contains)) && seeThroughTile(rm, at, p.getProperty("tiles", ""))) {
                             look.open.add(id(b));
                             add(look.openFrom, packName(pack.packId()));
                         }
@@ -490,11 +529,11 @@ final class LookProbe {
     }
 
     /** File names of the pictures on a block. */
-    private static Stream<String> sprites(Block b) {
+    private static Set<String> sprites(Block b) {
         BlockState s = b.defaultBlockState();
         BakedModel model = Minecraft.getInstance().getBlockRenderer().getBlockModel(s);
         return Arrays.stream(SEEDS).boxed().flatMap(seed -> Arrays.stream(SIDES).flatMap(d -> model.getQuads(s, d, RandomSource.create(seed), ModelData.EMPTY, null).stream()))
-            .map(q -> q.getSprite().contents().name().getPath()).map(n -> n.substring(n.lastIndexOf('/') + 1));
+            .map(q -> q.getSprite().contents().name().getPath()).map(n -> n.substring(n.lastIndexOf('/') + 1)).collect(Collectors.toSet());
     }
 
     private static boolean seeThroughTile(ResourceManager rm, ResourceLocation at, String tiles) {
@@ -540,8 +579,7 @@ final class LookProbe {
     // ---- names ----
 
     /** The packs that supply the look of these blocks, worst first. */
-    private static List<String> suppliers(List<Block> blocks) {
-        ResourceManager rm = Minecraft.getInstance().getResourceManager();
+    private static List<String> suppliers(ResourceManager rm, List<Block> blocks) {
         List<String> out = new ArrayList<>();
         for (Block b : blocks) {
             ResourceLocation id = BuiltInRegistries.BLOCK.getKey(b);

@@ -21,6 +21,7 @@ record Room(float up, float front, float back, float left, float right) {
     /** How large something may be that wants this much room: 1, or less, but never below least. */
     static float fit(float has, float wants, float least) { return Mth.clamp(has / wants, least, 1); }
 
+    /** who: may be null, when they have left already. */
     static Room of(Level level, Vec3 at, float yaw, net.minecraft.world.entity.Entity who) {
         float up = Math.min(ray(level, at.add(0, 1, 0), new Vec3(0, 1, 0), HIGH, who) + 1, HIGH);
         return new Room(up, way(level, at, yaw, who), way(level, at, yaw + 180, who), way(level, at, yaw - 90, who), way(level, at, yaw + 90, who));
@@ -35,7 +36,7 @@ record Room(float up, float front, float back, float left, float right) {
     }
 
     private static float ray(Level level, Vec3 from, Vec3 look, float far, net.minecraft.world.entity.Entity who) {
-        HitResult hit = level.clip(new ClipContext(from, from.add(look.scale(far)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, who));
+        HitResult hit = level.clip(new ClipContext(from, from.add(look.scale(far)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, who == null ? net.minecraft.world.phys.shapes.CollisionContext.empty() : net.minecraft.world.phys.shapes.CollisionContext.of(who)));
         return hit.getType() == HitResult.Type.MISS ? far : (float) hit.getLocation().distanceTo(from);
     }
 }

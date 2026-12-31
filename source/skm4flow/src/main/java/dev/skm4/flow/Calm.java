@@ -7,6 +7,11 @@ package dev.skm4.flow;
 public final class Calm {
     /** After so long it begins anyway, whatever is still missing. Only the time in which somebody really waits for it counts. */
     public static final double MOST = 30;
+    /**
+     * So long the server's clock may hold it up, when the land is there and the pictures flow. On a line that loses packets the clock always comes in bunches: that never gets better, and
+     * nobody sees anything of it.
+     */
+    public static final double UNEVEN = 12;
     /** A picture that took longer than this was a hiccup. After USUAL seconds only the bad ones count: some computers never do better. */
     private static final double HICCUP = 0.25, BAD = 0.6, USUAL = 6;
     /** So long without a hiccup, and so long without being put somewhere else. */
@@ -100,6 +105,7 @@ public final class Calm {
     }
 
     private boolean server(double now) {
+        if (waited >= UNEVEN) return true;
         if (heard < 0) return waited > UNHEARD;
         // A slow server is not the player's hurry: the longer it goes on, the more is taken for normal.
         double slack = 1.5 + 0.15 * waited;

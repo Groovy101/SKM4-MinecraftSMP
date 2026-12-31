@@ -10,7 +10,8 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 import net.neoforged.fml.loading.LoadingModList;
 
 /**
- * Turns single speed-ups off for tests: -Dskm4quick.off=all or a list of mixin class names, for example -Dskm4quick.off=BakeryMixin,LcVariantsMixin.
+ * Turns single speed-ups off for tests: -Dskm4quick.off=all or a list of mixin class names, for example -Dskm4quick.off=LcVariantsMixin.
+ * Never BakeryMixin alone: ModelBakerImplMixin relies on it, and every model would fail.
  * A mixin in a package named after a mod (…mixin.lightmanscurrency.X) is only used when that mod is there.
  */
 public final class Switches implements IMixinConfigPlugin {

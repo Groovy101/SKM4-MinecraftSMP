@@ -1,8 +1,10 @@
 package dev.skm4.peek.client;
 
+import dev.skm4.peek.Board;
 import dev.skm4.peek.Kind;
 import dev.skm4.peek.Net;
 import dev.skm4.peek.PanelLayout;
+import dev.skm4.peek.Words;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -18,6 +20,9 @@ final class Figure {
     ItemStack icon = ItemStack.EMPTY;
     long kindSince;
     PanelLayout layout;
+    /** What the layout was made of, if it is not a container; else null. */
+    Board board;
+    private int firstRow;
     ItemStack[] items = new ItemStack[0];
     ItemStack carried = ItemStack.EMPTY;
     float handX, handY;
@@ -34,6 +39,7 @@ final class Figure {
     float tap;           // the click just now, 1..0
     float keyRight, keyLeft;
     boolean leftNext;
+    float beat;          // until the next key of somebody whose keys nobody counts
     float crouch;
     /** The camera is on the player's far side, so the panel is composed the other way round. */
     boolean behind;
@@ -47,6 +53,7 @@ final class Figure {
     boolean pictured;    // the picture shows the panel; otherwise the card
     long layoutGone;     // when the last panel was taken away
     float pw = 176, ph = 166, unit = 0.0047F; // size of the last panel, which the hands remember while it folds up
+    boolean sheet;       // the last panel was a board: those hang a little larger, so that one can read them
     double distance;
     long lastClickSound;
 
@@ -71,7 +78,39 @@ final class Figure {
         this.icon = shown;
     }
 
+    void board(Board next) {
+        BoardSheet s = new BoardSheet(next, Reading.IT, board != null && board.kind() == next.kind() && board.tiles().size() == next.tiles().size() ? firstRow : -1);
+        layout(s.out);
+        board = next;
+        sheet = true;
+        firstRow = s.first;
+        if (s.handX < 0) {
+            hand = false;
+            return;
+        }
+        handX = s.handX;
+        handY = s.handY;
+        if (!hand) {
+            x = handX;
+            y = handY;
+        }
+        hand = true;
+    }
+
+    /** Something else on the same board. Returns true for a fresh click. */
+    boolean touch(int at, int fill, Words value, byte clicks) {
+        if (board == null) return false;
+        Board now = board.touched(at, fill, value);
+        if (!now.same(board)) board(now);
+        boolean click = told && clicks != this.clicks;
+        this.clicks = clicks;
+        told = true;
+        if (click) tap = 1;
+        return click;
+    }
+
     void layout(PanelLayout next) {
+        board = null;
         if (next == null) {
             if (layout != null) layoutGone = System.currentTimeMillis();
             layout = null; // the texture stays while the panel folds up
@@ -94,6 +133,7 @@ final class Figure {
         }
         if (next.own != null) items = next.own;
         layout = next;
+        sheet = false;
         pw = next.width;
         ph = next.height;
         dirty = true;
@@ -165,9 +205,20 @@ final class Figure {
         typingArms = towards(typingArms, poseable && (typing || (kind == Kind.WRITING && !idle())) ? 1 : 0, dt * 5);
         bubble = towards(bubble, (typing || kind == Kind.CHAT) && !idle() ? 1 : 0, dt * 7);
         sleep = towards(sleep, idle() ? 1 : 0, dt * 2);
+        if (typing && kind != Kind.CHAT && kind != Kind.WRITING) tapping(dt);
         tap = towards(tap, 0, dt * 7);
         keyRight = towards(keyRight, 0, dt * 9);
         keyLeft = towards(keyLeft, 0, dt * 9);
+    }
+
+    /** Somewhere else than in chat, signs and books only the typing is told, not the keys: then the hands take turns by themselves. */
+    private void tapping(float dt) {
+        beat -= dt;
+        if (beat > 0) return;
+        beat = 0.19F;
+        if (leftNext) keyLeft = 1;
+        else keyRight = 1;
+        leftNext = !leftNext;
     }
 
     boolean resting() {

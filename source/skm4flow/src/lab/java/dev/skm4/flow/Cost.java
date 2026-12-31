@@ -18,7 +18,9 @@ public final class Cost {
 
     public static void main(String[] a) {
         Glow.face(new Vector3f(1, 0, 0), new Vector3f(0, 1, 0));
-        for (Scene s : Scene.ALL) {
+        java.util.List<Scene> all0 = new java.util.ArrayList<>(Scene.ALL);
+        for (Scene s : Scene.ALL) if (s.exit() != Scene.NONE) all0.add(s.exit());
+        for (Scene s : all0) {
             Scene.Set set = new Scene.Set();
             int ticks = s.before + s.after;
             for (int round = 0; round < 12; round++) for (int t = 0; t < ticks; t++) one(s, set, t);

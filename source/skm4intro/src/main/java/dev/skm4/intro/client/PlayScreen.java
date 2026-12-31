@@ -25,7 +25,7 @@ final class PlayScreen extends Screen {
     @Override public void tick() { if (!PlayCard.pending() && Minecraft.getInstance().screen == this) Minecraft.getInstance().setScreen(null); }
 
     @Override public void render(GuiGraphics g, int x, int y, float p) {
-        if (PlayCard.pending()) Intro.guard("Click to play", () -> PlayCard.draw(g, x, y, width, height));
+        if (PlayCard.pending()) Intro.guard(Intro.CARD, () -> PlayCard.draw(g, x, y, width, height));
     }
 
     @Override public boolean mouseClicked(double x, double y, int button) {

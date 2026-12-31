@@ -28,7 +28,12 @@ final class SceneCrawl extends Scene {
     SceneCrawl(boolean big) {
         super(big ? "hellgate" : "crawl", big ? 103 : 68, big ? 36 : 28);
         this.big = big;
+        out = big ? new Embrace() : new Plunge();
     }
+
+    private final Scene out;
+
+    @Override Scene exit() { return out; }
 
     private static final int HOT = 0xFF6A1A;
     /** Where the hole of the mole is. */
@@ -292,9 +297,14 @@ final class SceneCrawl extends Scene {
         ps.pushPose();
         ps.translate(0, 0, DUG);
         Ground.cracks(ps, vc, 3, 7, 0.3F, 1.25F, part(t, 1, 8), 0.09F, s.light, (int) (200 * fade) << 24 | 0x2E1D10);
-        if (open > 0.03F) Ground.hole(ps, vc, eye(s, DUG), s.flat, Ground.jagged(0.6F * open, 0.1F, 9), 1.25F, s.light, (down, bottom, a, x, z) -> 0xFF000000 | Parts.mix(0xE0E0E0, 0x3A3230, down * 1.2F), Tex.COARSE_DIRT, Tex.HERE, Tex.DIRT, Tex.DIRT, Tex.COARSE_DIRT);
+        shaft(ps, vc, s, DUG, open);
         ps.popPose();
         if (t >= HEAVE + 3 && t < before) Ground.shadow(ps, vc, 0, s.doll.z, 0.34F, 0.3F, Math.max(0, s.doll.y), s.light);
+    }
+
+    /** A hole in the earth, as wide as whoever comes through needs it. z: where the pose is already. */
+    private static void shaft(PoseStack ps, VertexConsumer vc, Set s, float z, float open) {
+        if (open > 0.03F) Ground.hole(ps, vc, eye(s, z), s.flat, Ground.jagged(0.6F * open, 0.1F, 9), 1.25F, s.light, (down, bottom, a, x, zz) -> 0xFF000000 | Parts.mix(0xE0E0E0, 0x3A3230, down * 1.2F), Tex.COARSE_DIRT, Tex.HERE, Tex.DIRT, Tex.DIRT, Tex.COARSE_DIRT);
     }
 
     private void pit(PoseStack ps, VertexConsumer vc, Set s) {
@@ -303,19 +313,9 @@ final class SceneCrawl extends Scene {
         ps.pushPose();
         ps.translate(0, 0, mid);
         if (t < CRACK) Ground.cracks(ps, vc, 3, 7, 0.25F, 1, part(t, 1, 6), 0.09F, s.light, 0xC82E1D18);
-        // Dark at the edges, and inside runs the lava. It cools from the ends.
-        Ground.cracks(ps, vc, 11, s.few ? 7 : 10, 0.1F, 3.4F * size, grown, 0.3F, s.light, (at, side, x, z) -> (int) (245 * (1 - gone)) << 24 | (side > 0.6F ? 0x2A1A16 : 0x3A221C));
-        if (hot > 0.01F) {
-            ps.translate(0, 0.004F, 0);
-            Ground.cracks(ps, vc, 11, s.few ? 7 : 10, 0.1F, 3.4F * size, grown, 0.14F, Parts.BRIGHT, (at, side, x, z) -> {
-                float h = hot - 0.5F * at * (1 - hot);
-                return h < 0.12F || at > 0.8F ? 0 : 0xFF000000 | (h < 0.4F ? 0x8A2408 : at < 0.35F * hot + 0.1F ? 0xFFC23A : at < 0.75F * hot ? 0xFF8A1E : 0xE8500E);
-            });
-            ps.translate(0, -0.004F, 0);
-        }
+        veins(ps, vc, s, 3.4F * size, grown, hot, gone);
         Ground.Rim rim = rim(t, s.room);
-        if (rim.at(0) > 0.02F) Ground.hole(ps, vc, eye(s, mid), s.flat, rim, deep(t), Parts.BRIGHT, (down, bottom, a, x, z) -> 0xFF000000 | (bottom ? 0xFFFFFF : Parts.mix(0xA89088, 0xFFC088, down * 1.2F)),
-                Tex.LAVA, Tex.HERE, Tex.STONE, Tex.NETHERRACK, Tex.NETHERRACK, Tex.MAGMA);
+        if (rim.at(0) > 0.02F) hellhole(ps, vc, s, mid, rim, deep(t));
         ps.popPose();
         // Where a foot has been it goes on glowing.
         float place = front(s.room) + 0.3F;
@@ -332,6 +332,24 @@ final class SceneCrawl extends Scene {
             Ground.ring(ps, vc, 0.5F + 3.4F * Flow.out(k), 0.2F, 0, 1, s.light, (int) (150 * (1 - k)) << 24 | 0xFFDDB0);
             ps.popPose();
         }
+    }
+
+    /** Dark at the edges, and inside runs the lava. It cools from the ends. hot, gone: 0 to 1. */
+    private static void veins(PoseStack ps, VertexConsumer vc, Set s, float reach, float grown, float hot, float gone) {
+        Ground.cracks(ps, vc, 11, s.few ? 7 : 10, 0.1F, reach, grown, 0.3F, s.light, (at, side, x, z) -> (int) (245 * (1 - gone)) << 24 | (side > 0.6F ? 0x2A1A16 : 0x3A221C));
+        if (hot <= 0.01F) return;
+        ps.translate(0, 0.004F, 0);
+        Ground.cracks(ps, vc, 11, s.few ? 7 : 10, 0.1F, reach, grown, 0.14F, Parts.BRIGHT, (at, side, x, z) -> {
+            float h = hot - 0.5F * at * (1 - hot);
+            return h < 0.12F || at > 0.8F ? 0 : 0xFF000000 | (h < 0.4F ? 0x8A2408 : at < 0.35F * hot + 0.1F ? 0xFFC23A : at < 0.75F * hot ? 0xFF8A1E : 0xE8500E);
+        });
+        ps.translate(0, -0.004F, 0);
+    }
+
+    /** The pit with the lava at its bottom. z: where the pose is already. */
+    private static void hellhole(PoseStack ps, VertexConsumer vc, Set s, float z, Ground.Rim rim, float deep) {
+        Ground.hole(ps, vc, eye(s, z), s.flat, rim, deep, Parts.BRIGHT, (down, bottom, a, x, zz) -> 0xFF000000 | (bottom ? 0xFFFFFF : Parts.mix(0xA89088, 0xFFC088, down * 1.2F)),
+                Tex.LAVA, Tex.HERE, Tex.STONE, Tex.NETHERRACK, Tex.NETHERRACK, Tex.MAGMA);
     }
 
     /** How far down the lava is: it comes up when the ground breaks, sinks, and comes up again before it is shut in. */
@@ -407,7 +425,7 @@ final class SceneCrawl extends Scene {
     }
 
     /** Fire that is pressed out of the ground by a hit, up and to all sides. */
-    private void sparks(PoseStack ps, VertexConsumer vc, Set s, int at, float mid) {
+    private static void sparks(PoseStack ps, VertexConsumer vc, Set s, int at, float mid) {
         float age = s.t - at;
         if (age <= 0 || age > 16) return;
         for (int i = 0; i < (s.few ? 10 : 28); i++) {
@@ -429,6 +447,12 @@ final class SceneCrawl extends Scene {
         if (up <= 0.02F || gone >= 1) return;
         float open = big ? 0.5F * Flow.pop(part(t, POKE - 1, POKE + 2)) * (1 - 0.8F * ease(t, BACK + 1, BACK + 4)) : Math.min(1, dug(Math.min(t, LAND - 1.5F)) * 1.05F), shut = big ? 0 : ease(t, LAND - 1, LAND + 6);
         float tremble = 0.018F * during(t, 0, big ? CRACK : BURST + 2, 3) + (big ? 0.03F * part(t, CRACK, BREAK) : 0);
+        clods(ps, vc, s, z, size, gone, up, open, shut, tremble, big ? BUMPS : HITS);
+    }
+
+    /** up: how far they have come out of the ground, open: 0 a heap to 1 a ring, shut: how far they have slid back together after that, hits: when something makes them jump. */
+    private static void clods(PoseStack ps, VertexConsumer vc, Set s, float z, float size, float gone, float up, float open, float shut, float tremble, int[] hits) {
+        float t = s.t;
         int n = s.few ? 10 : 18;
         for (int i = 0; i < n; i++) {
             float[] b = BITS[i];
@@ -438,7 +462,7 @@ final class SceneCrawl extends Scene {
             boolean front = Mth.cos(a) > 0.45F;
             float w = P * (b[3] < 0.5F ? 2 : 3), h = P * (front ? 2 : inner ? 5 : b[4] < 0.5F ? 3 : 4), lift = 0;
             // Every hit makes them jump, each one in its own way.
-            for (int at : big ? BUMPS : HITS) lift += hop(t, at, at + 4 + 3 * b[5], 0.05F + 0.16F * b[4]);
+            for (int at : hits) lift += hop(t, at, at + 4 + 3 * b[5], 0.05F + 0.16F * b[4]);
             ps.pushPose();
             ps.translate(Mth.sin(a) * r + tremble * Mth.sin(t * 2.7F + i), lift - h * (1 - up) - (h + P) * gone + (inner ? 2 * P * (1 - open) : 0) + 0.0007F * i + tremble * Mth.sin(t * 3.3F + i * 2), z + Mth.cos(a) * r * 0.88F);
             ps.mulPose(Axis.XP.rotation(lift * 2.4F * (b[2] - 0.5F)));
@@ -482,6 +506,13 @@ final class SceneCrawl extends Scene {
             ps.scale(1 + 0.5F * hit, 1 - hit, 1 + 0.5F * hit);
             sway = 34 * wobble(t, down, 1.1F, 0.2F) + 5 * Mth.sin(t * 0.25F) * part(t, down, down + 8);
         }
+        turf(ps, vc, s, sway);
+        ps.popPose();
+    }
+
+    /** The piece of lawn itself, standing on the origin. */
+    private static void turf(PoseStack ps, VertexConsumer vc, Set s, float sway) {
+        ps.pushPose();
         Parts.box(ps, vc, Tex.DIRT, -2 * P, 0, -2 * P, 3 * P, P, 2 * P, s.light, 0xFFFFFF);
         Parts.box(ps, vc, Tex.PLAIN, -2 * P, P, -2 * P, 3 * P, 2 * P, 2 * P, s.light, 0x79B04A);
         ps.translate(P / 2, 2 * P, 0);
@@ -530,23 +561,32 @@ final class SceneCrawl extends Scene {
     private static float geyser(float t) { return 3.4F * Flow.out(part(t, BREAK + 1, BREAK + 5)) * (1 - Flow.in(part(t, BREAK + 6, BREAK + 12))) + 3 * Flow.out(part(t, STEP2 - 3, STEP2 + 1)) * (1 - Flow.in(part(t, SLAM - 5, SLAM - 1))); }
 
     private void fire(PoseStack ps, VertexConsumer vc, Set s) {
-        float t = s.t, hard = roar(t), mid = middle(s.room), high = Math.min(geyser(t), s.room.up() - 0.1F);
+        float t = s.t, mid = middle(s.room);
         if (t < BREAK || t > SLAM + 3) return;
-        Ground.Rim rim = rim(Math.min(t, SLAM - 0.5F), s.room);
+        blaze(ps, vc, s, mid, rim(Math.min(t, SLAM - 0.5F), s.room), roar(t), geyser(t), Math.min(1, (front(s.room) - rear(s.room)) / 2.4F), Flow.pop(part(t, BREAK + 8, BREAK + 13)) * (1 - part(t, SLAM - 3, SLAM)), t >= BREAK + 4 && t <= SLAM - 1, 99, -s.room.back(), 99);
+        if (t <= SLAM) embers(ps, vc, s, mid, part(t, BREAK + 2, BREAK + 6));
+    }
+
+    /**
+     * What burns in a pit. hard: how high the flames are, high: the pillar of lava in blocks, slim: how thick it is, burns: the flames on the far edge, lumps: whether lava jumps up.
+     * half, far, near: nothing burns further to the sides than that, and nothing further back than far, or, if near is given, nothing in front of it: no more planes are left for a cut.
+     */
+    private static void blaze(PoseStack ps, VertexConsumer vc, Set s, float mid, Ground.Rim rim, float hard, float high, float slim, float burns, boolean lumps, float half, float far, float near) {
+        float t = s.t;
+        high = Math.min(high, s.room.up() - 0.1F);
         // Nothing burns under the ground or behind a wall.
         Cut.keep(ps, 0, 1, 0, 0);
-        Cut.keep(ps, 1, 0, 0, -s.room.right());
-        Cut.keep(ps, -1, 0, 0, -s.room.left());
-        Cut.keep(ps, 0, 0, 1, -s.room.back());
+        Cut.keep(ps, 1, 0, 0, -Math.min(half, s.room.right()));
+        Cut.keep(ps, -1, 0, 0, -Math.min(half, s.room.left()));
+        if (near > 9) Cut.keep(ps, 0, 0, 1, far); else Cut.keep(ps, 0, 0, -1, -near);
         Parts.airy = true;
-        if (high > 0.1F) spout(ps, vc, s, mid, high);
+        if (high > 0.1F) spout(ps, vc, s, mid, high, slim);
         // The fire of the game, a block large, stands in the pit, and along its far edge on the ground.
         for (int i = 0; i < (s.few ? 5 : 9) && hard > 0.02F; i++) {
             float[] b = BITS[i];
             float a = i * 2.4F, r = rim.at(a) * (i == 0 ? 0 : 0.4F + 0.3F * b[5]), top = 1.9F * hard * (0.75F + 0.25F * Mth.sin(t * 0.35F + i * 2)) * (0.7F + 0.5F * b[3]);
             for (float y = top - 1; y > -1; y -= 0.875F) if (y + 1 < s.room.up()) flame(ps, vc, Mth.sin(a) * r, y, mid + Mth.cos(a) * r, 45);
         }
-        float burns = Flow.pop(part(t, BREAK + 8, BREAK + 13)) * (1 - part(t, SLAM - 3, SLAM));
         for (int i = 0; i < 7 && burns > 0.02F; i++) {
             float a = Mth.PI + (i - 3) * 0.55F, r = rim.at(a) + 0.12F;
             flame(ps, vc, Mth.sin(a) * r, -1 + (0.6F + 0.4F * BITS[i][2]) * burns, mid + Mth.cos(a) * r, 0);
@@ -555,7 +595,7 @@ final class SceneCrawl extends Scene {
         for (int i = 0; i < (s.few ? 8 : 20); i++) {
             float[] b = BITS[i];
             float k = (b[1] + t * (0.05F + 0.03F * b[2])) % 1, a = b[0], r = rim.at(a) * (0.2F + 0.5F * b[5]), y = 4 * k * (1 - k) * (0.5F + 1.9F * b[3]) * Math.max(0.3F, hard) - 0.15F, size = P * (b[4] < 0.4F ? 1 : b[4] < 0.85F ? 1.5F : 2);
-            if (y + size > s.room.up() || t < BREAK + 4 || t > SLAM - 1) continue;
+            if (y + size > s.room.up() || !lumps) continue;
             ps.pushPose();
             ps.translate(Mth.sin(a) * r, y, mid + Mth.cos(a) * r);
             ps.mulPose(Axis.YP.rotation(b[4] * 6 + t * 0.2F));
@@ -565,14 +605,18 @@ final class SceneCrawl extends Scene {
         }
         Parts.airy = false;
         Cut.off();
-        // Embers go higher than the flames.
+    }
+
+    /** They go higher than the flames. */
+    private static void embers(PoseStack ps, VertexConsumer vc, Set s, float mid, float much) {
+        float t = s.t;
         for (int i = 0; i < (s.few ? 8 : 26); i++) {
             float[] b = BITS[i];
             float k = (b[3] + t * (0.018F + 0.014F * b[4])) % 1, y = 0.1F + 3.6F * k;
-            if (y > s.room.up() || t > SLAM) continue;
+            if (y > s.room.up()) continue;
             ps.pushPose();
             ps.translate(Mth.sin(b[0] + 2 * k) * (0.4F + 0.9F * b[2]), y, mid + Mth.cos(b[0] + 2 * k) * (0.3F + 0.6F * b[5]));
-            Parts.sprite(ps, vc, i % 3 == 0 ? Tex.FLAME : Tex.EMBER, 0, 0.1F * (1 - k) * part(t, BREAK + 2, BREAK + 6), Parts.BRIGHT, 0xFFFFFFFF);
+            Parts.sprite(ps, vc, i % 3 == 0 ? Tex.FLAME : Tex.EMBER, 0, 0.1F * (1 - k) * much, Parts.BRIGHT, 0xFFFFFFFF);
             ps.popPose();
         }
     }
@@ -589,8 +633,8 @@ final class SceneCrawl extends Scene {
     }
 
     /** A pillar of lava, of blocks that swell and shrink on their way up, and break up at the top. */
-    private void spout(PoseStack ps, VertexConsumer vc, Set s, float mid, float high) {
-        float t = s.t, slim = Math.min(1, (front(s.room) - rear(s.room)) / 2.4F);
+    private static void spout(PoseStack ps, VertexConsumer vc, Set s, float mid, float high, float slim) {
+        float t = s.t;
         int n = Mth.ceil(high / (6 * P));
         for (int i = 0; i < n; i++) {
             float y = high - (n - i) * 6 * P, k = i / (float) n, swell = Mth.sin(i * 1.9F - t * 1.3F);
@@ -654,8 +698,8 @@ final class SceneCrawl extends Scene {
             return;
         }
         float mid = middle(s.room), front = front(s.room);
-        smoke(ps, vc, s, mid);
-        hell(ps, vc, s);
+        smoke(ps, vc, s, mid, during(s.t, BREAK + 6, SLAM + 8, 8));
+        hell(ps, vc, s, ease(s.t, GRAB - 3, GRAB) * (1 - ease(s.t, STOOD - 2, STEP2 + 2)));
         dust(ps, vc, s, CRACK, 14, 0, mid, 1.2F, 0.14F, 0xB8A088);
         dust(ps, vc, s, BREAK, 26, 0, mid, 2.2F, 0.22F, 0x8A7466);
         dust(ps, vc, s, BREAK + 7, 20, 0, mid, 2.4F, 0.2F, 0x7A665A);
@@ -669,8 +713,8 @@ final class SceneCrawl extends Scene {
     }
 
     /** Thick smoke out of the pit, lit from below. */
-    private void smoke(PoseStack ps, VertexConsumer vc, Set s, float mid) {
-        float t = s.t, much = during(t, BREAK + 6, SLAM + 8, 8);
+    private static void smoke(PoseStack ps, VertexConsumer vc, Set s, float mid, float much) {
+        float t = s.t;
         if (much <= 0.02F) return;
         for (int i = 0; i < (s.few ? 8 : 30); i++) {
             float[] b = BITS[i];
@@ -684,9 +728,9 @@ final class SceneCrawl extends Scene {
     }
 
     /** The light of the lava on whoever climbs out of it: from below, in steps of four pixels, less and less the higher it is. */
-    private void hell(PoseStack ps, VertexConsumer vc, Set s) {
-        float t = s.t, k = ease(t, GRAB - 3, GRAB) * (1 - ease(t, STOOD - 2, STEP2 + 2));
-        if (k <= 0.01F || t >= before) return;
+    private static void hell(PoseStack ps, VertexConsumer vc, Set s, float k) {
+        float t = s.t;
+        if (k <= 0.01F || s.doll.gone) return;
         Matrix4f back = new Matrix4f(ps.last().pose()).invert();
         Vector3f at = new Vector3f();
         Cut.keep(ps, 0, 1, 0, 0);
@@ -771,14 +815,23 @@ final class SceneCrawl extends Scene {
     @Override boolean rays() { return big; }
 
     @Override void rays(PoseStack ps, VertexConsumer vc, Set s, float strength) {
-        float t = s.t, mid = middle(s.room), power = ray(t) * strength;
-        leaks(ps, vc, s, strength);
-        if (power <= 0.01F || t > SLAM + LEAVE) return;
-        float most = Math.min(s.room.up() - 0.03F, HIGHEST), top = most * Flow.out(part(t, BREAK, BREAK + RISE)), from = t < SLAM ? 0 : most * part(t, SLAM, SLAM + LEAVE) * part(t, SLAM, SLAM + LEAVE), run = t * 0.42F;
-        if (top - from < 0.2F) return;
+        float t = s.t, mid = middle(s.room);
+        leaks(ps, vc, s, mid, part(t, CRACK, BREAK) * (1 - part(t, BREAK + 1, BREAK + 4)), strength);
+        if (t > SLAM + LEAVE) return;
         // The last light goes through the gap that is left, and that is all the brighter.
         float thin = t < SLAM - 4 ? 1 : t < SLAM ? Math.max(0.16F, shut(t)) : 0.16F, a = Math.min(1.55F, s.room.sides() + 0.1F) * Math.max(0.35F, t < SLAM ? open(t) : 1) * 0.92F, b = (front(s.room) - rear(s.room)) / 2 * Math.max(0.35F, t < SLAM ? open(t) : 1) * thin * 0.92F;
-        power *= 1 + 0.7F * (1 - thin);
+        pillar(ps, vc, s, mid, a, b, ray(t) * strength, 1 + 0.7F * (1 - thin), part(t, BREAK, BREAK + RISE), part(t, SLAM, SLAM + LEAVE), t < SLAM ? Flow.out(part(t, BREAK + 1, BREAK + 8)) : 0);
+    }
+
+    /**
+     * The pillar itself, round the middle of the pit, a wide and b deep to each side. more: how much brighter it is because it is squeezed. up: how far its top has come, cut: how far it
+     * has flown away from the ground, both 0 to 1. come: how long the shafts around it are.
+     */
+    private static void pillar(PoseStack ps, VertexConsumer vc, Set s, float mid, float a, float b, float power, float more, float up, float cut, float come) {
+        if (power <= 0.01F) return;
+        float t = s.t, most = Math.min(s.room.up() - 0.03F, HIGHEST), top = most * Flow.out(up), from = most * cut * cut, run = t * 0.42F;
+        if (top - from < 0.2F) return;
+        power *= more;
         // Seen in the game with Complementary: what one sees through is paler there, so the light itself has to do more. In the sun it is the other way round: light on bright sand is only white, the body has to carry the colour.
         float noon = Glow.noon;
         if (Glow.hot() && !Glow.tint) power *= 1.55F - 0.4F * noon;
@@ -815,16 +868,16 @@ final class SceneCrawl extends Scene {
             float y = most - 0.01F * l, k = (Glow.tint ? 0.4F : 0.5F) * power * (1 - 0.28F * l);
             Glow.wall(ps, vc, -x, y, -z, x, y, -z, x, y, z, -x, y, z, 0, x * 2, 0, z * 2, (Glow.tint ? REDS : FIRES)[l][0], k);
         }
-        shafts(ps, vc, s, power * (t < SLAM ? 1 : 0), a, b, run, beside, behind);
+        if (come > 0) shafts(ps, vc, s, power, a, b, run, beside, behind, come);
         ps.popPose();
     }
 
     private static final Vector3f ROOT = new Vector3f(), TIP = new Vector3f();
 
     /** Shafts that lean out of the pit on all sides, longer and shorter ones, and swing. */
-    private static void shafts(PoseStack ps, VertexConsumer vc, Set s, float power, float a, float b, float run, float beside, float behind) {
+    private static void shafts(PoseStack ps, VertexConsumer vc, Set s, float power, float a, float b, float run, float beside, float behind, float come) {
         if (power <= 0.01F) return;
-        float t = s.t, come = Flow.out(part(t, BREAK + 1, BREAK + 8));
+        float t = s.t;
         for (int i = 0; i < (s.few ? 5 : 11); i++) {
             float[] r = BITS[i * 3 + 1];
             float at = i * Mth.TWO_PI / 11 + 0.5F * r[1] + 0.012F * t * (i % 2 == 0 ? 1 : -1), lean = 0.3F + 0.55F * r[2] + 0.07F * Mth.sin(t * 0.09F + i), far = Math.min(s.room.up() - 0.05F, (3.2F + 4.8F * r[3]) * come);
@@ -841,10 +894,9 @@ final class SceneCrawl extends Scene {
     }
 
     /** Before the ground breaks, light already comes out of the cracks, thin and high, in time with the shaking. */
-    private static void leaks(PoseStack ps, VertexConsumer vc, Set s, float strength) {
-        float t = s.t, k = part(t, CRACK, BREAK) * (1 - part(t, BREAK + 1, BREAK + 4));
+    private static void leaks(PoseStack ps, VertexConsumer vc, Set s, float mid, float k, float strength) {
         if (k <= 0.01F) return;
-        float mid = middle(s.room);
+        float t = s.t;
         for (int i = 0; i < 9; i++) {
             float[] r = BITS[i * 4 + 2];
             float at = i * Mth.TWO_PI / 9 + r[1], out = 0.15F + 0.75F * r[2] * k, high = Math.min(s.room.up(), (0.5F + 2.2F * r[3]) * k * (0.7F + 0.3F * Mth.sin(t * 2.3F + i * 2)));
@@ -900,6 +952,427 @@ final class SceneCrawl extends Scene {
         if (t == SLAM) { at.play(SoundEvents.MACE_SMASH_GROUND_HEAVY, 1, 0.6F); at.play(SoundEvents.GENERIC_EXPLODE, 0.6F, 0.8F); }
         if (t == LICK) at.play(SoundEvents.FIRECHARGE_USE, 0.3F, 1.8F);
         if (t == LICK + 8) { at.play(SoundEvents.FIRE_EXTINGUISH, 0.7F, 1.3F); at.play(SoundEvents.PLAYER_SMALL_FALL, 1, 0.8F); }
+    }
+
+    // ---- the way out --------------------------------------------------------------------------------
+
+    /** Stamps on the ground until it gives way, hangs there for a moment, and waves. Then once more out of the hole, with the flower. */
+    private final class Plunge extends Exit {
+        /** The foot comes down, the ground is gone, the figure notices it and falls, and lies at the bottom. */
+        private static final int STAMP = 8, POP = 12, DROP = 24, THUD = 28;
+        /** One arm comes up again and waves, something pulls at it, pulls it down, the hole shuts, and the flower lands on it. */
+        private static final int REACH = 30, TUG = 38, YANK = 40, SNAP = 45, REST = 49;
+        private static final int[] KNOCKS = {POP, THUD, SNAP};
+        /** How far the shoulder is beside the middle of the hole, so that the hand is in the middle. */
+        private static final float ASIDE = 0.4F;
+
+        Plunge() { super(SceneCrawl.this, 42, 37); }
+
+        /** Until the flower has landed. */
+        @Override int last() { return 11; }
+
+        @Override float far() { return SceneCrawl.this.far(); }
+
+        @Override float wide() { return SceneCrawl.this.wide(); }
+
+        @Override void figure(float t, Room room, Doll d) {
+            if (t < THUD) { falls(t, d); return; }
+            // Down there nobody sees how it gets up.
+            d.gone = t < REACH - 1 || t >= YANK + 1.5F;
+            d.x = ASIDE;
+            d.y = -1.5F;
+            // The arm always points up, also while the hand is still under the ground.
+            float side = sway(t), rise = grip(t) - d.y - SHOULDER - 0.02F, up = Math.max(rise, 0.3F);
+            d.st.lift = 180 - (float) Math.toDegrees(Mth.atan2(side, up));
+            d.motion = new Held((Mth.sqrt(side * side + up * up) - ARM + rise - up) / PIXEL, 0, 8.2F, Skin.STILL);
+        }
+
+        private void falls(float t, Doll d) {
+            // A look down between the feet, one foot up, and down with it.
+            float look = during(t, 1, POP + 4.5F, 3), foot = ease(t, 2.5F, 5.5F) * (1 - Flow.in(part(t, STAMP - 1.5F, STAMP))), hit = wobble(t, STAMP, 1.5F, 0.45F), hang = Flow.pop(part(t, POP, POP + 3));
+            d.pivot = HIP;
+            d.pitch = 9 * look * (1 - 0.5F * hang) - 5 * foot;
+            d.roll = -5 * foot;
+            d.st.rightLeg = -78 * foot - d.pitch;
+            d.st.leftLeg = -d.pitch;
+            d.st.leftApart = -d.roll;
+            d.st.headPitch = 40 * look - 6 * (1 - look) * hang;
+            d.st.lift = 26 * foot + 24 * Math.max(0, hit);
+            d.st.leftOut = 34 * foot + 24 * Math.max(0, hit);
+            d.squash(0.2F * hit * (1 - hang));
+            // Everything rattles, and it already knows that this was one too many.
+            float rattles = part(t, STAMP + 1, POP) * (1 - hang);
+            d.x = 0.03F * Mth.sin(t * 5.3F) * rattles;
+            d.st.headTilt = 14 * Mth.sin(t * 1.4F) * rattles;
+            if (t < POP) return;
+            // The ground is gone, but the figure has not noticed yet: it treads in the air. Then it looks up, straight at you, and lifts one hand.
+            float tread = hang * (1 - part(t, DROP - 1, DROP)), k = part(t, DROP, THUD), wave = during(t, POP + 4, DROP + 3, 2);
+            d.y = 0.2F * hang + 0.025F * Mth.sin(t * 1.3F) * tread;
+            d.st.rightLeg += 15 * Mth.sin(t * 1.5F) * tread;
+            d.st.leftLeg -= 15 * Mth.sin(t * 1.5F) * tread;
+            d.st.headTilt += 11 * wave;
+            d.st.lift += 18 * hang + (122 + 24 * Mth.sin((t - POP - 5) * 1.9F)) * wave;
+            d.st.leftOut += 18 * hang;
+            if (k <= 0) return;
+            // The feet go first and the head comes after, with the arms straight up.
+            float down = 2.4F * k * k, longer = Math.min(0.32F, down / 1.85F) * (1 - part(t, DROP + 2.2F, THUD)), arms = Flow.out(part(t, DROP, DROP + 2.5F));
+            d.y -= down;
+            d.sy = 1 + longer;
+            d.sx = d.sz = 1 - 0.5F * longer;
+            d.st.lift = Mth.lerp(arms, d.st.lift, 168);
+            d.st.leftOut = Mth.lerp(arms, d.st.leftOut, 168);
+            d.st.headPitch -= 14 * arms;
+        }
+
+        /** Where the hand is: how far to the side, twice there and back, and how high. */
+        private static float sway(float t) { return 0.4F * Mth.sin((t - REACH - 2) * Mth.TWO_PI / 3) * during(t, REACH + 1.5F, TUG + 0.5F, 1.2F); }
+
+        private static float grip(float t) {
+            float up = 1.08F * Flow.pop(part(t, REACH - 1, REACH + 2)), tug = Flow.pop(part(t, TUG, TUG + 1)) * 0.34F - 0.1F * ease(t, TUG + 1, YANK), yank = Flow.in(part(t, YANK, YANK + 1.5F));
+            return -0.3F + 1.14F * up - tug - 1.4F * yank + 0.02F * Mth.sin(t * 6) * during(t, TUG, YANK + 1, 1);
+        }
+
+        /** The flower: held up in the hand, then it hangs in the air for a moment like somebody else did, and lands on the closed hole. */
+        private void flower(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t, sink = ease(t, before + 14, before + after - 2);
+            if (t < REACH - 1 || sink >= 1) return;
+            ps.pushPose();
+            Cut.keep(ps, 0, 1, 0, 0);
+            if (t < YANK) {
+                float x = sway(t), y = grip(t), lean = (float) Math.toDegrees(Mth.atan2(x, y + 1.5F - SHOULDER));
+                ps.translate(-x, y - 0.03F, 0);
+                ps.mulPose(Axis.ZP.rotationDegrees(lean));
+                turf(ps, vc, s, -22 * Mth.sin((t - REACH - 2.7F) * Mth.TWO_PI / 3) * during(t, REACH + 1.5F, TUG + 0.5F, 1.2F) + 26 * wobble(t, TUG, 1.6F, 0.4F));
+            } else {
+                float held = grip(YANK) - 0.03F, k = part(t, SNAP - 1, REST), bump = 0.07F * wobble(t, YANK, 1.5F, 0.4F), hit = t < REST ? 0 : 0.22F * wobble(t, REST, 1.3F, 0.4F), lies = (7.5F - 1.8F * ease(t, REST + 1, REST + 6)) * P;
+                ps.translate(0, Mth.lerp(k * k, held + bump, lies) - (lies + 8 * P) * sink + hop(t, REST, REST + 4, 0.1F), 0);
+                ps.scale(1 + 0.5F * hit, 1 - hit, 1 + 0.5F * hit);
+                turf(ps, vc, s, 26 * wobble(t, YANK, 1.3F, 0.3F) + 36 * wobble(t, REST, 1.1F, 0.2F));
+            }
+            ps.popPose();
+            Cut.off();
+        }
+
+        /** How far the hole is open. It snaps shut like a mouth. */
+        private static float gapes(float t) { return Flow.pop(part(t, POP - 0.5F, POP + 1.5F)) * (1 - Flow.in(part(t, SNAP - 2, SNAP))); }
+
+        @Override void cut(PoseStack ps, Set s) { if (s.t >= POP) Cut.keep(ps, 0, 1, 0, 0); }
+
+        @Override void camera(float t, Room room, Cam c) {
+            // Close when it looks at you, and down to the hole.
+            float low = ease(t, DROP, REACH + 1), down = during(t, 2, POP + 3, 4), look = during(t, POP + 1, DROP + 5, 4);
+            c.y = -0.22F * down - 0.7F * low;
+            c.near = 1 - 0.08F * down - 0.16F * look - 0.3F * low * (1 - look);
+            c.shake = 0.07F * after(t, STAMP, 0.6F) + 0.03F * part(t, STAMP + 1, POP) * (t < POP ? 1 : 0) + 0.08F * after(t, POP, 0.5F) + 0.05F * after(t, THUD, 0.5F) + 0.08F * after(t, SNAP, 0.4F);
+        }
+
+        @Override void ground(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t, fade = 1 - ease(t, before + 8, before + after - 2);
+            Ground.cracks(ps, vc, 3, 7, 0.1F, 1.25F, 0.55F * part(t, STAMP, STAMP + 1.5F) + 0.45F * part(t, STAMP + 1.5F, POP), 0.12F, s.light, (int) (200 * fade) << 24 | 0x2E1D10);
+            shaft(ps, vc, s, 0, gapes(t));
+            if (t < POP) Ground.shadow(ps, vc, 0, 0, 0.36F, 0.3F, 0, s.light);
+        }
+
+        @Override void solid(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t;
+            // They have slid on top of one another, so they have further to go than their own height.
+            if (t > POP - 1 && t < before + after - 2) clods(ps, vc, s, 0, 1, 0.3F * ease(t, REST, REST + 6) + 1.6F * ease(t, before + 14, before + after - 2), Flow.pop(part(t, POP - 1, POP + 1)), gapes(t), 0, 0.02F * during(t, REACH, YANK + 2, 2), KNOCKS);
+            burst(ps, vc, s, STAMP, 8, -0.12F, 0, 0.7F, 0.45F, false);
+            burst(ps, vc, s, POP, 22, 0, 0, 1.2F, 0.9F, false);
+            burst(ps, vc, s, THUD, 7, 0, 0, 1.2F, 0.5F, false);
+            burst(ps, vc, s, REACH, 7, 0, 0, 1.4F, 0.45F, false);
+            burst(ps, vc, s, SNAP, 20, 0, 0, 1.5F, 0.55F, false);
+            burst(ps, vc, s, REST, 5, 0, 0, 0.5F, 0.3F, false);
+            flower(ps, vc, s);
+        }
+
+        @Override void soft(PoseStack ps, VertexConsumer vc, Set s) {
+            dust(ps, vc, s, STAMP, 8, -0.12F, 0, 0.6F, 0.1F, 0xC8B090);
+            dust(ps, vc, s, POP, 16, 0, 0, 1.1F, 0.15F, 0xB08A60);
+            dust(ps, vc, s, THUD, 14, 0, 0, 0.8F, 0.16F, 0xB08A60);
+            dust(ps, vc, s, SNAP, 24, 0, 0, 1.4F, 0.18F, 0xB08A60);
+            dust(ps, vc, s, REST, 6, 0, 0, 0.5F, 0.1F, 0xC8B090);
+        }
+
+        @Override void sound(int t, Room room, Noise.At at) {
+            if (t == 4) at.play(SoundEvents.ARMOR_EQUIP_LEATHER, 0.6F, 1.1F);
+            if (t == STAMP) { at.play(SoundEvents.PLAYER_SMALL_FALL, 1, 0.9F); at.play(SoundEvents.ROOTED_DIRT_BREAK, 0.8F, 0.6F); }
+            if (t == POP) { at.play(SoundEvents.CHICKEN_EGG, 1, 0.6F); at.play(SoundEvents.ROOTED_DIRT_BREAK, 1, 0.8F); }
+            if (t == DROP) at.play(SoundEvents.ENDER_PEARL_THROW, 0.9F, 0.7F);
+            if (t == THUD) { at.play(SoundEvents.PLAYER_BIG_FALL, 0.9F, 0.8F); at.play(SoundEvents.GRAVEL_BREAK, 0.8F, 0.6F); }
+            if (t == REACH) at.play(SoundEvents.CHICKEN_EGG, 0.8F, 0.9F);
+            if (t == TUG) at.play(SoundEvents.SLIME_BLOCK_STEP, 0.9F, 1.3F);
+            if (t == YANK) at.play(SoundEvents.SLIME_JUMP, 0.9F, 1.4F);
+            if (t == SNAP) { at.play(SoundEvents.CHICKEN_EGG, 1, 0.5F); at.play(SoundEvents.ROOTED_DIRT_BREAK, 1, 0.6F); }
+            if (t == REST) at.play(SoundEvents.CHERRY_LEAVES_PLACE, 1, 1.4F);
+        }
+    }
+
+    /** The pit opens behind the back. No look: arms wide, and straight back into the fire. */
+    private final class Embrace extends Exit {
+        /** Cracks run out from under the feet, the gates of the pit fly open, the arms open, it tips over, and the fire takes it. */
+        private static final int RUNS = 6, GAPES = 14, SPREAD = 19, TIPS = 30, TAKEN = 44;
+        /** The gates slam, one pair after the other, away from whoever looks. Then a flame comes through the last crack. */
+        private static final int[] SLAMS = {48, 50, 52, 55};
+        private static final int SHUT = 55;
+
+        Embrace() { super(SceneCrawl.this, 49, 36); }
+
+        /** Until the last flame is out of the crack. */
+        @Override int last() { return 12; }
+
+        @Override float far() { return SceneCrawl.this.far(); }
+
+        @Override float wide() { return SceneCrawl.this.wide(); }
+
+        // ---- the pit behind the heels, from near to far, and its gates
+
+        private static final float NEAR = -0.25F;
+        private static final int PAIRS = 4;
+
+        private static float far(Room room) { return -Math.max(1.05F, Math.min(room.back() + 0.1F, 3.25F)); }
+
+        private static float half(Room room) { return Mth.clamp(room.sides() - 0.15F, 0.35F, 1.25F); }
+
+        /** How far back it is open by now: it runs away from the heels. */
+        private static float opened(float t, Room room) { return Mth.lerp(Flow.out(part(t, GAPES, GAPES + 5)), NEAR, far(room)); }
+
+        /** The near edge of what the gates have left. */
+        private static float left(float t, Room room) {
+            float n = 0;
+            for (int at : SLAMS) n += part(t, at - 1, at);
+            return Mth.lerp(n / PAIRS, NEAR, far(room));
+        }
+
+        /** An uneven square round its own middle. */
+        private static Ground.Rim square(float a, float b) {
+            Ground.Rim rough = Ground.jagged(1, 0.05F, 5);
+            return x -> rough.at(x) * Math.min(a / Math.max(0.001F, Math.abs(Mth.sin(x))), b / Math.max(0.001F, Math.abs(Mth.cos(x))));
+        }
+
+        // ---- the figure
+
+        /** From the middle of the foot to its heel, and from the sole to the middle of the body. */
+        private static final float HEEL = 0.117F, WAIST = 0.9F;
+
+        /** How far it has tipped over the heels, degrees: slowly first, like a tree. */
+        private static float tipped(float t) { return 96 * (float) Math.pow(part(t, TIPS, TIPS + 13), 2.3); }
+
+        @Override void figure(float t, Room room, Doll d) {
+            d.gone = t >= TAKEN;
+            float breath = during(t, 1, RUNS + 5, 4), blast = during(t, GAPES, SPREAD + 3, 3.5F), wide = Flow.pop(part(t, SPREAD, SPREAD + 7)), ready = during(t, TIPS - 4, TIPS + 1, 2.5F);
+            // Up on its toes and down on the heels: that is what breaks the ground. It bows its head, the blast pushes it, and the chin comes up.
+            d.y = 0.08F * ease(t, 1, 4) * (1 - Flow.in(part(t, RUNS - 1.5F, RUNS)));
+            d.pivot = HIP;
+            d.pitch = 4 * breath + 7 * blast + 3.5F * ready;
+            d.st.rightLeg = d.st.leftLeg = -d.pitch;
+            d.st.headPitch = 20 * during(t, 1, SPREAD + 1, 5) - 15 * wide;
+            d.st.lift = d.st.leftOut = 7 * breath + (74 + 26 * ease(t, TIPS + 4, TIPS + 11)) * wide + 1.5F * Mth.sin(t * 0.5F) * wide;
+            d.squash(0.1F * wobble(t, RUNS, 1.6F, 0.5F) - 0.03F * wide);
+            float heat = ease(t, GAPES, GAPES + 4);
+            // Dark against the fire.
+            d.tint = Parts.mix(Parts.mix(0xFFFFFF, 0x5E382C, 0.9F * heat), 0x20100C, 0.8F * ease(t, TIPS + 2, TIPS + 9));
+            d.lit = 7 * heat;
+            float turn = tipped(t);
+            if (turn <= 0) return;
+            // Over the heels, as stiff as a board, until they slip off the edge. Where there is a wall behind, that is sooner.
+            float most = Math.min(78, (float) Math.toDegrees(Math.asin(Mth.clamp((room.back() - 0.3F) / 1.9F, 0.2F, 1)))), a = Math.min(turn, most) * Mth.DEG_TO_RAD, slips = TIPS + 13 * (float) Math.pow(most / 96, 1 / 2.3), age = Math.max(0, t - slips);
+            float free = part(most, 40, 78), y = HEEL * Mth.sin(a), z = HEEL * (Mth.cos(a) - 1);
+            d.pivot = 0;
+            d.st.rightLeg = d.st.leftLeg = 0;
+            if (age > 0) {
+                // Falls and goes on turning: the soles are the last one sees.
+                float speed = 13 * free, b = a + speed * age * Mth.DEG_TO_RAD, cy = y + WAIST * Mth.cos(a) - (0.17F * free + 0.03F) * age - 0.055F * age * age, cz = z - WAIST * Mth.sin(a) - 0.1F * Math.min(age, 4) * (1 - free);
+                y = cy - WAIST * Mth.cos(b);
+                z = cz + WAIST * Mth.sin(b);
+                a = b;
+            }
+            d.y = y;
+            d.z = z;
+            d.pitch = -a * Mth.RAD_TO_DEG;
+        }
+
+        @Override void cut(PoseStack ps, Set s) {
+            if (s.t < TIPS) return;
+            Cut.keep(ps, 0, 1, 0, 0);
+            Cut.keep(ps, 0, 0, 1, -s.room.back());
+        }
+
+        @Override void camera(float t, Room room, Cam c) {
+            // A step back when the light comes, then slowly closer, and after the gates.
+            float back = during(t, GAPES - 1, GAPES + 11, 5), closer = ease(t, GAPES + 5, TIPS + 6), low = ease(t, TAKEN, SHUT), start = during(t, 1, GAPES, 5);
+            c.y = 0.4F * back + 0.1F * closer - 0.5F * low - 0.3F * start;
+            c.z = far(room) * (0.1F * closer + 0.25F * low);
+            c.near = 1 + 0.15F * back - 0.14F * closer - 0.1F * low - 0.12F * start;
+            c.shake = 0.07F * after(t, RUNS, 0.4F) + 0.03F * part(t, RUNS + 2, GAPES) * (t < GAPES ? 1 : 0) + 0.15F * after(t, GAPES, 0.25F) + 0.12F * after(t, TAKEN, 0.3F) + 0.2F * after(t, SHUT, 0.3F);
+            for (int i = 0; i < PAIRS - 1; i++) c.shake += 0.08F * after(t, SLAMS[i], 0.6F);
+        }
+
+        // ---- what lies on the ground
+
+        @Override void ground(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t, near = NEAR, far = opened(t, s.room), mid = (near + far) / 2, gone = part(t, before + 12, before + after - 3), size = Math.min(1, (NEAR - far(s.room)) / 3 + 0.25F);
+            float hot = (1 - ease(t, SHUT + 2, before + 20)) * (0.85F + 0.15F * Mth.sin(t * 0.6F));
+            veins(ps, vc, s, 3.2F * size, Flow.out(part(t, RUNS, RUNS + 7)), hot, gone);
+            if (t >= GAPES && t < SHUT) {
+                ps.pushPose();
+                ps.translate(0, 0, mid);
+                hellhole(ps, vc, s, mid, square(half(s.room), (near - far) / 2), 1.35F - 0.75F * during(t, GAPES, GAPES + 14, 6) - 0.95F * during(t, TAKEN - 1, SHUT + 4, 4));
+                ps.popPose();
+            }
+            if (!s.doll.gone && t < TIPS + 11) Ground.shadow(ps, vc, 0, 0, 0.36F, 0.3F, 0, s.light);
+            if (t > SHUT && t < SHUT + 9) {
+                ps.pushPose();
+                ps.translate(0, Ground.OVER + 0.006F, NEAR);
+                float k = part(t, SHUT, SHUT + 9);
+                Ground.ring(ps, vc, 0.6F + 2.6F * Flow.out(k), 0.16F, 0, 1, s.light, (int) (150 * (1 - k)) << 24 | 0xFFDDB0);
+                ps.popPose();
+            }
+        }
+
+        // ---- what one could touch
+
+        @Override void solid(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t, near = NEAR, all = far(s.room), mid = (near + all) / 2;
+            gates(ps, vc, s);
+            if (t >= GAPES && t < SHUT) {
+                float far = opened(t, s.room), front = left(t, s.room), half = half(s.room);
+                blaze(ps, vc, s, (front + far) / 2, square(half, (front - far) / 2), roars(t), high(t), Math.min(1, (near - all) / 2.4F), 0, t > GAPES + 3, half, 0, front);
+            }
+            if (t >= GAPES && t < SHUT + 3) embers(ps, vc, s, mid, part(t, GAPES + 1, GAPES + 5) * (1 - part(t, SHUT, SHUT + 3)));
+            burst(ps, vc, s, RUNS, 8, 0, 0, 0.7F, 0.4F, true);
+            burst(ps, vc, s, GAPES, 22, 0, mid, 1.3F, 1.7F, true);
+            sparks(ps, vc, s, GAPES, mid);
+            sparks(ps, vc, s, TAKEN, mid);
+            burst(ps, vc, s, TAKEN, 16, 0, mid, 2, 1.5F, true);
+            for (int i = 0; i < PAIRS; i++) burst(ps, vc, s, SLAMS[i], i == PAIRS - 1 ? 16 : 6, 0, place(i, s.room), i == PAIRS - 1 ? 1.8F : 1.2F, 0.5F, true);
+            squeezed(ps, vc, s);
+        }
+
+        /** The middle of a pair of gates; 0 is the one right behind the heels, that opens and shuts first. */
+        private static float place(int i, Room room) { return Mth.lerp((i + 0.5F) / PAIRS, NEAR, far(room)); }
+
+        /** Plates of the ground with a hinge on the far side: they fly open like the doors of a cellar and slam shut again. Their edges fit into one another. */
+        private void gates(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t, half = half(s.room) + 2 * P, w = (NEAR - far(s.room)) / PAIRS, sink = 3 * P * ease(t, before + 12, before + after - 2);
+            if (t < GAPES) return;
+            // Next to a wall they only stand upright.
+            float most = 88 + 47 * part(s.room.sides() - half, 0.1F, 0.9F);
+            for (int i = 0; i < PAIRS; i++) {
+                float opens = GAPES + 0.8F * i, k = part(t, SLAMS[i] - 4, SLAMS[i]), turn = most * Flow.pop(part(t, opens, opens + 5)) * (1 - k * k * k) + 6 * hop(t, SLAMS[i], SLAMS[i] + 3, 1);
+                if (t < SLAMS[i] - 3) turn += 2.5F * Mth.sin(t * 1.9F + i * 2) * part(t, opens + 3, opens + 6);
+                for (int side = -1; side < 2; side += 2) for (int j = 0; j < 2; j++) {
+                    float[] b = BITS[i * 4 + j * 2 + (side + 1) / 2];
+                    int tooth = Math.round(6 * BITS[i * 2 + j][4] - 3);
+                    float z1 = NEAR - w * (i + j * 0.5F), z0 = z1 - w * 0.5F, x0 = side > 0 ? tooth * P - half : 0, x1 = side > 0 ? 0 : half + tooth * P;
+                    ps.pushPose();
+                    ps.translate(side * half, -2 * P - sink + 0.0009F * (i * 2 + j), 0);
+                    ps.mulPose(Axis.ZP.rotationDegrees(-side * (turn + (b[1] - 0.5F) * 9 * Mth.sin(Math.min(1, turn / 60) * Mth.HALF_PI))));
+                    boolean hot = b[3] < 0.35F;
+                    Parts.box(ps, vc, hot ? Tex.MAGMA : Tex.NETHERRACK, x0, 0, z0, x1, P, z1, hot ? Parts.lit(s.light, 14 - (int) (10 * part(t, SHUT, before + 14))) : Parts.lit(s.light, t < SHUT ? 9 : 0), 0xFFFFFF);
+                    Parts.box(ps, vc, Tex.STONE, x0, P, z0, x1, 3 * P, z1, s.light, 0xFFFFFF);
+                    Parts.box(ps, vc, Tex.HERE, x0, 3 * P, z0, x1, 4 * P, z1, s.light, 0xFFFFFF);
+                    ps.popPose();
+                    if (side > 0 && t > SLAMS[i]) seam(ps, vc, t, tooth * P, z0, z1);
+                }
+            }
+        }
+
+        /** Where two gates meet it still glows from below until the last flame is out. */
+        private static void seam(PoseStack ps, VertexConsumer vc, float t, float x, float z0, float z1) {
+            float cold = part(t, SHUT + 3, SHUT + 11);
+            if (cold < 1) Parts.box(ps, vc, cold < 0.5F ? Tex.LAVA : Tex.MAGMA, x - P, P, z0, x + P, 2.15F * P, z1, Parts.lit(0, 15 - (int) (9 * cold)), Parts.mix(0xFFFFFF, 0x5A4038, cold));
+        }
+
+        /** How hard it burns: at the opening, while it waits, and when it has got somebody. */
+        private static float roars(float t) { return Math.max(0.9F * during(t, GAPES, GAPES + 10, 3.5F), Math.max(0.5F * during(t, GAPES + 4, SHUT, 4), 0.85F * during(t, TAKEN - 2, SLAMS[2], 3))); }
+
+        /** The pillar of lava, in blocks. */
+        private static float high(float t) { return 5.5F * Flow.out(part(t, TAKEN - 2, TAKEN + 2)) * (1 - Flow.in(part(t, TAKEN + 3, SLAMS[2]))); }
+
+        /** The last flame. It gets through the crack, thin at first, shoots up, and is out. */
+        private void squeezed(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t, age = t - SHUT;
+            if (age < 0 || age > 14) return;
+            float z = place(PAIRS - 1, s.room);
+            for (int i = 0; i < 9; i++) {
+                float k = part(age, 0.4F * i, 7 + 0.7F * i), size = (i == 0 ? 0.5F : 0.34F - 0.02F * i) * Flow.pop(part(age, 0.4F * i, 2 + 0.4F * i)) * (1 - k * k);
+                if (k <= 0 || k >= 1) continue;
+                ps.pushPose();
+                ps.translate((0.05F + 0.02F * i) * Mth.sin(i * 2.4F + t * 0.8F), 2 * P + size * 0.8F + (1.7F - 0.17F * i) * Flow.out(k), z + 0.06F * Mth.cos(i * 2.4F));
+                Parts.sprite(ps, vc, Tex.FLAME, 0, size, Parts.BRIGHT, 0xFFFFFFFF);
+                ps.popPose();
+            }
+        }
+
+        // ---- smoke, dust and light
+
+        @Override void soft(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t, mid = (NEAR + far(s.room)) / 2;
+            // Gone before the gates shut: smoke that fades in front of the ray leaves holes in it.
+            smoke(ps, vc, s, mid, during(t, GAPES + 5, TAKEN + 4, 3));
+            // The fire shines on whoever comes too near.
+            hell(ps, vc, s, ease(t, TIPS + 5, TIPS + 10));
+            dust(ps, vc, s, RUNS, 12, 0, 0, 1.1F, 0.13F, 0xB8A088);
+            dust(ps, vc, s, GAPES, 24, 0, mid, 2.2F, 0.2F, 0x8A7466);
+            for (int i = 0; i < PAIRS; i++) dust(ps, vc, s, SLAMS[i], i == PAIRS - 1 ? 22 : 10, 0, place(i, s.room), i == PAIRS - 1 ? 2.6F : 1.5F, 0.16F, 0x8A7466);
+            dust(ps, vc, s, SHUT + 5, 8, 0, place(PAIRS - 1, s.room), 0.4F, 0.14F, 0x5A5452);
+        }
+
+        @Override void shine(PoseStack ps, VertexConsumer vc, Set s, float unit, float strength) {
+            float t = s.t, mid = (NEAR + far(s.room)) / 2, beat = 0.85F + 0.15F * Mth.sin(t * 0.7F), cracks = part(t, RUNS, RUNS + 5) * (1 - ease(t, SHUT + 2, before + 18)), pit = t < SHUT ? part(t, GAPES, GAPES + 3) : 0;
+            Glow.pool(ps, vc, 1.2F + 1.6F * cracks, HOT, (0.3F * cracks + 0.5F * after(t, RUNS, 0.3F)) * beat * strength);
+            ps.pushPose();
+            ps.translate(0, 0, mid);
+            Glow.pool(ps, vc, 3, HOT, 0.55F * pit * beat * strength);
+            ps.translate(0, 0.5F, 0);
+            Glow.add(ps, vc, unit * (1.4F + 1.4F * Flow.out((t - GAPES) / 6)), HOT, 0.45F * after(t, GAPES + 1, 0.4F) * strength);
+            Glow.add(ps, vc, unit * (1.8F + 1.6F * Flow.out((t - TAKEN) / 5)), HOT, 0.6F * after(t, TAKEN, 0.3F) * strength);
+            ps.popPose();
+            ps.pushPose();
+            ps.translate(0, 0.35F, place(PAIRS - 1, s.room));
+            Glow.add(ps, vc, unit * (1.4F + 1.4F * Flow.out((t - SHUT) / 5)), unit * 0.3F, HOT, 0.6F * after(t, SHUT, 0.4F) * strength);
+            Glow.add(ps, vc, unit * 0.6F, HOT, 0.5F * during(t, SHUT, SHUT + 7, 2) * strength);
+            ps.popPose();
+        }
+
+        /** How strong the ray is: a burst, a heartbeat, a flare when it has got somebody, and then each pair of gates takes some of it. */
+        private static float power(float t) {
+            float beat = Math.max(after((t - GAPES) % 12, 0, 0.35F), 0.7F * after((t - GAPES) % 12, 4, 0.35F));
+            return part(t, GAPES, GAPES + 2) * (0.76F + 0.5F * after(t, GAPES + 1, 0.16F) + 0.14F * beat + 0.2F * ease(t, SPREAD, TIPS) + 0.5F * after(t, TAKEN, 0.14F)) * (1 - ease(t, SHUT + 1, SHUT + LEAVE));
+        }
+
+        /** The light flies away when it is cut off. Under a roof the way is short. */
+        private static float leaves(float t, Room room) { return part(t, SHUT, SHUT + (room.roofed() ? 4 : LEAVE)); }
+
+        @Override boolean rays() { return true; }
+
+        @Override void rays(PoseStack ps, VertexConsumer vc, Set s, float strength) {
+            float t = s.t;
+            leaks(ps, vc, s, -0.2F, part(t, RUNS + 1, GAPES) * (1 - part(t, GAPES + 1, GAPES + 4)), strength);
+            if (t < GAPES || t > SHUT + LEAVE) return;
+            float far = opened(t, s.room), front = Math.max(left(t, s.room), far + 0.16F), b = (front - far) / 2, all = (NEAR - far(s.room)) / 2;
+            pillar(ps, vc, s, (front + far) / 2, half(s.room) * 0.96F, b * 0.96F, power(t) * strength, 1 + 0.5F * (t < TAKEN ? 0 : 1 - b / all), part(t, GAPES, GAPES + RISE), leaves(t, s.room), t < SLAMS[1] ? Flow.out(part(t, GAPES + 1, GAPES + 8)) : 0);
+        }
+
+        @Override float lamp(float t, Room room, Vector3f at) {
+            float hell = Math.min(1, power(t)) + 0.35F * part(t, RUNS, RUNS + 3) * (t < GAPES + 2 ? 1 : 0);
+            at.set(0, 1.1F, 0.3F * far(room) * ease(t, GAPES, GAPES + 4));
+            return Math.max(super.lamp(t, room, at) * (t < GAPES ? 0.55F : 1), 14 * Math.min(1, hell) * ease(t, 0, RUNS));
+        }
+
+        @Override void sound(int t, Room room, Noise.At at) {
+            if (t == RUNS) { at.play(SoundEvents.DEEPSLATE_BREAK, 1, 0.5F); at.play(SoundEvents.WARDEN_HEARTBEAT, 1, 0.6F); }
+            if (t == GAPES) { at.play(SoundEvents.GENERIC_EXPLODE, 0.8F, 0.6F); at.play(SoundEvents.BEACON_ACTIVATE, 1, 0.5F); }
+            if (t == GAPES + 1) at.play(SoundEvents.WARDEN_SONIC_BOOM, 0.5F, 0.7F);
+            if (t == SPREAD + 1) { at.play(SoundEvents.ARMOR_EQUIP_LEATHER, 0.9F, 0.7F); at.play(SoundEvents.BEACON_AMBIENT, 1, 0.5F); }
+            if (t == TIPS + 7) at.play(SoundEvents.PHANTOM_FLAP, 0.8F, 0.5F);
+            if (t == TAKEN - 1) { at.play(SoundEvents.FIRECHARGE_USE, 1, 0.5F); at.play(SoundEvents.BLAZE_SHOOT, 0.7F, 0.5F); }
+            for (int i = 0; i < PAIRS - 1; i++) if (t == SLAMS[i]) at.play(SoundEvents.ANCIENT_DEBRIS_PLACE, 1, 0.8F - 0.08F * i);
+            if (t == SHUT) { at.play(SoundEvents.MACE_SMASH_GROUND_HEAVY, 1, 0.6F); at.play(SoundEvents.BEACON_DEACTIVATE, 1, 0.6F); }
+            if (t == SHUT + 1) at.play(SoundEvents.FIRECHARGE_USE, 0.4F, 1.8F);
+            if (t == SHUT + 6) at.play(SoundEvents.FIRE_EXTINGUISH, 0.4F, 1.5F);
+        }
     }
 
     // ---- the picture in the shop --------------------------------------------------------------------

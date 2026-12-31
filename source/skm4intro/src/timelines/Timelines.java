@@ -1,16 +1,18 @@
 import dev.skm4.flow.Calm;
+import dev.skm4.flow.Comer;
 import dev.skm4.flow.Flight;
 import dev.skm4.flow.Sight;
 import dev.skm4.intro.Shelter;
 import dev.skm4.intro.client.Latch;
+import dev.skm4.intro.client.Secret;
 import dev.skm4.intro.client.Threshold;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.DoubleUnaryOperator;
 
 /**
- * Whole logins, played without the game. The network, the pictures and the player are made up here; what decides is the real code: Calm, Flight, Latch, Threshold, Shelter.
- * What is around them (Arrival.tick, PlayCard.tick, Doorway.tick) is written down here once more in short, so a change there has to be made here too.
+ * Whole logins, played without the game. The network, the pictures and the player are made up here; what decides is the real code: Calm, Flight, Latch, Threshold, Shelter, Comer.
+ * What is around them (Arrival.tick, Arrival.stands, PlayCard.tick, Doorway.tick, Comers.tick) is written down here once more in short, so a change there has to be made here too.
  * With GAP nobody asks Threshold, as in skm4intro 1.2.3: then the bare world is there before the card for the password.
  * With OLD the rules of skm4flow 1.5.1 and skm4intro 1.2.1 are played instead: those have to fail on slow logins, or this test would prove nothing.
  */
@@ -68,6 +70,8 @@ public class Timelines {
 
         /** What has to come out. */
         double latest = 60;
+        /** So many seconds after the click the camera has to go down, at least and at most. */
+        double atLeast = 0, atMost = 1e9;
         boolean flies = true;
         /** For a password in the chat: by then the chat has to be there. */
         double chatBy = 5;
@@ -87,6 +91,9 @@ public class Timelines {
         double loadingGone = -1, cardAsks = -1, clicked = -1, begun = -1, down = -1, over = -1, landAtDown, waitedAtDown, jump, cardAt = -1, end;
         int flights, pictures, sky, glide, face, enter, order;
         double silentAtDown, calmAtDown, safeUntil = -1, harm = -1;
+        /** When the figure begins to form, when the player's game says that they stand there, and when the server lets the others see them without that word. */
+        double forms = -1, stands = -1, given = -1;
+        int said;
         boolean leftovers;
         String log = "";
         List<String> wrong = new ArrayList<>();
@@ -106,6 +113,8 @@ public class Timelines {
         boolean bare = false, moved = false;
         double loadingSince = 0;
         Shelter shelter = new Shelter(true);
+        Comer.Own herald = new Comer.Own();
+        Comer.Door seenBy = new Comer.Door(0, 0, 0);
         double came = -1, lastClock = 0, hiccup = -9;
         double now = 0, residual = 0, screenSince = 0, drawn = 0, viewed = -1, lastPicture = 0, oldSky = 0, oldClick = -1, cardAsks = -1, asksDoor = -1;
         boolean loading = true, pending = l.flow, leaving = false, word = false, blind = false, spectator = false, oldCard = false, oldCardUsed = false, needsWord = l.password >= 0, door = false, told = false, sentLanded = false, owes = false, flowBlind = false, filmOn = false;
@@ -190,6 +199,7 @@ public class Timelines {
                             else ready = sky && calm.there(now, (float) land, looks, !gone);
                             if (moving) switch (flight.step(ready)) {
                                 case LEAVE -> { flight.glide(); s.down = now; s.landAtDown = really / 9.0; s.silentAtDown = now - lastClock; s.calmAtDown = now - hiccup; s.log = calm.toString(); }
+                                case BUILD -> s.forms = now;
                                 case OPEN -> flight.enter();
                                 case OVER -> { flight.stop(); s.over = now; }
                                 default -> {}
@@ -238,6 +248,9 @@ public class Timelines {
                 if (!old && !sentLanded && !leaving && latch.at() == Latch.At.NONE && !pending && !flowBlind && flight.phase() == null && !filmOn && !spectator) { sentLanded = true; shelter.landed(ms(now), 0, 0); }
                 if (!old && owes && !leaving && latch.at() == Latch.At.NONE && !pending && flight.phase() != Flight.Phase.SKY) { owes = false; shelter.enters(ms(now), 0, 0); }
                 shelter.tick(ms(now), 0, 0);
+                boolean front = latch.at() != Latch.At.NONE || leaving || door && needsWord || threshold.due(spectator) || filmOn || gone;
+                if (herald.tick(flight.phase() != null && s.forms >= 0, pending || flight.phase() != null || flowBlind, spectator, front)) { s.said++; s.stands = now; }
+                if (s.stands < 0 && s.given < 0 && seenBy.over(ms(now), 0, 0, spectator, spectator && blind)) s.given = now;
             }
             // --- the picture
             if (!old && latch.clicked()) latch.picture(Math.min(0.1, now - drawn));
@@ -275,6 +288,17 @@ public class Timelines {
 
     static long ms(double s) { return (long) (s * 1000); }
 
+    /** What the others see of it: nothing before the player's own entrance, and then at once. */
+    static void others(Login l, Seen s) {
+        if (l.cut >= 0) { if (s.stands >= 0 && s.forms < 0) s.wrong.add("the others saw somebody who never came in"); return; }
+        if (s.said > 1) s.wrong.add("the others were told " + s.said + " times");
+        if (s.given >= 0) s.wrong.add(String.format("the server showed the player to the others at %.1f s, without their game's word", s.given));
+        if (l.flow && !l.flies) { if (s.stands >= 0) s.wrong.add("the others see somebody whose entrance has not begun"); return; }
+        if (s.stands < 0) { s.wrong.add("the others never get to see the player"); return; }
+        if (l.speaks && s.stands < s.clicked) s.wrong.add(String.format("the others saw the player %.1f s before the click", s.clicked - s.stands));
+        if (l.flow ? Math.abs(s.stands - s.forms) > 0.11 : s.stands - Math.max(s.clicked, s.loadingGone) > 3) s.wrong.add(String.format("the others see it %.1f s apart from the player", l.flow ? s.stands - s.forms : s.stands - s.clicked));
+    }
+
     static void judge(Login l, Seen s) {
         if (l.chat()) {
             // Nothing may lie in front of the chat for ever: there the password is typed.
@@ -297,8 +321,9 @@ public class Timelines {
         if (s.over < 0) { s.wrong.add("it never came to its end"); return; }
         if (l.speaks && (l.card || l.film || l.password >= 0) && (s.clicked < 0 || s.begun < s.clicked)) s.wrong.add(s.clicked < 0 ? "all of it played before the click" : String.format("it began %.1f s before the click", s.clicked - s.begun));
         if (s.landAtDown < 0.6 && s.down - Math.max(s.clicked, s.loadingGone) < 29) s.wrong.add(String.format("down with %.0f percent of the land", s.landAtDown * 100));
-        if (s.silentAtDown > 5 && s.down - Math.max(s.clicked, s.loadingGone) < 29) s.wrong.add(String.format("down while the server has been silent for %.0f s", s.silentAtDown));
+        if (s.silentAtDown > 5 && s.down - Math.max(s.clicked, s.loadingGone) < Calm.UNEVEN - 0.5) s.wrong.add(String.format("down while the server has been silent for %.0f s", s.silentAtDown));
         double waited = s.down - Math.max(s.clicked, s.loadingGone);
+        if (waited < l.atLeast || waited > l.atMost) s.wrong.add(String.format("down %.1f s after the click", waited));
         if (s.calmAtDown < 0.5 && waited < 5) s.wrong.add(String.format("down only %.2f s after a hiccup", s.calmAtDown));
         boolean clicks = l.speaks && l.card && !l.film && l.password < 0;
         if (clicks && l.word < 1e5 && s.cardAsks < 0) s.wrong.add("no click to play");
@@ -317,6 +342,8 @@ public class Timelines {
     /** Everything sent before "until" comes only then, all at once, and what follows is late by "behind" and catches up over ten seconds. */
     static DoubleUnaryOperator slow(double until, double behind) { return t -> Math.max(until, t + Math.max(0.05, behind - Math.max(0, t + behind - until) * behind / 10)); }
 
+    static final DoubleUnaryOperator PAIRS = t -> Math.ceil(t / 2) * 2 + 0.05;
+
     /** A picture that takes so long at this time. */
     static DoubleUnaryOperator hang(double at, double seconds) { return t -> t < at && t + 1 / 60.0 >= at ? seconds : 1 / 60.0; }
 
@@ -328,6 +355,13 @@ public class Timelines {
         all.add(login("slow server: 5 ticks a second", l -> { l.arrives = t -> t * 4 + 0.1; l.landTo = 4; l.latest = 45; }));
         all.add(login("the server hangs for 12 s after the click", l -> { l.arrives = t -> t < 3.4 ? t + 0.05 : Math.max(t + 0.05, 16); l.landTo = 5; l.latest = 32; }));
         all.add(login("the server hangs for 12 s, all the land is there", l -> { l.click = 6; l.arrives = t -> t < 2.6 ? t + 0.05 : Math.max(t + 0.05, 14.6); l.latest = 25; }));
+        all.add(login("the server hangs for 40 s, all the land is there", l -> { l.click = 6; l.arrives = t -> t < 2.6 ? t + 0.05 : Math.max(t + 0.05, 42); l.atLeast = 11.5; l.atMost = 13.5; l.latest = 25; }));
+        // What a line that loses packets does to the clock: two of its words at once, every time.
+        all.add(login("the clock always comes in pairs, the land is there", l -> { l.arrives = PAIRS; l.atLeast = 11.5; l.atMost = 13.5; l.latest = 25; }));
+        all.add(login("the clock always comes in pairs, half of the land never comes", l -> { l.arrives = PAIRS; l.landMost = 0.5; l.atLeast = 29.5; l.atMost = 32; l.latest = 45; }));
+        all.add(login("the clock always comes in pairs, the land after 22 s", l -> { l.arrives = PAIRS; l.landTo = 32; l.atLeast = 15; l.atMost = 25; l.latest = 40; }));
+        all.add(login("the clock always comes in pairs, and the game stutters for 22 s", l -> { l.arrives = PAIRS; l.picture = t -> t < 24 && t % 1.4 < 0.02 ? 0.7 : 1 / 60.0; l.atLeast = 18; l.atMost = 25; l.latest = 40; }));
+        all.add(login("the clock always comes in pairs, password", l -> { l.arrives = PAIRS; l.password = 6; l.atLeast = 11.5; l.atMost = 13.5; l.latest = 32; }));
         all.add(login("slow computer: 6 pictures a second", l -> { l.picture = t -> 0.165; l.latest = 20; }));
         all.add(login("very slow computer: 3 pictures a second", l -> { l.picture = t -> 0.33; l.latest = 45; }));
         all.add(login("late card: the land is there, the word is not", l -> { l.word = 4; l.landFrom = 0.2; l.landTo = 1; l.latest = 20; }));
@@ -386,10 +420,11 @@ public class Timelines {
         for (double at = 0.5; at <= 70; at += 3.1) { double h = at; all.add(login("slow, cut off at " + h, l -> { l.arrives = slow(40, 30); l.cut = h; })); }
 
         int bad = 0, oldBad = 0, n = 0;
-        System.out.printf("%-60s %7s %7s %7s %7s %7s %6s %6s  %s%n", "login", "loaded", "card", "click", "begins", "over", "land", "jump", "");
+        System.out.printf("%-60s %7s %7s %7s %7s %7s %7s %6s %6s  %s%n", "login", "loaded", "card", "click", "begins", "others", "over", "land", "jump", "");
         for (Login l : all) {
             Seen s = play(l, false);
             judge(l, s);
+            others(l, s);
             n++;
             if (!s.wrong.isEmpty()) bad++;
             boolean one = !l.name.contains("hiccup of") && !l.name.contains("another dimension at") && !l.name.startsWith("stutter") && !l.name.contains("cut off");
@@ -399,6 +434,8 @@ public class Timelines {
         System.out.printf("%n%d logins, %d wrong. With the old rules %d of the named ones are wrong.%n", n, bad, oldBad);
         for (String w : thresholds()) { System.out.println("THRESHOLD: " + w); bad++; }
         for (String w : shelters()) { System.out.println("PROTECTION: " + w); bad++; }
+        for (String w : comers()) { System.out.println("OTHERS: " + w); bad++; }
+        for (String w : secrets()) { System.out.println("PASSWORDS: " + w); bad++; }
         // The two real logins have to fail with the old rules, or this test is blind.
         for (int i = 1; i <= 2; i++) { Seen o = play(all.get(i), true); judge(all.get(i), o); if (o.wrong.stream().noneMatch(w -> w.contains("before the click"))) { System.out.println("THE TEST IS BLIND: " + all.get(i).name); bad++; } }
         // Without the threshold the bare world has to be seen, wherever a password is asked for late.
@@ -441,6 +478,55 @@ public class Timelines {
         return wrong;
     }
 
+    /** What the others get to see, and what a changed game may not do with it. */
+    static List<String> comers() {
+        List<String> wrong = new ArrayList<>();
+        java.util.UUID a = new java.util.UUID(1, 1), b = new java.util.UUID(2, 2);
+        Comer.Others o = new Comer.Others();
+        // The list comes before the server's word, on a bad connection seconds before it.
+        if (!o.waits(a, 100, 100, true) || !o.waits(a, 250, 100, true)) wrong.add("a newcomer flashes up before the server's word");
+        if (o.waits(a, 100, 100, false)) wrong.add("on a server that never says it, a newcomer is not seen");
+        if (o.waits(a, 5000, 100, true)) wrong.add("a newcomer nothing is said about is never seen");
+        o.told(a, false);
+        if (!o.waits(a, 90_000, 100, true) || !o.waits(a, 5, -1, false)) wrong.add("somebody who is loading is seen");
+        if (!o.waiting().contains(a) || !o.freed().isEmpty()) wrong.add("the list of those who are loading is wrong");
+        o.told(a, true);
+        if (!o.waits(a, 101, 100, true)) wrong.add("flashes up whole before the figure begins to form");
+        if (!o.freed().contains(a) || !o.freed().isEmpty() || o.waits(a, 101, 100, true)) wrong.add("the word that somebody is there gets lost, or comes twice");
+        // A new skin takes them off the list for a moment.
+        o.left(a, 200);
+        if (o.waits(a, 212, 210, true)) wrong.add("gone for ten seconds because of a new skin");
+        if (!o.waits(a, 902, 900, true)) wrong.add("back after a while, and seen before the server's word");
+        // Without the mod on their side.
+        o.told(b, true);
+        if (o.waits(b, 100, 100, true) || !o.freed().isEmpty()) wrong.add("somebody without the mod is not seen at once");
+        Comer.Door d = new Comer.Door(0, 0, 0);
+        if (d.over(50, 0, 0, false, false) || d.over(100, 500, 0, false, false)) wrong.add("put into jail right after the login, and seen too early");
+        if (!d.over(150, 503.5, 5.5, false, false)) wrong.add("walks about unseen");
+        d = new Comer.Door(0, 0, 0);
+        int jumps = 0;
+        while (!d.over(50L * jumps, 15.0 * (jumps + 1), 0, false, false) && jumps < 100) jumps++;
+        if (jumps > 4) wrong.add("a changed game jumps " + jumps + " times unseen");
+        d = new Comer.Door(0, 0, 0);
+        for (long t = 0; t < 1_200_000; t += 50) if (d.over(t, 0, 0, true, true)) { wrong.add("seen before the password was typed"); break; }
+        if (d.over(1_790_000, 0, 0, false, false) || !d.over(1_801_000, 0, 0, false, false)) wrong.add("unseen for less or for more than ten minutes after the password");
+        d = new Comer.Door(0, 0, 0);
+        int n = 0;
+        while (!d.over(50L * n, 0, 0, true, false) && n < 1000) n++;
+        if (n > 110) wrong.add("a real spectator is announced only after " + n + " ticks");
+        return wrong;
+    }
+
+    /** Which commands the game may not write down. */
+    static List<String> secrets() {
+        List<String> wrong = new ArrayList<>();
+        for (String s : new String[] {"/login abc", "/LOGIN abc", "  /  Login   abc", "//login abc", "/l abc", "/register abc abc", "/reg abc abc", "/Reg abc", "/auth changepassword old new new", "/auth  setPassword Steve new new", "/login a\nb"})
+            if (!Secret.carries(s)) wrong.add("written down: " + s);
+        for (String s : new String[] {"", "/", "/login", "/login ", "/register", "/list", "/loginx abc", "/logins reload", "/auth whitelist list", "/auth remove Steve", "/region flag", "/lp user", "/tell Steve /login abc", "login is easy", "hello"})
+            if (Secret.carries(s)) wrong.add("forgotten for nothing: " + s);
+        return wrong;
+    }
+
     /** What nobody may do with the server's protection. */
     static List<String> shelters() {
         List<String> wrong = new ArrayList<>();
@@ -469,6 +555,6 @@ public class Timelines {
     }
 
     static void print(Login l, Seen s) {
-        System.out.printf("%-60s %7.1f %7.1f %7.1f %7.1f %7.1f %5.0f%% %6.2f  %s%n", l.name, s.loadingGone, s.cardAsks, s.clicked, s.begun, s.over, s.landAtDown * 100, s.jump, s.wrong.isEmpty() ? "ok" : s.wrong.stream().distinct().toList());
+        System.out.printf("%-60s %7.1f %7.1f %7.1f %7.1f %7.1f %7.1f %5.0f%% %6.2f  %s%n", l.name, s.loadingGone, s.cardAsks, s.clicked, s.begun, s.stands, s.over, s.landAtDown * 100, s.jump, s.wrong.isEmpty() ? "ok" : s.wrong.stream().distinct().toList());
     }
 }

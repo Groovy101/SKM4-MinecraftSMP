@@ -31,7 +31,12 @@ final class ScenePortal extends Scene {
     ScenePortal(boolean big) {
         super(big ? "holiday" : "portal", big ? 104 : 60, big ? 34 : 22);
         this.big = big;
+        out = big ? new Swim() : new Squeeze();
     }
+
+    private final Scene out;
+
+    @Override Scene exit() { return out; }
 
     /** One pixel of a block. */
     private static final float PX = 1 / 16F;
@@ -160,8 +165,9 @@ final class ScenePortal extends Scene {
     private int shutAt() { return big ? SHUT : before - 5; }
 
     /** Swells once more, and is gone. */
-    private float shut(float t) {
-        float k = part(t, shutAt(), shutAt() + 6);
+    private float shut(float t) { return closes(part(t, shutAt(), shutAt() + 6)); }
+
+    private static float closes(float k) {
         return k < 0.35F ? 1 + 0.16F * Mth.sin(k / 0.35F * Mth.PI) : 1 - Flow.smooth((k - 0.35F) / 0.65F);
     }
 
@@ -282,12 +288,12 @@ final class ScenePortal extends Scene {
     }
 
     /** Only what is through the gold is there. In the window one sees the figure behind it too, but only as far as the window goes. */
-    @Override void cut(PoseStack ps, Set s) { keep(ps, s, gate(s.t, s.room)); }
+    @Override void cut(PoseStack ps, Set s) { keep(ps, s, gate(s.t, s.room), open(s.t)); }
 
-    private void keep(PoseStack ps, Set s, Gate g) {
+    private static void keep(PoseStack ps, Set s, Gate g, boolean open) {
         Vector3f eye = eye(s, g);
         float d = eye.z - g.z, side = Math.abs(eye.x);
-        if (!open(s.t) || d < 0.6F || side > d * 1.5F) { Cut.keep(ps, 0, 0, 1, g.z); return; }
+        if (!open || d < 0.6F || side > d * 1.5F) { Cut.keep(ps, 0, 0, 1, g.z); return; }
         for (int i = -1; i <= 1; i += 2) {
             // Upright, through the lens and the edge of the window.
             float nx = d, nz = i * g.halfX() - eye.x;
@@ -322,17 +328,18 @@ final class ScenePortal extends Scene {
         if (s.t < before && s.doll.z > g.z && !s.doll.gone && (big ? s.t > WALK : s.t > CORK)) Ground.shadow(ps, vc, s.doll.x, s.doll.z, 0.4F, 0.3F, Math.max(0, s.doll.y), s.light);
         if (g.x <= 0.001F || clock(s.t) < SNAP - 1) return;
         View v = new View(ps, vc, s, g);
-        if (open(s.t) && v.front) beach(v, s, g); else swirl(ps, vc, s, g, v);
+        float t = s.t;
+        if (open(t) && v.front) beach(v, s, g); else swirl(ps, vc, t, g, v, big ? t < BALL ? t - 15 : t - KICK : t < HEAD ? t - LEG - 2 : t < CORK ? (t - HEAD - 1) % 9 : t - CORK);
     }
 
     /**
      * The gold: the surface of a nether portal in the colour of the ring, and every pixel of it shows what one would see behind it: two swirls, one behind the other, and a light
-     * far inside. So it looks deep from every side.
+     * far inside. So it looks deep from every side. wave: ticks since something came through it.
      */
-    private void swirl(PoseStack ps, VertexConsumer vc, Set s, Gate g, View v) {
+    private static void swirl(PoseStack ps, VertexConsumer vc, float t, Gate g, View v, float wave) {
         Oval o = g.oval;
         PoseStack.Pose p = ps.last();
-        float t = s.t, far = Math.max(0.4F, Math.abs(v.ez - g.z)), wave = big ? t < BALL ? t - 15 : t - KICK : t < HEAD ? t - LEG - 2 : t < CORK ? (t - HEAD - 1) % 9 : t - CORK;
+        float far = Math.max(0.4F, Math.abs(v.ez - g.z));
         for (int j = 0; j < o.h; j++) {
             int from = -1, last = 0;
             for (int i = 0; i <= o.w; i++) {
@@ -600,8 +607,14 @@ final class ScenePortal extends Scene {
 
     /** Sand that came along, and the water over it. */
     private void spill(PoseStack ps, VertexConsumer vc, Set s, Gate g) {
-        float t = s.t, sand = Flow.out(part(t, BURST, BURST + 9)) * (1 - ease(t, 100, SHUT + 6)), reach = sea(t, s.room), half = g.halfX() * 1.1F;
-        if (half < 0.1F || t < BURST) return;
+        float t = s.t;
+        if (t >= BURST) spill(ps, vc, s, g, Flow.out(part(t, BURST, BURST + 9)) * (1 - ease(t, 100, SHUT + 6)), sea(t, s.room), g.halfX() * 1.1F);
+    }
+
+    /** half: how wide it is, to both sides. */
+    private static void spill(PoseStack ps, VertexConsumer vc, Set s, Gate g, float sand, float reach, float half) {
+        float t = s.t;
+        if (half < 0.1F) return;
         ps.pushPose();
         ps.translate(0, Ground.OVER, g.z);
         if (sand > 0.02F) Ground.pixels(ps, vc, Tex.SAND, -half, 0, half, 1.3F, s.light, (x, z) -> {
@@ -636,7 +649,7 @@ final class ScenePortal extends Scene {
         float sun = open(s.t) ? 1 - ease(s.t, SHUT, SHUT + 6) : 0;
         s.light = Parts.lit(dark, (int) (8 * sun));
         if (s.t < before + 6) {
-            if (s.t < THERE) keep(ps, s, g); else Cut.keep(ps, 0, 0, 1, g.z);
+            if (s.t < THERE) keep(ps, s, g, open(s.t)); else Cut.keep(ps, 0, 0, 1, g.z);
             worn(ps, vc, s, g);
             Cut.off();
         }
@@ -656,8 +669,11 @@ final class ScenePortal extends Scene {
     }
 
     /** The ring of pixels: it draws itself, light runs round in it, and it swells where something pushes. */
-    private void ring(PoseStack ps, VertexConsumer vc, Set s, Gate g) {
-        float t = s.t, o = clock(t), drawn = part(o, 1.5F, DRAWN);
+    private void ring(PoseStack ps, VertexConsumer vc, Set s, Gate g) { ring(ps, vc, s.t, clock(s.t), g); }
+
+    /** o: how far the drawing is, see clock. */
+    private static void ring(PoseStack ps, VertexConsumer vc, float t, float o, Gate g) {
+        float drawn = part(o, 1.5F, DRAWN);
         if (g.x <= 0.002F) return;
         Parts.airy = true;
         if (o < 4) {
@@ -684,7 +700,15 @@ final class ScenePortal extends Scene {
     private void sparks(PoseStack ps, VertexConsumer vc, Set s, Gate g) {
         float t = s.t, o = clock(t), there = Math.min(part(o, 2, 5), 1 - part(t, shutAt(), shutAt() + 4));
         Parts.airy = true;
-        int n = there <= 0 ? 0 : s.few ? 8 : big && open(t) ? 16 : 22;
+        sparks(ps, vc, t, o, g, there <= 0 ? 0 : s.few ? 8 : big && open(t) ? 16 : 22, there);
+        // Pixels that burst off: when it opens, when it is pushed open, and when it closes.
+        burst(ps, vc, t - (big ? BURST : CORK), g, big ? 1.5F : 0.7F, s.few);
+        burst(ps, vc, t - shutAt() - 5, g, 0.5F, s.few);
+        if (big) burst(ps, vc, t - KICK, g, 0.6F, s.few);
+        Parts.airy = false;
+    }
+
+    private static void sparks(PoseStack ps, VertexConsumer vc, float t, float o, Gate g, int n, float there) {
         for (int i = 0; i < n; i++) {
             float[] b = BITS[i];
             float run = t * (0.07F + 0.04F * b[1]) + b[2], k = run - Mth.floor(run), a = o < DRAWN ? part(o - k * 4, 1.5F, DRAWN) * Mth.TWO_PI : b[0] + Mth.floor(run) * 2.4F;
@@ -696,11 +720,6 @@ final class ScenePortal extends Scene {
             Parts.cube(ps, vc, Tex.PLAIN, half, Parts.BRIGHT, GOLD[k < 0.3F ? 4 : k < 0.65F ? 3 : 2]);
             ps.popPose();
         }
-        // Pixels that burst off: when it opens, when it is pushed open, and when it closes.
-        burst(ps, vc, t - (big ? BURST : CORK), g, big ? 1.5F : 0.7F, s.few);
-        burst(ps, vc, t - shutAt() - 5, g, 0.5F, s.few);
-        if (big) burst(ps, vc, t - KICK, g, 0.6F, s.few);
-        Parts.airy = false;
     }
 
     private static void burst(PoseStack ps, VertexConsumer vc, float age, Gate g, float wide, boolean few) {
@@ -719,8 +738,13 @@ final class ScenePortal extends Scene {
 
     /** The white edge of the water stands up a little. */
     private void foam(PoseStack ps, VertexConsumer vc, Set s, Gate g) {
-        float t = s.t, reach = sea(t, s.room), up = t > FETCH - 2 ? 2.6F : 1.4F, wide = g.halfX() * 1.1F * (1 + 0.12F * reach);
-        if (reach < 0.05F || g.halfX() < 0.2F) return;
+        foam(ps, vc, s, g, sea(s.t, s.room), s.t > FETCH - 2 ? 2.6F : 1.4F, g.halfX() * 1.1F);
+    }
+
+    /** up: how high, in pixels. */
+    private static void foam(PoseStack ps, VertexConsumer vc, Set s, Gate g, float reach, float up, float half) {
+        float t = s.t, wide = half * (1 + 0.12F * reach);
+        if (reach < 0.05F || half < 0.22F) return;
         for (int i = 0; i < 26; i += s.few ? 2 : 1) {
             float far = edge(t, reach, (i - 12.5F) / 13), h = Math.round(up * (0.7F + 0.6F * Mth.sin(i * 2.3F + t * 0.8F)) * Math.min(1, reach * 2)) * PX;
             if (far <= 0.06F || h <= 0) continue;
@@ -758,36 +782,48 @@ final class ScenePortal extends Scene {
         if (k < 1) {
             // Pushed back, so that the glasses are free.
             ps.mulPose(Axis.XP.rotationDegrees(-17 - 14 * during(t, 93, 97, 2) - 300 * k));
-            b(ps, vc, Tex.HAY, -6, 0, -6, 6, 1, 6, s.light, 0xFFF0B8);
-            b(ps, vc, Tex.HAY, -4, 0, -7, 4, 1, 7, s.light, 0xF4E0A0);
-            b(ps, vc, Tex.HAY, -7, 0, -4, 7, 1, 4, s.light, 0xF4E0A0);
-            b(ps, vc, Tex.WOOL, -4.5F, 1, -4.5F, 4.5F, 2, 4.5F, s.light, RED);
-            b(ps, vc, Tex.HAY, -4, 2, -4, 4, 5, 4, s.light, 0xFFF0B8);
+            straw(ps, vc, s.light);
         }
         ps.popPose();
         // Sunglasses.
         k = off(ps, s, g, Skin.Limb.HEAD, 0, 0.24F, 0.25F, back(t, 97));
         if (k < 1) {
             ps.mulPose(Axis.XP.rotationDegrees(420 * k));
-            b(ps, vc, Tex.WOOL, -4.2F, 0, 0, 4.2F, 0.8F, 0.9F, s.light, 0x16161C);
-            for (int i = -1; i <= 1; i += 2) {
-                b(ps, vc, Tex.WOOL, i * 2.2F - 1.6F, -1.6F, -0.05F, i * 2.2F + 1.6F, 0.1F, 1, s.light, 0x16161C);
-                b(ps, vc, Tex.WOOL, i * 2.2F - 1.1F, -0.7F, 1, i * 2.2F - 0.3F, 0, 1.12F, Parts.lit(s.light, 12), 0xDDF0FF);
-                b(ps, vc, Tex.WOOL, i * 4.2F - 0.35F, 0, -4, i * 4.2F + 0.35F, 0.7F, 0.5F, s.light, 0x16161C);
-            }
+            shades(ps, vc, s.light);
         }
         ps.popPose();
         // Flowers round the neck.
         k = off(ps, s, g, Skin.Limb.BODY, 0, 0, 0, back(t, 98));
         if (k < 1) {
             ps.mulPose(Axis.YP.rotationDegrees(500 * k));
-            for (int i = 0; i < 10; i++) {
-                float a = i * Mth.TWO_PI / 10, x = Math.round(4 * Mth.sin(a) * 2) / 2F, z = Math.round(2.9F * Mth.cos(a) * 2) / 2F, y = z > 0 ? -1.6F * z : -0.5F;
-                b(ps, vc, Tex.WOOL, x - 1, y - 1, z - 0.8F, x + 1, y + 1, z + 0.8F, s.light, i % 3 == 0 ? PINK : i % 3 == 1 ? 0xFFFFFF : YELLOW);
-            }
+            flowers(ps, vc, s.light);
         }
         ps.popPose();
         coconut(ps, vc, s, g);
+    }
+
+    private static void straw(PoseStack ps, VertexConsumer vc, int light) {
+        b(ps, vc, Tex.HAY, -6, 0, -6, 6, 1, 6, light, 0xFFF0B8);
+        b(ps, vc, Tex.HAY, -4, 0, -7, 4, 1, 7, light, 0xF4E0A0);
+        b(ps, vc, Tex.HAY, -7, 0, -4, 7, 1, 4, light, 0xF4E0A0);
+        b(ps, vc, Tex.WOOL, -4.5F, 1, -4.5F, 4.5F, 2, 4.5F, light, RED);
+        b(ps, vc, Tex.HAY, -4, 2, -4, 4, 5, 4, light, 0xFFF0B8);
+    }
+
+    private static void shades(PoseStack ps, VertexConsumer vc, int light) {
+        b(ps, vc, Tex.WOOL, -4.2F, 0, 0, 4.2F, 0.8F, 0.9F, light, 0x16161C);
+        for (int i = -1; i <= 1; i += 2) {
+            b(ps, vc, Tex.WOOL, i * 2.2F - 1.6F, -1.6F, -0.05F, i * 2.2F + 1.6F, 0.1F, 1, light, 0x16161C);
+            b(ps, vc, Tex.WOOL, i * 2.2F - 1.1F, -0.7F, 1, i * 2.2F - 0.3F, 0, 1.12F, Parts.lit(light, 12), 0xDDF0FF);
+            b(ps, vc, Tex.WOOL, i * 4.2F - 0.35F, 0, -4, i * 4.2F + 0.35F, 0.7F, 0.5F, light, 0x16161C);
+        }
+    }
+
+    private static void flowers(PoseStack ps, VertexConsumer vc, int light) {
+        for (int i = 0; i < 10; i++) {
+            float a = i * Mth.TWO_PI / 10, x = Math.round(4 * Mth.sin(a) * 2) / 2F, z = Math.round(2.9F * Mth.cos(a) * 2) / 2F, y = z > 0 ? -1.6F * z : -0.5F;
+            b(ps, vc, Tex.WOOL, x - 1, y - 1, z - 0.8F, x + 1, y + 1, z + 0.8F, light, i % 3 == 0 ? PINK : i % 3 == 1 ? 0xFFFFFF : YELLOW);
+        }
     }
 
     /** To something worn, or on its way back. Gives how far it has gone; the pose has to be closed by whoever called. */
@@ -938,21 +974,24 @@ final class ScenePortal extends Scene {
         ps.mulPose(Axis.YP.rotationDegrees(-30 + 150 * (1 - rides) + 5 * shiver(t, 100) + 500 * k));
         ps.mulPose(Axis.XP.rotationDegrees(7 * wet * Mth.sin(t * 0.5F) + 5 * sits));
         ps.mulPose(Axis.ZP.rotationDegrees(6 * wet * Mth.cos(t * 0.43F)));
-        // A ring as one lays it with blocks.
-        int c = PINK, d = 0xF76AAC;
-        b(ps, vc, Tex.CONCRETE, -4, 0, 5, 4, 4, 9, s.light, c);
-        b(ps, vc, Tex.CONCRETE, -4, 0, -9, 4, 4, -5, s.light, c);
-        b(ps, vc, Tex.CONCRETE, 5, 0, -4, 9, 4, 4, s.light, c);
-        b(ps, vc, Tex.CONCRETE, -9, 0, -4, -5, 4, 4, s.light, c);
-        for (int i = 0; i < 4; i++) { float x = i < 2 ? 3 : -7, z = i % 2 == 0 ? 3 : -7; b(ps, vc, Tex.CONCRETE, x, 0.2F, z, x + 4, 3.8F, z + 4, s.light, d); }
-        // The neck nods.
-        ps.translate(0, 3 * PX, 7 * PX);
-        ps.mulPose(Axis.XP.rotationDegrees(8 * Mth.sin(t * 0.4F) + 16 * sits));
-        b(ps, vc, Tex.CONCRETE, -1.5F, 0, -1.5F, 1.5F, 9, 1.5F, s.light, c);
-        b(ps, vc, Tex.CONCRETE, -2, 8, -1.5F, 2, 12, 3.5F, s.light, c);
-        b(ps, vc, Tex.CONCRETE, -1, 8.5F, 3.5F, 1, 10.5F, 6, s.light, 0xFFF3E0);
-        b(ps, vc, Tex.CONCRETE, -1, 7.5F, 5, 1, 9.5F, 6.5F, s.light, 0x26222A);
+        swimRing(ps, vc, s.light, 8 * Mth.sin(t * 0.4F) + 16 * sits);
         ps.popPose();
+    }
+
+    /** A ring as one lays it with blocks. nod: of the neck, degrees. It leaves the pose at the neck. */
+    private static void swimRing(PoseStack ps, VertexConsumer vc, int light, float nod) {
+        int c = PINK, d = 0xF76AAC;
+        b(ps, vc, Tex.CONCRETE, -4, 0, 5, 4, 4, 9, light, c);
+        b(ps, vc, Tex.CONCRETE, -4, 0, -9, 4, 4, -5, light, c);
+        b(ps, vc, Tex.CONCRETE, 5, 0, -4, 9, 4, 4, light, c);
+        b(ps, vc, Tex.CONCRETE, -9, 0, -4, -5, 4, 4, light, c);
+        for (int i = 0; i < 4; i++) { float x = i < 2 ? 3 : -7, z = i % 2 == 0 ? 3 : -7; b(ps, vc, Tex.CONCRETE, x, 0.2F, z, x + 4, 3.8F, z + 4, light, d); }
+        ps.translate(0, 3 * PX, 7 * PX);
+        ps.mulPose(Axis.XP.rotationDegrees(nod));
+        b(ps, vc, Tex.CONCRETE, -1.5F, 0, -1.5F, 1.5F, 9, 1.5F, light, c);
+        b(ps, vc, Tex.CONCRETE, -2, 8, -1.5F, 2, 12, 3.5F, light, c);
+        b(ps, vc, Tex.CONCRETE, -1, 8.5F, 3.5F, 1, 10.5F, 6, light, 0xFFF3E0);
+        b(ps, vc, Tex.CONCRETE, -1, 7.5F, 5, 1, 9.5F, 6.5F, light, 0x26222A);
     }
 
     /** A surfboard: past the head, and into the ground. */
@@ -1066,27 +1105,32 @@ final class ScenePortal extends Scene {
         ps.mulPose(Axis.XP.rotationDegrees((52 + 12 * flutter) * hold));
         ps.mulPose(Axis.ZP.rotationDegrees(14 * flutter));
         ps.translate(0, 0, -4.5F * PX);
+        crab(ps, vc, s.light, t, quick, hold, ease(t, 111, 113));
+        ps.popPose();
+    }
+
+    /** The animal itself. quick: it runs, hold: it holds on to the ground, lost: one claw does not any more. */
+    private static void crab(PoseStack ps, VertexConsumer vc, int light, float t, float quick, float hold, float lost) {
         float nod = Mth.sin(t * 0.44F) * (1 - quick) * (1 - hold), y = 2 + 0.6F * nod;
-        b(ps, vc, Tex.CONCRETE, -4, y, -2.5F, 4, y + 3, 2.5F, s.light, 0xE2452D);
-        b(ps, vc, Tex.CONCRETE, -3, y + 3, -1.5F, 3, y + 4, 1.5F, s.light, 0xF0603F);
-        b(ps, vc, Tex.CONCRETE, -3, y - 0.6F, -1.5F, 3, y, 1.5F, s.light, 0xF7B08A);
+        b(ps, vc, Tex.CONCRETE, -4, y, -2.5F, 4, y + 3, 2.5F, light, 0xE2452D);
+        b(ps, vc, Tex.CONCRETE, -3, y + 3, -1.5F, 3, y + 4, 1.5F, light, 0xF0603F);
+        b(ps, vc, Tex.CONCRETE, -3, y - 0.6F, -1.5F, 3, y, 1.5F, light, 0xF7B08A);
         for (int i = -1; i <= 1; i += 2) {
             for (int j = 0; j < 3; j++) {
                 float up = Math.max(0, Mth.sin(t * 1.6F + j * 2.1F + i)) * quick + 2 * hold * Math.max(0, Mth.sin(t * 2.6F + j * 2));
-                b(ps, vc, Tex.CONCRETE, i > 0 ? 4 : -6.5F, 1 + up, -2 + j * 1.7F, i > 0 ? 6.5F : -4, 2 + up, -1 + j * 1.7F, s.light, 0xD8482E);
-                b(ps, vc, Tex.CONCRETE, i > 0 ? 5.8F : -6.8F, up, -2 + j * 1.7F, i > 0 ? 6.8F : -5.8F, 1.2F + up, -1 + j * 1.7F, s.light, 0xC83A24);
+                b(ps, vc, Tex.CONCRETE, i > 0 ? 4 : -6.5F, 1 + up, -2 + j * 1.7F, i > 0 ? 6.5F : -4, 2 + up, -1 + j * 1.7F, light, 0xD8482E);
+                b(ps, vc, Tex.CONCRETE, i > 0 ? 5.8F : -6.8F, up, -2 + j * 1.7F, i > 0 ? 6.8F : -5.8F, 1.2F + up, -1 + j * 1.7F, light, 0xC83A24);
             }
             // The claws go up and down with the music; one loses its hold first.
-            float lift = (3 + 2.4F * Mth.sin(t * 0.44F + (i > 0 ? 0 : 2.2F))) * (1 - hold) + (i > 0 ? 6 * ease(t, 111, 113) * hold : 0);
-            b(ps, vc, Tex.CONCRETE, i * 5.5F - 1, y + 0.5F + lift * 0.4F, 1.5F, i * 5.5F + 1, y + 2 + lift * 0.6F, 4, s.light, 0xD23F29);
-            b(ps, vc, Tex.CONCRETE, i * 5.5F - 1.8F, y - 0.5F + lift, 3.5F, i * 5.5F + 1.8F, y + 2.2F + lift, 6, s.light, 0xE2452D);
-            b(ps, vc, Tex.CONCRETE, i * 5.5F - 1.8F, y + 2.2F + lift, 3.5F, i * 5.5F - 0.5F, y + 4 + lift, 6, s.light, 0xF0603F);
-            b(ps, vc, Tex.CONCRETE, i * 5.5F + 0.7F, y + 2.2F + lift, 3.5F, i * 5.5F + 1.8F, y + 3.4F + lift, 6, s.light, 0xF0603F);
+            float lift = (3 + 2.4F * Mth.sin(t * 0.44F + (i > 0 ? 0 : 2.2F))) * (1 - hold) + (i > 0 ? 6 * lost * hold : 0);
+            b(ps, vc, Tex.CONCRETE, i * 5.5F - 1, y + 0.5F + lift * 0.4F, 1.5F, i * 5.5F + 1, y + 2 + lift * 0.6F, 4, light, 0xD23F29);
+            b(ps, vc, Tex.CONCRETE, i * 5.5F - 1.8F, y - 0.5F + lift, 3.5F, i * 5.5F + 1.8F, y + 2.2F + lift, 6, light, 0xE2452D);
+            b(ps, vc, Tex.CONCRETE, i * 5.5F - 1.8F, y + 2.2F + lift, 3.5F, i * 5.5F - 0.5F, y + 4 + lift, 6, light, 0xF0603F);
+            b(ps, vc, Tex.CONCRETE, i * 5.5F + 0.7F, y + 2.2F + lift, 3.5F, i * 5.5F + 1.8F, y + 3.4F + lift, 6, light, 0xF0603F);
         }
         // Sunglasses, of course.
-        b(ps, vc, Tex.CONCRETE, -3, y + 3.6F, 1.6F, 3, y + 4.3F, 2.6F, s.light, 0x16161C);
-        for (int i = -1; i <= 1; i += 2) b(ps, vc, Tex.CONCRETE, i * 1.6F - 1.2F, y + 2.2F, 2.2F, i * 1.6F + 1.2F, y + 3.8F, 2.8F, s.light, 0x16161C);
-        ps.popPose();
+        b(ps, vc, Tex.CONCRETE, -3, y + 3.6F, 1.6F, 3, y + 4.3F, 2.6F, light, 0x16161C);
+        for (int i = -1; i <= 1; i += 2) b(ps, vc, Tex.CONCRETE, i * 1.6F - 1.2F, y + 2.2F, 2.2F, i * 1.6F + 1.2F, y + 3.8F, 2.8F, light, 0x16161C);
     }
 
     /** Sand and drops that the pull takes along, so that one sees where it goes. */
@@ -1124,13 +1168,18 @@ final class ScenePortal extends Scene {
 
     @Override void shine(PoseStack ps, VertexConsumer vc, Set s, float unit, float strength) {
         Gate g = gate(s.t, s.room);
-        float t = s.t, o = clock(t), there = part(o, 0, 5), hx = g.halfX(), hy = g.halfY(), flash = big ? hit(t, BURST) + 0.6F * hit(t, KICK) : hit(t, CORK);
-        flash += 0.5F * hit(o, SNAP);
+        float t = s.t, o = clock(t), there = part(o, 0, 5), flash = big ? hit(t, BURST) + 0.6F * hit(t, KICK) : hit(t, CORK);
+        glow(ps, vc, s, g, there, open(t), flash + 0.5F * hit(o, SNAP), hit(t, shutAt() + 5), unit, strength);
+    }
+
+    /** there: how much of it is there. flash: when something comes through or it opens. end: when it closes. */
+    private static void glow(PoseStack ps, VertexConsumer vc, Set s, Gate g, float there, boolean open, float flash, float end, float unit, float strength) {
+        float hx = g.halfX(), hy = g.halfY();
         // The halo stands behind the ring and the flashes in front of it: a card that faces the lens would cut through the gold.
         float side = eye(s, g).z < g.z ? -1 : 1;
         ps.pushPose();
         ps.translate(0, g.mid, g.z - side * (0.1F + hx * 0.8F));
-        Glow.add(ps, vc, unit * (hx * 2 + 0.4F), unit * (hy * 1.9F + 0.4F), 0xFFB22E, (open(t) ? 0.2F : 0.5F) * there * strength);
+        Glow.add(ps, vc, unit * (hx * 2 + 0.4F), unit * (hy * 1.9F + 0.4F), 0xFFB22E, (open ? 0.2F : 0.5F) * there * strength);
         ps.popPose();
         ps.pushPose();
         ps.translate(0, g.mid, g.z + side * 0.9F);
@@ -1138,12 +1187,12 @@ final class ScenePortal extends Scene {
         ps.popPose();
         ps.pushPose();
         ps.translate(0, g.mid, g.z + side * 0.2F);
-        Glow.add(ps, vc, unit * 0.75F, 0xFFE9A8, hit(t, shutAt() + 5) * strength);
+        Glow.add(ps, vc, unit * 0.75F, 0xFFE9A8, end * strength);
         ps.popPose();
         // Warm light on the ground in front.
         ps.pushPose();
         ps.translate(0, 0, g.z + 0.35F);
-        Glow.pool(ps, vc, 0.6F + hx * 1.7F, open(t) ? 0xFFE2A0 : 0xFFB83A, (open(t) ? 0.3F : 0.45F) * there * Math.min(1, hx * 4) * strength);
+        Glow.pool(ps, vc, 0.6F + hx * 1.7F, open ? 0xFFE2A0 : 0xFFB83A, (open ? 0.3F : 0.45F) * there * Math.min(1, hx * 4) * strength);
         ps.popPose();
     }
 
@@ -1193,6 +1242,569 @@ final class ScenePortal extends Scene {
         if (t == 106 || t == 111 || t == 115) at.play(SoundEvents.SAND_HIT, 0.8F, 1.6F);
         if (t == LETS_GO + 3) at.play(SoundEvents.CHICKEN_EGG, 1, 1.8F);
         if (t == SHUT + 5) { at.play(SoundEvents.BUCKET_FILL, 0.8F, 1.1F); at.play(SoundEvents.AMETHYST_BLOCK_CHIME, 0.9F, 2); }
+    }
+
+    // ---- the way out --------------------------------------------------------------------------------
+
+    /**
+     * Back through the same portal, and it is still too small: head first, stuck at the hips, both legs kick, and with a plop it is sucked in. Then a hand comes out once more, waves,
+     * takes the edge and pulls the portal shut behind it.
+     */
+    private final class Squeeze extends Exit {
+        /** It snaps open, the figure has turned, jumps, sticks, is through. */
+        private static final int OPENS = 6, ROUNDS = 11, JUMPS = 14, STICKS = 17, PULLED = 27, PLOP = 30;
+        /** The hand is there, takes the edge and pulls; then it is only a point. */
+        private static final int HAND = 32, GRIP = 39, PULLS = 40, POINT = 48;
+
+        Squeeze() { super(ScenePortal.this, 45, 22); }
+
+        @Override float far() { return ScenePortal.this.far(); }
+
+        /** The ring is drawn faster than in the entrance. */
+        private static float pen(float t) { return t * SNAP / OPENS; }
+
+        /** From one side to the other: the kicks, that get stronger. */
+        private static float kick(float t) { return Mth.sin((t - STICKS) * 1.45F) * part(t, STICKS + 1, STICKS + 4) * (1 - ease(t, PULLED - 1, PULLED + 0.7F)); }
+
+        /** How far the hips have been pulled into it, 0 to 1. */
+        private static float pull(float t) { return t < PLOP ? 0.3F * ease(t, PULLED, PLOP) : 0.3F + 0.7F * part(t, PLOP, PLOP + 1.6F); }
+
+        /** How far the hand has pulled it shut. */
+        private static float slides(float t) { return ease(t, PULLS, 44.5F); }
+
+        private Gate hole(float t, Room room) {
+            Gate g = new Gate();
+            float o = pen(t), k = o < SNAP ? 0.34F * (1 - 0.35F * ease(o, DRAWN, SNAP)) : over(Flow.pop(part(t, OPENS, OPENS + 5)), 0.22F, 0.5F), e = 0.1F * wobble(t, OPENS + 2, 1.3F, 0.35F);
+            // For a moment it looks as if it were large enough.
+            k += 0.17F * during(t, OPENS + 1, ROUNDS + 1, 2.5F);
+            float wide = k * (1 + e), high = k * (1 - e);
+            g.oval = SMALL;
+            g.z = plane(room);
+            g.back = Math.max(-room.back() + 0.1F, g.z - 1.25F);
+            g.mid = 1.02F;
+            if (t >= STICKS && t < PLOP) {
+                // Tight round the hips; every kick pulls it out of shape, and in the end it has to get as large as they are.
+                float tight = ease(t, STICKS, STICKS + 1.5F), kick = kick(t), strain = ease(t, PULLED - 1, PLOP), hit = wobble(t, STICKS, 1.5F, 0.35F) * part(t, STICKS, STICKS + 1);
+                wide += (-0.06F + 0.2F * Math.abs(kick) + 0.34F * strain + 0.03F * strain * Mth.sin(t * 4)) * tight + 0.16F * hit;
+                high += (-0.12F - 0.07F * Math.abs(kick) + 0.3F * strain - 0.03F * strain * Mth.sin(t * 4)) * tight - 0.1F * hit;
+                g.push = 0.3F * Math.abs(kick);
+                g.to = kick > 0 ? 0.3F : 0.7F;
+                g.z += 0.05F * kick * kick - 0.16F * hit + 0.12F * strain;
+            } else if (t >= PLOP) {
+                // It never gets quite as tight again.
+                float back = wobble(t, PLOP, 1.3F, 0.17F), worn = 0.13F * ease(t, PLOP, PLOP + 3);
+                wide += worn - 0.03F + 0.34F * back;
+                high += worn - 0.03F - 0.26F * back;
+                g.z += 0.12F * back;
+                // The hand takes it by its edge: first it gives a little, then it goes to like a door, and what is left shrinks to a point.
+                float gives = during(t, GRIP, PULLS + 1.5F, 1.5F);
+                wide = (wide * (1 + 0.16F * gives)) * (1 - 0.82F * slides(t));
+                high *= (1 + 0.1F * ease(t, PULLS, before)) * (1 - Mth.square(part(t, before - 0.5F, POINT)));
+                wide *= 1 - part(t, before + 1.5F, POINT);
+            }
+            g.z = Math.max(g.z, 0.1F - room.back());
+            g.x = Math.max(0, wide) * PX * 2;
+            g.y = Math.max(0, high) * PX * 2;
+            g.mid = Math.max(g.mid, g.halfY() + 0.06F);
+            return g;
+        }
+
+        @Override void figure(float t, Room room, Doll d) {
+            d.lit = 9 * ease(t, OPENS - 1, OPENS + 3);
+            Gate g = hole(t, room);
+            if (t >= PLOP + 1.6F) { hand(t, g, d); return; }
+            float step = Math.min(0.3F, Math.max(0, room.front() - 0.55F));
+            d.pivot = 0.9F;
+            if (t < JUMPS) {
+                // It hears it, looks over the shoulder, and is round in one hop.
+                float start = wobble(t, OPENS, 1.1F, 0.45F), round = ease(t, OPENS + 1, ROUNDS), low = ease(t, ROUNDS, JUMPS - 0.6F);
+                d.yaw = 180 * round;
+                d.y = hop(t, OPENS + 0.5F, ROUNDS, 0.24F);
+                d.z = step * round;
+                d.squash(-0.07F * start + 0.14F * wobble(t, ROUNDS, 1.3F, 0.5F) + 0.24F * low);
+                d.pitch = 20 * low;
+                d.st.headYaw = 62 * during(t, 2, OPENS + 3, 2.5F);
+                d.st.headPitch = -12 * low;
+                d.st.lift = d.st.leftOut = 42 * during(t, OPENS, ROUNDS + 1, 2.5F) + 12 * low;
+                d.st.rightSwing = d.st.leftSwing = 58 * low;
+                return;
+            }
+            float fly = part(t, JUMPS, STICKS), up = Flow.out(fly * 1.2F), stuck = ease(t, STICKS, STICKS + 1), kick = kick(t), stiff = ease(t, PULLED - 1, PULLED + 1), pull = pull(t), hit = wobble(t, STICKS, 1.4F, 0.4F) * part(t, STICKS, STICKS + 1);
+            // First up and flat, then forwards into it.
+            d.yaw = 180;
+            d.pitch = over(up, 20, 88) + 5 * Math.abs(kick) * stuck;
+            d.roll = 14 * kick + 5 * stiff * Mth.sin(t * 4.4F) * (1 - part(t, PLOP, PLOP + 1));
+            d.y = over(up, 0, g.mid - 0.86F) + 0.16F * Mth.sin(fly * Mth.PI);
+            d.z = t < STICKS ? over(fly * fly, step, g.z + 0.13F) : g.z + 0.13F - 0.08F * hit - 1.35F * pull;
+            d.squash(0.24F * (1 - Flow.out(fly * 2)) - 0.18F * Mth.sin(fly * Mth.PI) - 0.2F * stiff);
+            d.st.lift = d.st.leftOut = 12 + 162 * up;
+            d.st.rightSwing = d.st.leftSwing = 58 * (1 - up);
+            d.st.headPitch = -30 * up;
+            // They hang down, look for the ground and run in the air; then something pulls from the other side, and they are stiff.
+            float hang = -34 * stuck * (1 - stiff);
+            d.st.rightLeg = hang - 30 * hit + 46 * kick + 10 * (1 - stuck) * up;
+            d.st.leftLeg = hang - 30 * hit - 46 * kick - 6 * (1 - stuck) * up;
+            d.st.rightApart = d.st.leftApart = 9 * stuck * (1 - stiff) + 3 * stiff;
+        }
+
+        /** Only an arm: it comes out, waves twice, feels for the edge, and pulls. */
+        private void hand(float t, Gate g, Doll d) {
+            float out = Flow.pop(part(t, HAND, HAND + 2.5F)), wave = during(t, HAND + 1.5F, GRIP, 2), grip = ease(t, GRIP - 1.8F, GRIP + 0.3F), shut = slides(t), in = ease(t, before - 2, before - 0.3F);
+            d.gone = t < HAND || t >= before - 0.05F;
+            d.motion = (c, p) -> { if (c.limb != Skin.Limb.RIGHT_ARM) p.size = 0; };
+            d.st.rightSwing = -88 - 58 * wave + 50 * grip - 42 * shut;
+            d.st.lift = 42 * Mth.sin((t - HAND) * 1.65F) * wave + 88 * grip;
+            // The shoulder is just behind the gold, in the middle; the hand holds the edge from outside and goes along with it, until only the fingers are left in the gap.
+            d.x = 0.3F - 0.05F * grip + 0.14F * shut;
+            d.y = g.mid - 1.36F - 0.14F * wave * (1 - grip) + 0.04F * grip;
+            d.z = g.z - 0.6F + 0.68F * out - 0.08F * grip - 0.3F * shut - 0.45F * in;
+        }
+
+        @Override void cut(PoseStack ps, Set s) { keep(ps, s, hole(s.t, s.room), false); }
+
+        @Override void camera(float t, Room room, Cam c) {
+            float close = ease(t, 6, STICKS + 2);
+            c.near = 1 - 0.24F * close - 0.06F * ease(t, PLOP, HAND + 3);
+            c.y = -0.14F * close;
+            c.shake = (t >= STICKS ? 0.07F * (float) Math.exp(-(t - STICKS) * 0.45F) : 0) + (t >= PLOP ? 0.05F * (float) Math.exp(-(t - PLOP) * 0.4F) : 0);
+        }
+
+        @Override void ground(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t;
+            Gate g = hole(t, s.room);
+            if (t < PLOP + 1) Ground.shadow(ps, vc, s.doll.x, Math.max(g.z, s.doll.z), 0.4F, 0.3F, Math.max(0, s.doll.y), s.light);
+            if (g.x <= 0.001F || g.y <= 0.001F || pen(t) < SNAP - 1) return;
+            swirl(ps, vc, t, g, new View(ps, vc, s, g), t < STICKS ? t - OPENS : t < PLOP ? (t - STICKS) % 6 : t - PLOP);
+        }
+
+        @Override void solid(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t, o = pen(t), there = Math.min(part(o, 2, 5), 1 - part(t, before, POINT - 1));
+            Gate g = hole(t, s.room);
+            ring(ps, vc, t, o, g);
+            Parts.airy = true;
+            sparks(ps, vc, t, o, g, there <= 0 ? 0 : s.few ? 8 : 22, there);
+            burst(ps, vc, t - OPENS, g, 0.4F, s.few);
+            burst(ps, vc, t - PLOP, g, 0.6F, s.few);
+            burst(ps, vc, t - POINT, g, 0.2F, s.few);
+            // The spark at the very end: a cross of pixels.
+            float k = part(t, POINT - 0.5F, POINT + 6);
+            if (k > 0 && k < 1) {
+                float l = Math.round(10 * Mth.sin(Mth.sqrt(k) * Mth.PI)) * PX, h = 0.5F * PX;
+                ps.pushPose();
+                ps.translate(0, g.mid, g.z);
+                Parts.box(ps, vc, -l, -h, -h, l, h, h, Parts.BRIGHT, 0xFFF6C8);
+                Parts.box(ps, vc, -h, -l, -h * 0.9F, h, l, h * 0.9F, Parts.BRIGHT, 0xFFF6C8);
+                Parts.box(ps, vc, -l * 0.3F, -l * 0.3F, -h * 1.4F, l * 0.3F, l * 0.3F, h * 1.4F, Parts.BRIGHT, 0xFFFFFF);
+                ps.popPose();
+            }
+            Parts.airy = false;
+        }
+
+        @Override void shine(PoseStack ps, VertexConsumer vc, Set s, float unit, float strength) {
+            float t = s.t;
+            glow(ps, vc, s, hole(t, s.room), part(t, 0, 3) * (1 - part(t, before, POINT)), false, 0.5F * hit(t, OPENS) + 0.3F * hit(t, PLOP), hit(t, POINT), unit, strength);
+        }
+
+        @Override void sound(int t, Room room, Noise.At at) {
+            if (t == 1) at.play(SoundEvents.AMETHYST_BLOCK_CHIME, 0.7F, 1.4F);
+            if (t == 3 || t == 5) at.play(SoundEvents.AMETHYST_BLOCK_HIT, 0.5F, 1 + t * 0.12F);
+            if (t == OPENS) { at.play(SoundEvents.PORTAL_TRIGGER, 0.35F, 1.8F); at.play(SoundEvents.SLIME_BLOCK_PLACE, 0.8F, 1.3F); }
+            if (t == ROUNDS) at.play(SoundEvents.STONE_STEP, 0.6F, 1.2F);
+            if (t == JUMPS) at.play(SoundEvents.PLAYER_ATTACK_SWEEP, 0.5F, 1.5F);
+            if (t == STICKS) { at.play(SoundEvents.SLIME_BLOCK_FALL, 1, 0.8F); at.play(SoundEvents.CHICKEN_EGG, 0.6F, 0.7F); }
+            if (t == STICKS + 3 || t == STICKS + 5 || t == STICKS + 7 || t == STICKS + 9) at.play(SoundEvents.HONEY_BLOCK_SLIDE, 0.9F, 0.7F + (t - STICKS) * 0.07F);
+            if (t == PLOP) { at.play(SoundEvents.CHICKEN_EGG, 1, 0.9F); at.play(SoundEvents.SLIME_BLOCK_BREAK, 1, 1.2F); }
+            if (t == HAND) at.play(SoundEvents.CHICKEN_EGG, 0.8F, 1.5F);
+            if (t == GRIP) at.play(SoundEvents.WOOL_STEP, 0.8F, 1.5F);
+            if (t == PULLS + 1) at.play(SoundEvents.WOODEN_DOOR_CLOSE, 0.6F, 1.6F);
+            if (t == POINT) { at.play(SoundEvents.CHICKEN_EGG, 1, 1.7F); at.play(SoundEvents.AMETHYST_BLOCK_CHIME, 1, 2); }
+        }
+    }
+
+    /**
+     * It goes on holiday. The beach throws everything at it that one needs there: hat, glasses, flowers, a swim ring. It runs in, takes off, and far out it hits the sea. The wave
+     * comes out of the portal, and so does the hat. Somebody lives in it.
+     */
+    private final class Swim extends Exit {
+        /** The window opens; when each thing lands on the figure. */
+        private static final int OPENS = 6, HAT = 13, GLASSES = 17, FLOWERS = 20, RING = 25;
+        /** It turns, runs, takes off, hits the sea; the wave gets here; the portal closes; the hat lies on the ground. */
+        private static final int TURNS = 28, RUNS = 31, OFF = 40, WET = 48, WAVE = 54, SHUTS = 56, LIES = 62, WALKS = 66, DIGS = 76;
+        /** Where it runs to and where it falls into the sea, on the beach behind the portal. */
+        private static final float EDGE = -2.7F, SEA_AT = -10.5F;
+
+        Swim() { super(ScenePortal.this, 55, 28); }
+
+        /** Until the crab has walked off with the hat. */
+        @Override int last() { return 16; }
+
+        @Override float far() { return ScenePortal.this.far(); }
+
+        @Override float wide() { return ScenePortal.this.wide(); }
+
+        @Override float lamp(float t, Room room, Vector3f at) { return super.lamp(t, room, at) * 1.2F; }
+
+        private static float pen(float t) { return t * SNAP / OPENS; }
+
+        private Gate window(float t, Room room) {
+            Gate g = new Gate();
+            float o = pen(t), fitX = Math.min(1, (room.sides() - 0.05F) / 1.85F), fitY = Math.min(1, (room.up() - 0.25F) / 3.3F), one = PX * 2;
+            g.z = plane(room);
+            g.back = Math.max(-room.back() + 0.1F, g.z - 1.25F);
+            g.mid = 1.02F;
+            if (t < OPENS) {
+                float k = 0.34F * (1 - 0.35F * ease(o, DRAWN, SNAP));
+                g.oval = SMALL;
+                g.x = g.y = k * one;
+                return g;
+            }
+            float ring = 0.12F * wobble(t, OPENS + 3, 1.1F, 0.22F) + 0.06F * wobble(t, WET + 1, 1.3F, 0.3F) + 0.1F * wobble(t, WAVE, 1.1F, 0.2F), closing = closes(part(t, SHUTS, SHUTS + 6));
+            float k = over(Flow.pop(part(t, OPENS, OPENS + 7)), 0.16F, 1) * closing;
+            g.oval = LARGE;
+            g.x = Math.max(0, k * fitX * (1 + ring)) * one;
+            g.y = Math.max(0, k * fitY * (1 - ring)) * one;
+            g.mid = 0.06F + LARGE.h / 2F * one * fitY;
+            return g;
+        }
+
+        // ---- the figure ----
+
+        /** Something has just landed on it. */
+        private static float hits(float t) { return 0.7F * wobble(t, HAT, 1.3F, 0.4F) + 0.45F * wobble(t, GLASSES, 1.3F, 0.45F) + 0.45F * wobble(t, FLOWERS, 1.3F, 0.45F) + wobble(t, RING, 1.2F, 0.3F); }
+
+        @Override void figure(float t, Room room, Doll d) {
+            d.lit = 13 * ease(t, OPENS - 1, OPENS + 3);
+            d.gone = t >= WET + 1.2F;
+            d.pivot = 0.9F;
+            if (t >= OFF) { leap(t, room, d); return; }
+            float hits = hits(t) * (1 - part(t, RUNS - 2, RUNS)), round = ease(t, TURNS, RUNS), up = ease(t, FLOWERS + 2, RING - 1);
+            if (t >= RUNS) {
+                run(t, d);
+                return;
+            }
+            // Startled, a look back, and then one thing after the other.
+            float start = wobble(t, OPENS, 1.1F, 0.4F);
+            d.y = hop(t, OPENS, OPENS + 4, 0.13F) + hop(t, TURNS, RUNS, 0.26F);
+            d.yaw = 180 * round;
+            d.squash(0.2F * hits - 0.06F * start - 0.04F * up * (1 - part(t, RING - 1, RING)));
+            d.st.headYaw = 58 * during(t, 2, OPENS + 4, 2.5F);
+            d.st.headPitch = 16 * hits - 16 * during(t, OPENS + 3, HAT, 2) - 14 * during(t, FLOWERS + 2, RING, 2);
+            d.st.headTilt = 9 * wobble(t, GLASSES, 0.9F, 0.3F);
+            // The arms jump at every hit, and go up for the ring.
+            d.st.lift = 30 * during(t, OPENS, OPENS + 5, 2) + 20 * Math.abs(hits) + 146 * up;
+            d.st.leftOut = d.st.lift;
+            d.pitch = -5 * during(t, RING, RUNS, 2);
+        }
+
+        /** Three long steps over the sand, arms in the air. */
+        private static void run(float t, Doll d) {
+            float raw = part(t, RUNS, OFF - 1.4F), s = 3 * (0.6F * raw + 0.4F * raw * raw), beat = Mth.PI * s, low = ease(t, OFF - 1.8F, OFF - 0.4F);
+            d.pitch = 9 * Flow.smooth(raw * 4) * (1 - part(raw, 0.85F, 1));
+            float x = d.x, left = walk(d, s, 3, -EDGE, 7);
+            // It looks the other way, so its left is on the other side.
+            d.x = x - (d.x - x);
+            d.yaw += 180;
+            d.z = EDGE + left;
+            d.squash(0.26F * low);
+            d.st.lift = 146 - 80 * low + 16 * Mth.sin(beat);
+            d.st.leftOut = 146 - 80 * low - 16 * Mth.sin(beat);
+            d.st.headTilt = -0.6F * d.roll;
+        }
+
+        /** Through the air as a cannonball without knees, once round, and into the sea. */
+        private static void leap(float t, Room room, Doll d) {
+            float k = part(t, OFF, WET), ball = ease(t, OFF + 1, OFF + 4);
+            // In a low window it has to fly low, and a little smaller, or its head would be over the edge.
+            float low = 1 - Math.min(1, (room.up() - 0.25F) / 3.3F), size = 1 - 0.9F * Math.min(0.4F, low) * ease(t, OFF, OFF + 2.5F);
+            d.yaw = 180 + 360 * Flow.smooth(part(k, 0.1F, 0.95F));
+            d.z = over(k, EDGE, SEA_AT);
+            d.y = 4 * k * (1 - k) * 1.35F * Math.max(0.15F, 1 - 2.6F * low) - 0.5F * k - 1.6F * part(t, WET, WET + 1.2F);
+            d.squash(0.26F * (1 - part(t, OFF, OFF + 1)) - 0.24F * Mth.sin(part(t, OFF, OFF + 4) * Mth.PI));
+            d.sx *= size;
+            d.sy *= size;
+            d.sz *= size;
+            d.pivot *= size;
+            d.pitch = -12 * ball;
+            d.st.lift = 66 + 84 * ease(t, OFF, OFF + 2) + 14 * Mth.sin(t * 2);
+            d.st.leftOut = d.st.lift - 28 * Mth.sin(t * 2);
+            d.st.rightLeg = -80 * ball;
+            d.st.leftLeg = -80 * ball;
+            d.st.rightApart = d.st.leftApart = 14 * ball;
+        }
+
+        // ---- behind the window ----
+
+        /** The leap goes to where the sea is free, between the palm and the boat, from wherever one looks. */
+        private static float aside(float vx, float z) { return (0.35F - 1.75F * vx) * part(z, EDGE, SEA_AT); }
+
+        /**
+         * The beach is only painted, on a wall right behind the portal, but the figure runs far into it. So it is put where one would see it from here, and gets smaller by as much
+         * as it is further away. Whatever is not to be seen of it is cut off: what the edge of the window hides, and what is under water.
+         */
+        private void behind(PoseStack ps, Set s, Gate g) {
+            keep(ps, s, g, s.t >= OPENS);
+            Doll d = s.doll;
+            Vector3f e = eye(s, g);
+            if (d.gone || d.z >= g.z || e.z - g.z < 0.6F) return;
+            float near = s.flat ? 5 / 80F : 1, vx = e.x * near, vz = g.z + Math.max(0.5F, (e.z - g.z) * near), vy = Mth.clamp(s.flat ? g.mid + (e.y - g.mid) * near : e.y, 0.7F, 2.1F);
+            float space = Math.max(0.1F, g.z - g.back - 0.3F), deep = g.z - space * (1 - (float) Math.exp((d.z - g.z) / space)), k = (g.z - vz) / (d.z - vz), far = (deep - e.z) / (g.z - e.z);
+            // Over the edge of the window there is nothing to be seen of it either.
+            Cut.keep(ps, 0, g.z - e.z, e.y - g.mid - g.halfY(), (g.z - e.z) * e.y + (e.y - g.mid - g.halfY()) * e.z);
+            d.x += aside(vx, d.z);
+            if (d.z < SHORE - 1) {
+                float y = e.y + (vy + (-0.12F - vy) * k - e.y) * far;
+                Cut.keep(ps, 0, e.z - deep, y - e.y, (e.z - deep) * e.y + (y - e.y) * e.z);
+            }
+            d.x = e.x + (vx + (d.x - vx) * k - e.x) * far;
+            d.y = e.y + (vy + (d.y - vy) * k - e.y) * far;
+            // Flat, where there is no room behind: from here one can not see that.
+            float flat = over(Flow.smooth((g.z - d.z) / 0.5F), 1, Math.min(1, space / 0.6F)), turned = Mth.square(Mth.cos(d.yaw * Mth.DEG_TO_RAD)), size = k * far;
+            d.z = deep;
+            d.pivot *= size;
+            d.sx *= size * over(turned, flat, 1);
+            d.sy *= size;
+            d.sz *= size * over(turned, 1, flat);
+        }
+
+        @Override void cut(PoseStack ps, Set s) { behind(ps, s, window(s.t, s.room)); }
+
+        /** Only the shadow, the splash far out and the wave: the rest is the beach of the entrance. */
+        private void sea(View v, Set s, Gate g) {
+            float t = s.t;
+            Doll d = s.doll;
+            if (!d.gone && d.z < g.z) {
+                v.over();
+                float y = d.z < SHORE - 1 ? -0.11F : Ground.OVER, h = 0.42F * (1 - 0.12F * d.y), x = d.x + aside(v.vx, d.z);
+                v.lying(null, 0x46000000, x - h, d.z - h * 0.6F, x + h, d.z + h * 0.6F, y);
+                v.lying(null, 0x46000000, x - h * 0.6F, d.z - h * 0.9F, x + h * 0.6F, d.z + h * 0.9F, y);
+            }
+            float age = t - WET;
+            if (age <= 0) return;
+            // A white column that shoots up, and lumps of water round it.
+            float mid = aside(v.vx, SEA_AT), up = 5.4F * Mth.sin(Mth.sqrt(part(age, 0, 7)) * Mth.PI);
+            for (int i = 0; i < 4 && t < WAVE; i++) {
+                float w = 2.6F - 0.55F * i, top = up * (0.34F + 0.22F * i);
+                if (top > 0.1F) front(v, i % 2 == 0 ? Tex.SNOW : Tex.WATER, i % 2 == 0 ? 0xFFFFFF : 0x7CCBFF, mid - w * 0.5F, -0.12F, mid + w * 0.5F, top, SEA_AT + 0.1F * i);
+            }
+            for (int i = 0; i < (s.few ? 8 : 18) && t < WAVE; i++) {
+                float[] b = BITS[i];
+                float k = age / (5 + 3 * b[1]), h = 0.25F + 0.25F * b[3], x = mid + (b[2] - 0.5F) * 9 * Flow.out(k), y = 4 * k * (1 - k) * (1.4F + 4 * b[4]);
+                if (k < 1) v.block(i % 3 == 0 ? Tex.WATER : Tex.SNOW, i % 3 == 0 ? 0x86D2FF : 0xFFFFFF, x - h, y - h, SEA_AT + 0.5F + b[5], x + h, y + h, SEA_AT + 0.5F + b[5] + h);
+            }
+            wave(v, s, g);
+        }
+
+        /** One face towards us, in its full colour. */
+        private static void front(View v, Tex tex, int rgb, float x0, float y0, float x1, float y1, float z) {
+            v.over();
+            for (float y = y0; y < y1; y += 3) v.face(tex, 0xFF000000 | rgb, x0, Math.min(y1, y + 3), z, x1, Math.min(y1, y + 3), z, x1, y, z, x0, y, z, x0 * 16, -Math.min(y1, y + 3) * 16, (x1 - x0) * 16, (Math.min(y1, y + 3) - y) * 16);
+        }
+
+        /** It rolls in, gets higher and higher, and stands in the whole window. Then it runs out of it. */
+        private static void wave(View v, Set s, Gate g) {
+            float t = s.t, k = part(t, WET + 1, WAVE);
+            if (k <= 0) return;
+            float z = over(k * k, SEA_AT + 1, g.z - 0.5F), high = t < WAVE ? 0.5F + 2.7F * k * k : over(ease(t, WAVE, SHUTS + 4), 3.2F, 0.3F), half = g.halfX() * (z - v.vz) / (g.z - v.vz) + 1, step = z < -4 ? 1 : 0.5F;
+            for (float x = -Mth.ceil(half); x < half; x += step) {
+                float top = Math.max(0.1F, high + 0.125F * Math.round(2.4F * Mth.sin(x * 1.7F + t * 0.7F))), crest = Math.min(0.5F, top * 0.4F) + 0.125F * Math.round(1.2F * Mth.sin(x * 4.1F));
+                front(v, Tex.WATER, 0x7CCBFF, x, -0.12F, x + step, top - crest, z);
+                front(v, Tex.SNOW, 0xFFFFFF, x, top - crest, x + step, top, z);
+            }
+        }
+
+        /** How far the sea runs out over the ground. */
+        private static float reach(float t, Room room) {
+            return Math.min(t < WAVE - 1 ? 1.05F * during(t, OPENS + 2, RUNS, 8) : 2.3F * ease(t, WAVE - 0.5F, WAVE + 4), room.front() + 0.5F);
+        }
+
+        /** How wide it is there, also when the portal is closing. */
+        private static float width(Room room) { return LARGE.w * PX * 1.1F * Math.min(1, (room.sides() - 0.05F) / 1.85F); }
+
+        /** What the wave has left on the ground: it soaks away, from the edge to the middle. */
+        private void puddle(PoseStack ps, VertexConsumer vc, Set s, Gate g) {
+            float t = s.t, far = reach(t, s.room), half = width(s.room) * (1 + 0.12F * far), dry = ease(t, SHUTS + 4, before + after - 6);
+            if (far < 0.05F || dry >= 1) return;
+            float mid = far * 0.45F, big = 1.5F * (1 - dry);
+            ps.pushPose();
+            ps.translate(0, Ground.OVER + 0.008F, g.z);
+            Ground.pixels(ps, vc, Tex.WATER, -half, 0, half, far + 0.4F, Parts.lit(s.light, 8), (x, z) -> {
+                if (z >= edge(t, far, x / half)) return 0;
+                if (dry <= 0) return 0xD0489EFF;
+                float a = (Mth.floor(x * 8) + 0.5F) / 8 / half, b = (z - mid) / far * 1.5F, r = Mth.sqrt(a * a + b * b) + 0.22F * Ground.grain(Mth.floor(x * 8) / 8F, Mth.floor(z * 8) / 8F);
+                return r < big ? 0xD0489EFF : 0;
+            });
+            ps.popPose();
+        }
+
+        @Override void ground(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t;
+            Gate g = window(t, s.room);
+            if (t >= OPENS) spill(ps, vc, s, g, Flow.out(part(t, OPENS, OPENS + 8)) * (1 - ease(t, SHUTS, SHUTS + 6)), t < WAVE - 1 ? reach(t, s.room) : 0, t < SHUTS ? g.halfX() * 1.1F : width(s.room));
+            if (t >= WAVE - 1) puddle(ps, vc, s, g);
+            if (t > 1 && !s.doll.gone && s.doll.z > g.z) Ground.shadow(ps, vc, s.doll.x, s.doll.z, 0.4F, 0.3F, Math.max(0, s.doll.y), s.light);
+            float under = 0.42F * ease(t, WAVE + 2, LIES) * (1 - part(t, DIGS, DIGS + 5));
+            if (under > 0) Ground.shadow(ps, vc, hatX(s.room) + scuttles(t, s.room), hatZ(s.room), under, under, 0, s.light);
+            if (g.x <= 0.001F || g.y <= 0.001F || pen(t) < SNAP - 1) return;
+            View v = new View(ps, vc, s, g);
+            if (t >= OPENS && v.front) { beach(v, s, g); sea(v, s, g); } else swirl(ps, vc, t, g, v, t - OPENS);
+        }
+
+        // ---- what one could touch ----
+
+        @Override void solid(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t, o = pen(t), there = Math.min(part(o, 2, 5), 1 - part(t, SHUTS, SHUTS + 4));
+            Gate g = window(t, s.room);
+            ring(ps, vc, t, o, g);
+            Parts.airy = true;
+            sparks(ps, vc, t, o, g, there <= 0 ? 0 : s.few ? 8 : 16, there);
+            burst(ps, vc, t - OPENS, g, 1.3F, s.few);
+            burst(ps, vc, t - SHUTS - 5, g, 0.5F, s.few);
+            Parts.airy = false;
+            int dark = s.light;
+            float sun = t >= OPENS ? 1 - ease(t, SHUTS, SHUTS + 6) : 0;
+            s.light = Parts.lit(dark, (int) (8 * sun));
+            if (!s.doll.gone && t > OPENS) {
+                behind(ps, s, g);
+                dressed(ps, vc, s);
+                Cut.off();
+            }
+            s.light = Parts.lit(dark, (int) (11 * sun));
+            foam(ps, vc, s, g, reach(t, s.room), t < WAVE - 1 ? 1.4F : 3.4F * (1 - ease(t, SHUTS + 3, LIES + 3)), t < SHUTS ? g.halfX() * 1.1F : width(s.room));
+            Cut.keep(ps, 0, 0, 1, g.z);
+            gush(ps, vc, s, g);
+            Cut.off();
+            s.light = Parts.lit(dark, (int) (6 * sun));
+            hatWalks(ps, vc, s, g);
+            s.light = dark;
+        }
+
+        /** Everything flies out of the window in a bow, over the head, and lands. */
+        private void dressed(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t, roof = Mth.clamp(s.room.up() - 2.3F, 0.1F, 0.9F);
+            if (lands(ps, s, Skin.Limb.HEAD, part(t, HAT - 6, HAT), 0, 0.47F, -0.03F, 0.7F, roof, hop(t, HAT, HAT + 3, 0.16F))) {
+                float k = part(t, HAT - 6, HAT);
+                ps.mulPose(Axis.XP.rotationDegrees(-17 - 10 * wobble(t, HAT, 1.1F, 0.3F)));
+                ps.mulPose(Axis.YP.rotationDegrees(720 * (1 - k)));
+                straw(ps, vc, s.light);
+            }
+            ps.popPose();
+            if (lands(ps, s, Skin.Limb.HEAD, part(t, GLASSES - 6, GLASSES), 0, 0.24F, 0.25F, -0.7F, roof + 0.3F, 0)) {
+                ps.mulPose(Axis.XP.rotationDegrees(-720 * (1 - part(t, GLASSES - 6, GLASSES)) + 16 * wobble(t, GLASSES, 1.4F, 0.35F)));
+                shades(ps, vc, s.light);
+            }
+            ps.popPose();
+            if (lands(ps, s, Skin.Limb.BODY, part(t, FLOWERS - 6, FLOWERS), 0, 0, 0, 0.8F, roof + 0.55F, 0)) {
+                float big = 1 + 0.9F * (1 - ease(t, FLOWERS - 1.5F, FLOWERS + 0.5F));
+                ps.scale(big, big, big);
+                ps.mulPose(Axis.YP.rotationDegrees(540 * (1 - part(t, FLOWERS - 6, FLOWERS))));
+                flowers(ps, vc, s.light);
+            }
+            ps.popPose();
+            // The ring is stretched over the hat, and then it is tight.
+            if (lands(ps, s, Skin.Limb.BODY, part(t, RING - 7, RING), 0, -0.68F, 0, -0.5F, roof + 1.15F, hop(t, RING + 1, RING + 4, 0.09F))) {
+                float big = 1 + 0.6F * (1 - ease(t, RING - 1, RING + 0.6F));
+                ps.scale(big, 1, big);
+                ps.mulPose(Axis.YP.rotationDegrees(-500 * (1 - part(t, RING - 7, RING))));
+                swimRing(ps, vc, s.light, 26 * wobble(t, RING, 1, 0.22F) + 10 * Mth.sin(t * 0.9F));
+            }
+            ps.popPose();
+        }
+
+        /** To the place on a limb where something is worn, or to where it is on its way there. from: to which side it starts, high: how far up it goes. The pose has to be closed. */
+        private static boolean lands(PoseStack ps, Set s, Skin.Limb limb, float k, float x, float y, float z, float from, float high, float jump) {
+            ps.pushPose();
+            if (k <= 0) return false;
+            s.doll.limb(ps, limb);
+            float left = 1 - k;
+            // Up fast and over the head, and down on it.
+            ps.translate(x + from * left, y + high * 4 * k * left - 0.5F * left * left + Math.max(0, jump), z - 1.25F * left);
+            ps.scale(0.9375F, 0.9375F, 0.9375F);
+            return true;
+        }
+
+        /** The wave breaks out of the window. */
+        private void gush(PoseStack ps, VertexConsumer vc, Set s, Gate g) {
+            float age = s.t - WAVE + 0.6F, front = Math.min(1, (s.room.front() - 0.2F) / 3), side = side(s.room);
+            if (age <= 0 || age > 15) return;
+            for (int i = 0; i < (s.few ? 16 : 40); i++) {
+                float[] b = BITS[i];
+                float k = (age - 2.5F * b[5]) / (6 + 5 * b[1]), out = k * (1.35F - 0.35F * k), half = Math.round(1 + 2.2F * b[3]) * 0.5F * PX * (1 + 0.6F * (1 - k));
+                if (k <= 0 || k >= 1) continue;
+                ps.pushPose();
+                ps.translate((b[2] - 0.5F) * (2.6F + 2 * out) * side, Math.max(half, (0.4F + 1.8F * b[4]) * (1 - k) + 4 * k * (1 - k) * (0.4F + 0.5F * b[0] % 0.7F)), g.z + (0.5F + 2.6F * b[5] * b[1] + 0.8F * b[3]) * out * front);
+                ps.mulPose(Axis.YP.rotation(b[5] * 6));
+                ps.mulPose(Axis.XP.rotation(k * 4));
+                Parts.cube(ps, vc, i % 3 == 0 ? Tex.SNOW : Tex.WATER, half, Parts.lit(s.light, 10), i % 3 == 0 ? 0xFFFFFF : 0x80CCFF);
+                ps.popPose();
+            }
+        }
+
+        private static float hatX(Room room) { return 0.5F * side(room); }
+
+        private static float hatZ(Room room) { return Math.min(0.85F, room.front() - 0.5F); }
+
+        /** How far the crab has carried it, to the other side. */
+        private static float scuttles(float t, Room room) { return -Math.min(2.4F, hatX(room) + Math.max(0, room.right() - 0.6F)) * part(t, WALKS + 0.5F, DIGS); }
+
+        /** The hat is thrown out in the last moment. It spins, lies still, and then somebody gets up under it and carries it away. */
+        private void hatWalks(PoseStack ps, VertexConsumer vc, Set s, Gate g) {
+            float t = s.t, k = part(t, WAVE + 1, LIES);
+            if (k <= 0) return;
+            float x = hatX(s.room), z = hatZ(s.room), up = Flow.pop(part(t, WALKS - 2, WALKS)) * (1 - ease(t, DIGS, DIGS + 6)), dig = ease(t, DIGS, DIGS + 6), quick = part(t, WALKS, WALKS + 1.5F) * (1 - part(t, DIGS - 1, DIGS + 1));
+            float way = scuttles(t, s.room), rock = wobble(t, LIES, 1.7F, 0.28F);
+            ps.pushPose();
+            Cut.keep(ps, 0, 1, 0, 0.01F);
+            if (k < 1) Cut.keep(ps, 0, 0, 1, g.z);
+            ps.translate(over(k, -0.2F, x) + way, over(k, g.mid, 0) + 4 * k * (1 - k) * 0.7F, over(k, g.z - 0.3F, z));
+            if (up > 0.01F || dig > 0 && dig < 1) {
+                ps.pushPose();
+                ps.translate(0, 0.38F * (up - 1) - 0.1F * dig, 0);
+                ps.mulPose(Axis.YP.rotationDegrees(dig * 200));
+                crab(ps, vc, s.light, t, quick, 0, 0);
+                ps.popPose();
+            }
+            ps.translate(0, 0.34F * up - 0.5F * dig + 0.05F * Math.abs(rock), 0);
+            ps.mulPose(Axis.YP.rotationDegrees(-900 * (1 - k) - 240 * Flow.out(part(t, LIES, LIES + 5)) + dig * 200));
+            ps.mulPose(Axis.XP.rotationDegrees(24 * (1 - k) + 13 * rock));
+            ps.mulPose(Axis.ZP.rotationDegrees(5 * Mth.sin(t * 1.6F) * quick));
+            straw(ps, vc, s.light);
+            ps.popPose();
+            Cut.off();
+            grains(ps, vc, s, t - DIGS - 1, x + way, z);
+        }
+
+        @Override void camera(float t, Room room, Cam c) {
+            // Along behind it while it runs, and back again before the wave is here.
+            float close = ease(t, 5, 13), after = ease(t, RUNS + 2, OFF + 3), back = ease(t, WET + 1, WAVE + 1);
+            c.near = 1 - (0.12F * close + 0.16F * after) * (1 - back) + 0.02F * back;
+            c.y = (0.05F * close + 0.18F * after) * (1 - back) - 0.25F * ease(t, WAVE, LIES);
+            c.shake = (t >= OPENS ? 0.08F * (float) Math.exp(-(t - OPENS) * 0.4F) : 0) + (t >= RING ? 0.05F * (float) Math.exp(-(t - RING) * 0.5F) : 0) + (t >= WAVE ? 0.14F * (float) Math.exp(-(t - WAVE) * 0.3F) : 0);
+        }
+
+        @Override void shine(PoseStack ps, VertexConsumer vc, Set s, float unit, float strength) {
+            float t = s.t;
+            glow(ps, vc, s, window(t, s.room), part(t, 0, 3) * (1 - part(t, SHUTS + 2, SHUTS + 6)), t >= OPENS, hit(t, OPENS), hit(t, SHUTS + 5), unit, strength);
+        }
+
+        @Override void sound(int t, Room room, Noise.At at) {
+            if (t == 1) at.play(SoundEvents.AMETHYST_BLOCK_CHIME, 0.7F, 1.4F);
+            if (t == 3 || t == 5) at.play(SoundEvents.AMETHYST_BLOCK_HIT, 0.5F, 1 + t * 0.12F);
+            if (t == OPENS) { at.play(SoundEvents.BEACON_ACTIVATE, 0.8F, 1.4F); at.play(SoundEvents.SLIME_BLOCK_PLACE, 0.8F, 1.1F); }
+            if (t == OPENS + 3) at.play(SoundEvents.PLAYER_SPLASH, 0.3F, 0.8F);
+            if (t == HAT) at.play(SoundEvents.WOOL_PLACE, 1, 1.3F);
+            if (t == GLASSES) at.play(SoundEvents.ITEM_PICKUP, 0.6F, 1.2F);
+            if (t == FLOWERS) at.play(SoundEvents.CHERRY_LEAVES_PLACE, 1, 1.2F);
+            if (t == RING) { at.play(SoundEvents.SLIME_BLOCK_FALL, 1, 1.4F); at.play(SoundEvents.CHICKEN_EGG, 0.8F, 1.2F); }
+            if (t == RUNS + 1 || t == RUNS + 4 || t == RUNS + 7) at.play(SoundEvents.SAND_STEP, 0.9F, 1.2F);
+            if (t == OFF) at.play(SoundEvents.SLIME_JUMP, 1, 1.1F);
+            if (t == WET) at.play(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 0.7F, 1);
+            if (t == WAVE) { at.play(SoundEvents.GENERIC_SPLASH, 1, 0.6F); at.play(SoundEvents.PLAYER_SPLASH, 0.8F, 0.7F); }
+            if (t == SHUTS + 5) { at.play(SoundEvents.BUCKET_FILL, 0.8F, 1.1F); at.play(SoundEvents.AMETHYST_BLOCK_CHIME, 0.9F, 2); }
+            if (t == LIES) at.play(SoundEvents.WOOL_PLACE, 0.9F, 1.5F);
+            if (t == WALKS - 2) at.play(SoundEvents.CHICKEN_EGG, 0.8F, 1.7F);
+            if (t > WALKS && t < DIGS && t % 3 == 0) at.play(SoundEvents.TURTLE_SHAMBLE, 0.4F, 1.7F);
+            if (t == DIGS + 1) at.play(SoundEvents.SAND_BREAK, 0.7F, 1.3F);
+        }
     }
 
     // ---- the picture in the shop --------------------------------------------------------------------

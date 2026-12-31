@@ -7,9 +7,11 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
+import dev.skm4.peek.Board;
 import dev.skm4.peek.Kind;
 import dev.skm4.peek.PanelLayout;
 import dev.skm4.peek.PanelLayout.Op;
@@ -18,6 +20,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.metadata.gui.GuiSpriteScaling;
@@ -71,6 +75,7 @@ final class PanelPainter {
 
     static void forget() {
         EXISTS.clear();
+        Peers.readAgain();
         PanelTexture.forgetAll();
     }
 
@@ -303,6 +308,8 @@ final class PanelPainter {
         RenderSystem.defaultBlendFunc();
         RenderSystem.colorMask(true, true, true, false);
         if (layout.doll != null) doll(g, f, layout.doll, left, top, full, flip);
+        if (layout.look != null) look(layout.look, left, top, full, flip);
+        for (PanelLayout.Head h : layout.heads) head(h, left, top, full, flip);
         Font font = mc.font;
         List<Thing> things = new ArrayList<>();
         for (PanelLayout.Drawn d : layout.drawn) things.add(new Thing(d.item(), spot(d.x(), left, full, flip), d.y() + top));
@@ -319,7 +326,44 @@ final class PanelPainter {
             if (flip) x = full - x - font.width(text);
             g.drawString(font, text, x, l.y() + top, l.colour(), l.shadow());
         }
+        for (PanelLayout.Text t : layout.texts) {
+            float x = t.x() + left;
+            if (flip) x = full - x - font.width(t.text()) * t.scale();
+            g.pose().pushPose();
+            g.pose().translate(x, t.y() + top, 200);
+            g.pose().scale(t.scale(), t.scale(), 1);
+            g.drawString(font, t.text(), 0, 0, t.colour(), t.shadow());
+            g.pose().popPose();
+        }
         g.flush();
+    }
+
+    /** The front of a skin that is being tried on, all pixels in one go. */
+    private static void look(PanelLayout.Look l, int left, int top, int full, boolean flip) {
+        blend();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        for (int i = 0; i < Board.LOOK_W * Board.LOOK_H; i++) {
+            int argb = Board.pixel(l.pixels(), i);
+            if (argb == 0) continue;
+            float x = l.x() + left + i % Board.LOOK_W * l.size(), y = l.y() + top + i / Board.LOOK_W * l.size();
+            if (flip) x = full - x - l.size();
+            b.addVertex(x, y, 0).setColor(argb);
+            b.addVertex(x, y + l.size(), 0).setColor(argb);
+            b.addVertex(x + l.size(), y + l.size(), 0).setColor(argb);
+            b.addVertex(x + l.size(), y, 0).setColor(argb);
+        }
+        MeshData mesh = b.build();
+        if (mesh != null) BufferUploader.drawWithShader(mesh);
+    }
+
+    /** The face of a player and the hat over it. Somebody who has just left has the face the game gives to strangers. */
+    private static void head(PanelLayout.Head h, int left, int top, int full, boolean flip) {
+        var connection = Minecraft.getInstance().getConnection();
+        PlayerInfo info = connection == null ? null : connection.getPlayerInfo(h.who());
+        ResourceLocation skin = (info == null ? DefaultPlayerSkin.get(h.who()) : info.getSkin()).texture();
+        blend();
+        for (int u = 8; u <= 40; u += 32) quad(skin, flip, full, h.x() + left, h.y() + top, h.size(), h.size(), u / 64F, 8 / 64F, (u + 8) / 64F, 16 / 64F, -1);
     }
 
     private record Thing(ItemStack item, int x, int y) {}

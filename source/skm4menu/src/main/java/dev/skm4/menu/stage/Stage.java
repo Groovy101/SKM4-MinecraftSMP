@@ -113,7 +113,6 @@ public final class Stage {
         plateW = width; plateH = height;
     }
 
-    public boolean hasPlate() { return plate != 0; }
     public boolean ready() { return ready; }
 
     /** Takes the finished school. It reaches the graphics card in small pieces, so that no picture is late. */
@@ -252,8 +251,6 @@ public final class Stage {
     public void rest() { try (Gl.Guard g = new Gl.Guard()) { dropBuffers(); if (sunMap != null) { sunMap.free(); hallMap.free(); sunMap = hallMap = null; } } }
     /** The block textures have moved: the school has to be built again. Until then there is only the still picture. */
     public void forget() { try (Gl.Guard g = new Gl.Guard()) { dropMesh(); } live = 0; }
-    /** The still picture is only needed while the game starts. */
-    public void dropPlate() { if (plate != 0) glDeleteTextures(plate); plate = 0; }
 
     /** The next pictures blend over from the present one, for changes of place without a trip. */
     public void blend(double seconds) { if (haveLast) { fade = 1; fadeFor = seconds; } }

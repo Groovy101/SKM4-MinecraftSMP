@@ -52,22 +52,21 @@ final class Trailer {
     static long round(int rate) { return (long) FACTS.count * rate / FACTS.fps; }
 
     /** Before each frame is drawn. Puts up at most one picture and tells the thread what comes next. */
-    static boolean frame() {
+    static void frame() {
         boolean go = wanted && lead != null && !broken;
         wanted = false;
-        if (!go) return false;
+        if (!go) return;
         int most = Settings.FPS.get();
-        if (most == 0) return false;
+        if (most == 0) return;
         if (projector == null || projector.ended()) { projector = new Projector(); projector.start(); shown = -1; }
         int step = Math.max(1, Math.ceilDiv(FACTS.fps, most));
         int now = (int) Math.floorMod(Math.floorDiv((Clock.server() - lead.start()) * FACTS.fps, 1000L), (long) FACTS.count);
         now -= now % step;
         projector.ask(now, now + step < FACTS.count ? now + step : 0);
-        if (now == shown) return false;
+        if (now == shown) return;
         int i = projector.take(now, shown);
-        if (i < 0) return false;
+        if (i < 0) return;
         try { SHOT.put(projector.pixels(i), projector.wide, projector.high); shown = projector.number(i); } finally { projector.give(); }
-        return true;
     }
 
     static void forget() { SHOT.free(); shown = -1; broken = FACTS == null; }

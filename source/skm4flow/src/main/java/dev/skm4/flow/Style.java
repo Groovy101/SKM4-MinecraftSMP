@@ -56,8 +56,9 @@ public enum Style {
 
     /** What a scene of the entrance sounds like, for the stage: once for every whole tick that has gone by. */
     public static void sound(String outfit, int tick) {
-        Outfit o = Outfit.of(outfit);
-        if (o.scene() != Scene.NONE && tick >= 0 && tick < o.scene().before + o.scene().after) Flow.guard("The sound of an entrance", () -> o.scene().sound(tick, Room.OPEN, (s, loud, pitch) -> Flow.sound(s, pitch, loud * 0.35F)));
+        Outfit whole = Outfit.of(outfit), o = Showing.played(whole, tick);
+        int t = o == whole ? tick : tick - Showing.out(whole);
+        if (o.scene() != Scene.NONE && t >= 0 && t < o.scene().before + o.scene().after) Flow.guard("The sound of an entrance", () -> o.scene().sound(t, Room.OPEN, (s, loud, pitch) -> Flow.sound(s, pitch, loud * 0.35F)));
     }
 
     /**

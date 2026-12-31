@@ -135,6 +135,7 @@ public final class Remote {
     static void paste(ServerPlayer p, Net.Paste m) {
         TvEntity t = seated(p, m.at(), true);
         if (t == null) return;
+        if (!Rules.LINKS.get() && !p.hasPermissions(2)) { no(p, Net.msg("links_off")); return; }
         Links.Found f = Links.read(m.text());
         if (f == null) { no(p, Net.msg("bad_link")); return; }
         t.link(f);

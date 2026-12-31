@@ -29,7 +29,12 @@ final class SceneMilk extends Scene {
     SceneMilk(boolean big) {
         super(big ? "milkcrown" : "milk", big ? 104 : 60, big ? 40 : 34);
         this.big = big;
+        out = big ? new Melt() : new Vanish();
     }
+
+    private final Exit out;
+
+    @Override Scene exit() { return out; }
 
     /** A pixel. */
     private static final float U = 1 / 16F;
@@ -318,7 +323,7 @@ final class SceneMilk extends Scene {
         // It gets dark before one knows why.
         if (s.t > 14 && s.t < HIT) { float r = half(s.room) * U * 1.5F * part(s.t, 14, 30); Ground.shadow(ps, vc, 0, 0, r, r, dropY(s.room, s.t), s.light); }
         plip(ps, vc, s);
-        puddle(ps, vc, s);
+        puddle(ps, vc, s, s.t, reach(s.t, s.room), RINGS);
     }
 
     /** All that is left in the bucket is one drop. */
@@ -347,14 +352,19 @@ final class SceneMilk extends Scene {
             boolean last = i >= steps() - 1;
             walk(last ? stands() + 9 : at, s.room, d.rest());
             float side = i % 2 == 0 ? 0.125F : -0.125F;
-            ps.pushPose();
-            ps.translate(d.x, 0.002F * i, d.z);
-            ps.mulPose(Axis.YP.rotationDegrees(d.yaw));
-            int c = (int) (120 * fade) << 24 | 0x2C2114;
-            Parts.paint(ps, vc, side - 2 * U, -1 * U, side + 2 * U, -1 * U, side + 2 * U, 4 * U, side - 2 * U, 4 * U, s.light, c);
-            Parts.paint(ps, vc, side - 2 * U, -4 * U, side + 2 * U, -4 * U, side + 2 * U, -2 * U, side - 2 * U, -2 * U, s.light, c);
-            ps.popPose();
+            print(ps, vc, s, d, 0.002F * i, side, fade);
         }
+        ps.popPose();
+    }
+
+    /** One foot: the sole and the heel. d: where it stands and how it is turned, side: which foot. */
+    private static void print(PoseStack ps, VertexConsumer vc, Set s, Doll d, float y, float side, float fade) {
+        ps.pushPose();
+        ps.translate(d.x, y, d.z);
+        ps.mulPose(Axis.YP.rotationDegrees(d.yaw));
+        int c = (int) (120 * fade) << 24 | 0x2C2114;
+        Parts.paint(ps, vc, side - 2 * U, -1 * U, side + 2 * U, -1 * U, side + 2 * U, 4 * U, side - 2 * U, 4 * U, s.light, c);
+        Parts.paint(ps, vc, side - 2 * U, -4 * U, side + 2 * U, -4 * U, side + 2 * U, -2 * U, side - 2 * U, -2 * U, s.light, c);
         ps.popPose();
     }
 
@@ -365,11 +375,12 @@ final class SceneMilk extends Scene {
         bucket(ps, vc, s);
         if (big) {
             drip(ps, vc, s);
-            drop(ps, vc, s);
-            pool(ps, vc, s);
-            crown(ps, vc, s);
+            drop(ps, vc, s, s.t, half(s.room), dropY(s.room, s.t));
+            if (s.t <= before + 2) pool(ps, vc, s, s.t);
+            crown(ps, vc, s, s.t - HIT);
             jet(ps, vc, s);
-            coat(ps, vc, s);
+            coat(ps, vc, s, s.t);
+            blow(ps, vc, s, s.t - HIT);
             spray(ps, vc, s);
             wear(ps, vc, s);
             cow(ps, vc, s);
@@ -393,7 +404,7 @@ final class SceneMilk extends Scene {
             if (after > 4) continue;
             walk(Math.max(0, born), s.room, d.rest());
             float turn = b[0] + k * 5, r = 0.3F + 0.12F * b[3], x = d.x + Mth.sin(turn) * r, y = 0.2F + 1.75F * k, z = d.z + Mth.cos(turn) * r, half = U * (k < 0.15F || k > 0.85F ? 0.5F : 0.9F);
-            int c = i % 3 == 0 ? 0x8E9AD6 : i % 3 == 1 ? 0xB59CE8 : 0x7FC4EE;
+            int c = potion(i);
             ps.pushPose();
             ps.translate(x, y, z);
             if (after <= 0) Parts.box(ps, vc, -half, -half, -half, half, half, half, Parts.BRIGHT, c);
@@ -406,6 +417,8 @@ final class SceneMilk extends Scene {
         }
         Parts.airy = false;
     }
+
+    private static int potion(int i) { return i % 3 == 0 ? 0x8E9AD6 : i % 3 == 1 ? 0xB59CE8 : 0x7FC4EE; }
 
     // ---- the bucket -------------------------------------------------------------------------------
 
@@ -437,13 +450,8 @@ final class SceneMilk extends Scene {
                 two.set(s.doll.x, (s.room.roofed() ? 1.5F : 1.95F) + s.doll.y, 0.28F);
                 two.lerp(new Vector3f(-0.42F, 0.62F, 0.12F), look);
             } else {
-                PoseStack head = new PoseStack();
-                s.doll.limb(head, Skin.Limb.HEAD);
-                Vector3f mouth = head.last().pose().transformPosition(new Vector3f(0, 0.12F, 0.27F));
                 turn = -(52 * ease(t, 18, 21) + 62 * part(t, GULP, FULL) + 6 * gulp(t));
-                // The near edge of the bucket stays at the mouth.
-                float a = turn * Mth.DEG_TO_RAD, y = 9 * U, z = -5 * U;
-                two.set(mouth).sub(0, y * Mth.cos(a) - z * Mth.sin(a), y * Mth.sin(a) + z * Mth.cos(a));
+                sip(s.doll, turn, two);
             }
             one.lerp(two, lifted);
             ps.translate(one.x, one.y, one.z);
@@ -453,6 +461,15 @@ final class SceneMilk extends Scene {
         ps.scale((1 + squeeze * 0.6F) * gone, (1 - squeeze) * gone, (1 + squeeze * 0.6F) * gone);
         pail(ps, vc, s.light, full);
         ps.popPose();
+    }
+
+    /** Where the bucket has to be to be drunk from: its near edge stays at the mouth, however far it is tipped. */
+    private static void sip(Doll d, float turn, Vector3f to) {
+        PoseStack head = new PoseStack();
+        d.limb(head, Skin.Limb.HEAD);
+        Vector3f mouth = head.last().pose().transformPosition(new Vector3f(0, 0.12F, 0.27F));
+        float a = turn * Mth.DEG_TO_RAD, y = 9 * U, z = -5 * U;
+        to.set(mouth).sub(0, y * Mth.cos(a) - z * Mth.sin(a), y * Mth.sin(a) + z * Mth.cos(a));
     }
 
     /** Where the bucket comes to rest: on the right, and a little behind. */
@@ -567,8 +584,12 @@ final class SceneMilk extends Scene {
         float grand = Flow.pop(part(t, WIPES + 2, WIPES + 6)), jump = wobble(t, BURPS, 1.3F, 0.4F) + wobble(t, before, 1.3F, 0.4F), off = t - end;
         ps.translate(0, 2.5F * S + 0.02F * jump, 4.5F * S);
         if (off > 0) { ps.translate(0, 0.09F * off - 0.03F * off * off, 0.05F * off); ps.mulPose(Axis.XP.rotationDegrees(off * 40)); }
-        // Pixels of the skin. At first two corners that hang down; then thick, and curled up like a gentleman's.
-        float g = grand;
+        lips(ps, vc, s, grand);
+        ps.popPose();
+    }
+
+    /** Pixels of the skin. At first two corners that hang down; then thick, and curled up like a gentleman's. g: 0 to 1. */
+    private static void lips(PoseStack ps, VertexConsumer vc, Set s, float g) {
         lip(ps, vc, s, 0, -0.5F, 2, 0.5F);
         lip(ps, vc, s, 2, -1.5F, 2 + g, -0.5F + g);
         if (g > 0.05F) {
@@ -576,7 +597,6 @@ final class SceneMilk extends Scene {
             lip(ps, vc, s, 2 + g, -1.5F + g, 2 + 3 * g, -0.5F + g);
             lip(ps, vc, s, 4 * g, 0.5F, 5 * g, 0.5F + 2 * g);
         }
-        ps.popPose();
     }
 
     /** The same on both sides, one pixel thick. */
@@ -597,11 +617,11 @@ final class SceneMilk extends Scene {
         return t < FALLS ? hangs - 0.12F * part(t, SNAPS, FALLS) : Mth.lerp(part(t, FALLS, HIT) * part(t, FALLS, HIT), hangs - 0.12F, r);
     }
 
-    private void drop(PoseStack ps, VertexConsumer vc, Set s) {
-        float t = s.t;
+    /** t: the moment, as the entrance counts. max: how large it gets, half of it in pixels. y: where its middle is. */
+    private static void drop(PoseStack ps, VertexConsumer vc, Set s, float t, int max, float y) {
         if (t < 12 || t >= HIT + 3) return;
-        int max = half(s.room), r = Math.round(max * Flow.pop(part(t, 13, 25)));
-        float top = from(s.room), y = dropY(s.room, t), wet = Flow.pop(part(t, 12, 18)) * (1 - ease(t, SNAPS + 4, HIT));
+        int r = Math.round(max * Flow.pop(part(t, 13, 25)));
+        float top = from(s.room), wet = Flow.pop(part(t, 12, 18)) * (1 - ease(t, SNAPS + 4, HIT));
         // The skin of the milk overhead, out of which it swells.
         if (wet > 0.02F) {
             storey(ps, vc, Math.round(12 * wet), top - U, top, s.light, 0.35F);
@@ -664,8 +684,7 @@ final class SceneMilk extends Scene {
     }
 
     /** Milk on the ground, painted with pixels: an uneven edge in the shade, and rings that run through it. */
-    private void puddle(PoseStack ps, VertexConsumer vc, Set s) {
-        float t = s.t, out = reach(t, s.room);
+    private void puddle(PoseStack ps, VertexConsumer vc, Set s, float t, float out, float[] rings) {
         if (t < HIT || out < 0.05F) return;
         // As long as the crown stands, its inside is in the shade.
         float shade = t < HIT + STILL + 5 ? round(s.room) * U : 0;
@@ -677,7 +696,7 @@ final class SceneMilk extends Scene {
             if (d > rim - 1.5F * U) return 0xFF000000 | DEEP;
             // Fresh rings are dark, old ones hardly to be seen.
             float ring = 0;
-            for (float at : RINGS) { float age = t - at, far = age * 0.115F; if (age > 0 && age < 16 && Math.abs(d - far) < 1.6F * U) ring = Math.max(ring, 1 - age / 16); }
+            for (float at : rings) { float age = t - at, far = age * 0.115F; if (age > 0 && age < 16 && Math.abs(d - far) < 1.6F * U) ring = Math.max(ring, 1 - age / 16); }
             return 0xFF000000 | (d < shade ? ring > 0.1F ? DEEP : SHADE : ring > 0.6F ? DEEP : ring > 0.15F || d > rim - 4 * U ? SHADE : HALF);
         });
         ps.popPose();
@@ -687,16 +706,16 @@ final class SceneMilk extends Scene {
     private static final float[] RINGS = {HIT + 2, HIT + 8, RISES + 2, HIT + 27, HIT + 33, 76, 82, 88, CROWNED + 1, 99};
 
     /** The high waves are blocks. */
-    private void pool(PoseStack ps, VertexConsumer vc, Set s) {
-        if (s.t < HIT || s.t > before + 2 || s.few) return;
+    private void pool(PoseStack ps, VertexConsumer vc, Set s, float t) {
+        if (t < HIT || s.few) return;
         int n = tiles(s.room) + 1, at = MILK.cell, light = pale(s.light);
         PoseStack.Pose p = ps.last();
         for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++) {
-            int h = stands(s.t, s.room, i, j);
+            int h = stands(t, s.room, i, j);
             if (h < 2) continue;
             float x0 = (i - 0.5F) * TILE, x1 = x0 + TILE, z0 = (j - 0.5F) * TILE, z1 = z0 + TILE, y = h * U;
             face(p, vc, at, light, h > 2 ? LIT : 0xFAF8F8, 1, x0, y, z0, x1, y, z1);
-            int e = stands(s.t, s.room, i + 1, j), w = stands(s.t, s.room, i - 1, j), a = stands(s.t, s.room, i, j + 1), b = stands(s.t, s.room, i, j - 1);
+            int e = stands(t, s.room, i + 1, j), w = stands(t, s.room, i - 1, j), a = stands(t, s.room, i, j + 1), b = stands(t, s.room, i, j - 1);
             if (e < h) face(p, vc, at, light, DEEP, 0, x1, low(e), z0, x1, y, z1);
             if (w < h) face(p, vc, at, light, DEEP, 0, x0, low(w), z0, x0, y, z1);
             if (a < h) face(p, vc, at, light, SHADE, 2, x0, low(a), z1, x1, y, z1);
@@ -752,8 +771,8 @@ final class SceneMilk extends Scene {
 
     private static int inward(float out, int rgb, float deep) { return Parts.mix(Parts.mix(rgb, DEEP, deep), INSIDE, out < -0.25F ? 1 : 0); }
 
-    private void crown(PoseStack ps, VertexConsumer vc, Set s) {
-        float t = s.t, age = t - HIT;
+    /** age: since the hit. */
+    private void crown(PoseStack ps, VertexConsumer vc, Set s, float age) {
         if (age <= 0 || age > STILL + 24) return;
         int r = round(s.room);
         float out = 0.3F + 0.7F * Flow.out(age / 8);
@@ -838,8 +857,8 @@ final class SceneMilk extends Scene {
     }
 
     /** The milk on the statue, one pixel thick. It runs off from the top down, in columns that are not equally fast. */
-    private void coat(PoseStack ps, VertexConsumer vc, Set s) {
-        float t = s.t, edge = edge(t);
+    private static void coat(PoseStack ps, VertexConsumer vc, Set s, float t) {
+        float edge = edge(t);
         if (t < RISES || t > DRY + 2) return;
         if (s.doll.y < -0.001F) Cut.keep(ps, 0, 1, 0, 0);
         for (Skin.Limb l : Skin.Limb.values()) {
@@ -898,17 +917,25 @@ final class SceneMilk extends Scene {
         if (s.t > PLIP - 7 && k < 1) bit(ps, vc, 0, (s.room.roofed() ? 0.92F : 1.36F) * (1 - k * k) + U, 0.28F, U * Math.min(1, (s.t - PLIP + 7) / 2), 0, s.light);
     }
 
-    /** All the small drops: of the blow, of the statue as it runs dry, and of the shake. */
-    private void spray(PoseStack ps, VertexConsumer vc, Set s) {
-        float t = s.t, age = t - HIT, room = Math.min(1, (s.room.sides() - 0.2F) / 2.6F);
-        int n = s.few ? 10 : 24;
-        if (age > 0 && age < 12) for (int i = 0; i < n; i++) {
+    /** How far the small drops may fly. */
+    private static float flies(Room room) { return Math.min(1, (room.sides() - 0.2F) / 2.6F); }
+
+    /** The small drops of the blow. age: since then. */
+    private static void blow(PoseStack ps, VertexConsumer vc, Set s, float age) {
+        float room = flies(s.room);
+        if (age > 0 && age < 12) for (int i = 0; i < (s.few ? 10 : 24); i++) {
             float[] b = BITS[i];
             float life = 7 + 4 * b[2], k = age / life;
             if (k >= 1) continue;
             float far = (0.5F + (0.8F + 1.4F * b[1]) * k) * room;
             bit(ps, vc, Mth.sin(b[0]) * far, 0.1F + 4 * k * (1 - k) * (0.6F + 0.9F * b[3]), Mth.cos(b[0]) * far, U * (0.7F + 0.8F * b[4]), b[5] * 6 + k * 5, s.light);
         }
+    }
+
+    /** The small drops of the statue as it runs dry, and of the shake. */
+    private void spray(PoseStack ps, VertexConsumer vc, Set s) {
+        float t = s.t, room = flies(s.room);
+        int n = s.few ? 10 : 24;
         // Runs down and drips: from the hands, the chin and the elbows of the statue.
         for (int i = 0; i < 12; i++) {
             float[] b = BITS[i];
@@ -986,26 +1013,8 @@ final class SceneMilk extends Scene {
         ps.mulPose(Axis.YP.rotationDegrees(calf ? -58 : -90 + 32 * ease(t, WALKS + 9, WALKS + 15)));
         float bob = 0.05F * wobble(t, WALKS + 12, 1.2F, 0.3F);
         ps.scale(size * pop * gone, size * pop * gone * (1 - bob), size * pop * gone);
-        int white = 0xF2F2EE, black = 0x2B2A2E, pink = 0xE8A7A0;
-        // Legs, body with its patches, udder.
-        for (int i = 0; i < 4; i++) {
-            ps.pushPose();
-            ps.translate((i % 2 == 0 ? 4 : -4) * U, 12 * U, (i < 2 ? 6 : -6) * U);
-            ps.mulPose(Axis.XP.rotationDegrees(26 * Mth.sin(step * Mth.PI) * walking * (i == 0 || i == 3 ? 1 : -1)));
-            block(ps, vc, Tex.PLAIN, -2 * U, -9 * U, -2 * U, 2 * U, 0, 2 * U, s.light, i == 1 ? black : white);
-            block(ps, vc, Tex.PLAIN, -2 * U, -12 * U, -2 * U, 2 * U, -9 * U, 2 * U, s.light, 0x4A4038);
-            ps.popPose();
-        }
-        block(ps, vc, Tex.PLAIN, -6 * U, 12 * U, -9 * U, 6 * U, 22 * U, 9 * U, s.light, white);
-        block(ps, vc, Tex.PLAIN, -6.2F * U, 15 * U, -2 * U, 6.2F * U, 22.2F * U, 5 * U, s.light, black);
-        block(ps, vc, Tex.PLAIN, -6.3F * U, 13 * U, -9.2F * U, 1 * U, 20 * U, -5 * U, s.light, black);
-        block(ps, vc, Tex.PLAIN, -2 * U, 11 * U, -7 * U, 2 * U, 12 * U, -1 * U, s.light, pink);
-        ps.pushPose();
-        ps.translate(0, 21 * U, -9 * U);
-        ps.mulPose(Axis.ZP.rotationDegrees(14 * Mth.sin(t * 0.4F)));
-        block(ps, vc, Tex.PLAIN, -0.5F * U, -8 * U, -U, 0.5F * U, 0, 0, s.light, white);
-        block(ps, vc, Tex.PLAIN, -U, -10 * U, -1.5F * U, U, -8 * U, 0.5F * U, s.light, black);
-        ps.popPose();
+        legs(ps, vc, s, 26 * Mth.sin(step * Mth.PI) * walking);
+        trunk(ps, vc, s, 0, 14 * Mth.sin(t * 0.4F));
         // The head follows the last drop down, and nods twice.
         float nod = 26 * (during(t, 95, 99.5F, 2.2F) + during(t, 99.5F, 104, 2.2F)) + 20 * during(t, before + 4, before + 10, 3), high = last(s.room, t), look = -28 * during(t, CROWNED - 8, CROWNED + 2, 3) * (high > 2.2F ? 1 : 0.4F);
         ps.pushPose();
@@ -1015,38 +1024,69 @@ final class SceneMilk extends Scene {
         // Gets a drop of the shake on the nose, and shakes her head.
         ps.mulPose(Axis.ZP.rotationDegrees(20 * Mth.sin((t - WET - 7) * 2.2F) * during(t, WET + 7, WET + 13, 2)));
         if (calf) ps.scale(1.4F, 1.4F, 1.4F);
-        head(ps, vc, s, white, black, pink, t);
+        head(ps, vc, s, t, 30 * Mth.sin(t * 1.1F) * Math.max(during(t, WALKS, WALKS + 18, 4), during(t, 95, before + 14, 4)), true);
         ps.popPose();
         ps.popPose();
     }
 
-    private void head(PoseStack ps, VertexConsumer vc, Set s, int white, int black, int pink, float t) {
-        block(ps, vc, Tex.PLAIN, -4 * U, -4 * U, 0, 4 * U, 4 * U, 6 * U, s.light, black);
-        block(ps, vc, Tex.PLAIN, -1.5F * U, -1 * U, 0.1F * U, 1.5F * U, 4.1F * U, 6.1F * U, s.light, white);
+    private static final int WHITE = 0xF2F2EE, BLACK = 0x2B2A2E, PINK = 0xE8A7A0;
+
+    /** swing: how far the first leg is forwards, in degrees; two go with it, two against it. */
+    private static void legs(PoseStack ps, VertexConsumer vc, Set s, float swing) {
+        for (int i = 0; i < 4; i++) {
+            ps.pushPose();
+            ps.translate((i % 2 == 0 ? 4 : -4) * U, 12 * U, (i < 2 ? 6 : -6) * U);
+            ps.mulPose(Axis.XP.rotationDegrees(swing * (i == 0 || i == 3 ? 1 : -1)));
+            block(ps, vc, Tex.PLAIN, -2 * U, -9 * U, -2 * U, 2 * U, 0, 2 * U, s.light, i == 1 ? BLACK : WHITE);
+            block(ps, vc, Tex.PLAIN, -2 * U, -12 * U, -2 * U, 2 * U, -9 * U, 2 * U, s.light, 0x4A4038);
+            ps.popPose();
+        }
+    }
+
+    /** The body with its patches, the udder and the tail. fat: so many pixels rounder on every side. wag: of the tail, degrees. */
+    private static void trunk(PoseStack ps, VertexConsumer vc, Set s, int fat, float wag) {
+        block(ps, vc, Tex.PLAIN, (-6 - fat) * U, (12 - fat) * U, -9 * U, (6 + fat) * U, 22 * U, 9 * U, s.light, WHITE);
+        block(ps, vc, Tex.PLAIN, (-6.2F - fat) * U, 15 * U, -2 * U, (6.2F + fat) * U, 22.2F * U, 5 * U, s.light, BLACK);
+        block(ps, vc, Tex.PLAIN, (-6.3F - fat) * U, 13 * U, -9.2F * U, 1 * U, 20 * U, -5 * U, s.light, BLACK);
+        block(ps, vc, Tex.PLAIN, -2 * U, (11 - fat) * U, -7 * U, 2 * U, (12 - fat) * U, -1 * U, s.light, PINK);
+        ps.pushPose();
+        ps.translate(0, 21 * U, -9 * U);
+        ps.mulPose(Axis.ZP.rotationDegrees(wag));
+        block(ps, vc, Tex.PLAIN, -0.5F * U, -8 * U, -U, 0.5F * U, 0, 0, s.light, WHITE);
+        block(ps, vc, Tex.PLAIN, -U, -10 * U, -1.5F * U, U, -8 * U, 0.5F * U, s.light, BLACK);
+        ps.popPose();
+    }
+
+    /** ring: how far the bell swings, degrees. flower: whether she has one in her mouth. */
+    private static void head(PoseStack ps, VertexConsumer vc, Set s, float t, float ring, boolean flower) {
+        block(ps, vc, Tex.PLAIN, -4 * U, -4 * U, 0, 4 * U, 4 * U, 6 * U, s.light, BLACK);
+        block(ps, vc, Tex.PLAIN, -1.5F * U, -1 * U, 0.1F * U, 1.5F * U, 4.1F * U, 6.1F * U, s.light, WHITE);
         for (int i = -1; i <= 1 && !s.few; i += 2) {
             block(ps, vc, Tex.PLAIN, (i * 2.8F - 0.8F) * U, 0, 6 * U, (i * 2.8F + 0.8F) * U, 1.4F * U, 6.15F * U, s.light, 0xF6F6F6);
             block(ps, vc, Tex.PLAIN, (i * 2.5F - 0.5F) * U, 0, 6 * U, (i * 2.5F + 0.5F) * U, 1.4F * U, 6.25F * U, s.light, 0x101014);
             block(ps, vc, Tex.PLAIN, (i * 4.5F - 0.5F) * U, 3 * U, 2 * U, (i * 4.5F + 0.5F) * U, 6 * U, 3 * U, s.light, 0xC9C2B2);
-            block(ps, vc, Tex.PLAIN, (i * 5 - 1) * U, 1 * U, 1.5F * U, (i * 5 + 1) * U, 2.6F * U, 2.5F * U, s.light, black);
+            block(ps, vc, Tex.PLAIN, (i * 5 - 1) * U, 1 * U, 1.5F * U, (i * 5 + 1) * U, 2.6F * U, 2.5F * U, s.light, BLACK);
         }
         // Chews: the mouth goes round.
         float chew = Mth.sin(t * 0.8F), down = Mth.cos(t * 0.8F);
         ps.pushPose();
         ps.translate(0.7F * chew * U, -0.35F * Math.max(0, down) * U, 0);
-        block(ps, vc, Tex.PLAIN, -3 * U, -4.2F * U, 4 * U, 3 * U, -1 * U, 8 * U, s.light, pink);
+        block(ps, vc, Tex.PLAIN, -3 * U, -4.2F * U, 4 * U, 3 * U, -1 * U, 8 * U, s.light, PINK);
         block(ps, vc, Tex.PLAIN, -2 * U, -2 * U, 7.9F * U, -1 * U, -1.2F * U, 8.1F * U, s.light, 0x6E3E3C);
         block(ps, vc, Tex.PLAIN, 1 * U, -2 * U, 7.9F * U, 2 * U, -1.2F * U, 8.1F * U, s.light, 0x6E3E3C);
-        ps.translate(2.4F * U, -3.2F * U, 7.6F * U);
-        ps.mulPose(Axis.ZP.rotationDegrees(-22 + 16 * chew));
-        block(ps, vc, Tex.PLAIN, 0, -0.35F * U, 0, 5 * U, 0.35F * U, 0.7F * U, s.light, 0x6DA53A);
-        block(ps, vc, Tex.PLAIN, 5 * U, -1 * U, -0.6F * U, 7 * U, U, 1.3F * U, s.light, 0xFFD62E);
+        if (flower) {
+            ps.translate(2.4F * U, -3.2F * U, 7.6F * U);
+            ps.mulPose(Axis.ZP.rotationDegrees(-22 + 16 * chew));
+            block(ps, vc, Tex.PLAIN, 0, -0.35F * U, 0, 5 * U, 0.35F * U, 0.7F * U, s.light, 0x6DA53A);
+            block(ps, vc, Tex.PLAIN, 5 * U, -1 * U, -0.6F * U, 7 * U, U, 1.3F * U, s.light, 0xFFD62E);
+        }
         ps.popPose();
         if (s.few) return;
         // The bell on its band.
         block(ps, vc, Tex.PLAIN, -4.3F * U, -4.3F * U, 0.4F * U, 4.3F * U, 4.3F * U, 1.6F * U, s.light, 0xC4202C);
         ps.pushPose();
         ps.translate(0, -4.3F * U, 1 * U);
-        ps.mulPose(Axis.ZP.rotationDegrees(30 * Mth.sin(t * 1.1F) * Math.max(during(t, WALKS, WALKS + 18, 4), during(t, 95, before + 14, 4))));
+        ps.mulPose(Axis.ZP.rotationDegrees(ring));
         block(ps, vc, Tex.PLAIN, -1.5F * U, -3 * U, -1.5F * U, 1.5F * U, 0, 1.5F * U, s.light, 0xF2B01E);
         block(ps, vc, Tex.PLAIN, -2 * U, -3.6F * U, -2 * U, 2 * U, -3 * U, 2 * U, s.light, 0xFFD25A);
         ps.popPose();
@@ -1071,10 +1111,14 @@ final class SceneMilk extends Scene {
             float age = s.t - i * STEP - 1;
             if (age < 0 || age > 8) continue;
             walk(i * STEP + 1, s.room, d.rest());
-            for (int j = 0; j < 3; j++) {
-                float[] b = BITS[i * 3 + j];
-                sprite(ps, vc, Tex.PUFF, age / 8, d.x + Mth.sin(b[0]) * (0.12F + 0.03F * age), 0.08F + 0.02F * age * b[1], d.z + Mth.cos(b[0]) * (0.12F + 0.03F * age), 0.09F, s.light, 0xB0D8CBB0);
-            }
+            scuff(ps, vc, s, i, age, d.x, d.z);
+        }
+    }
+
+    private static void scuff(PoseStack ps, VertexConsumer vc, Set s, int step, float age, float x, float z) {
+        for (int j = 0; j < 3; j++) {
+            float[] b = BITS[step * 3 + j];
+            sprite(ps, vc, Tex.PUFF, age / 8, x + Mth.sin(b[0]) * (0.12F + 0.03F * age), 0.08F + 0.02F * age * b[1], z + Mth.cos(b[0]) * (0.12F + 0.03F * age), 0.09F, s.light, 0xB0D8CBB0);
         }
     }
 
@@ -1082,12 +1126,7 @@ final class SceneMilk extends Scene {
 
     /** White mist where the drop hits, and hearts from somebody who knows about milk. */
     private void splashes(PoseStack ps, VertexConsumer vc, Set s) {
-        float age = s.t - HIT;
-        if (age > 0 && age < 9) for (int i = 0; i < (s.few ? 6 : 16); i++) {
-            float[] b = BITS[i];
-            float far = (0.6F + 0.16F * age) * (round(s.room) / 20F);
-            sprite(ps, vc, Tex.PUFF, age / 9, Mth.sin(b[0]) * far, 0.12F + 0.05F * age * b[1], Mth.cos(b[0]) * far, 0.14F, s.light, 0xE0FFFFFF);
-        }
+        mist(ps, vc, s, s.t - HIT);
         // The statue is polished.
         for (int i = 0; i < 4 && !s.few; i++) {
             float k = (s.t - POSES - 2 - 1.5F * i) / 5;
@@ -1100,8 +1139,16 @@ final class SceneMilk extends Scene {
         }
     }
 
+    private static void mist(PoseStack ps, VertexConsumer vc, Set s, float age) {
+        if (age > 0 && age < 9) for (int i = 0; i < (s.few ? 6 : 16); i++) {
+            float[] b = BITS[i];
+            float far = (0.6F + 0.16F * age) * (round(s.room) / 20F);
+            sprite(ps, vc, Tex.PUFF, age / 9, Mth.sin(b[0]) * far, 0.12F + 0.05F * age * b[1], Mth.cos(b[0]) * far, 0.14F, s.light, 0xE0FFFFFF);
+        }
+    }
+
     /** Whatever stays behind goes the way things go in this game: in a small white cloud. */
-    private void poof(PoseStack ps, VertexConsumer vc, Set s, float at, float x, float y, float z, float half) {
+    private static void poof(PoseStack ps, VertexConsumer vc, Set s, float at, float x, float y, float z, float half) {
         float age = s.t - at;
         if (age <= 0 || age >= 9) return;
         for (int i = 0; i < (s.few ? 6 : 14); i++) {
@@ -1138,12 +1185,19 @@ final class SceneMilk extends Scene {
     @Override void shine(PoseStack ps, VertexConsumer vc, Set s, float unit, float strength) {
         if (!big) return;
         float hit = s.t < HIT ? 0 : (float) Math.exp(-(s.t - HIT) * 0.45F), worn = s.t < CROWNED ? 0 : (float) Math.exp(-(s.t - CROWNED) * 0.35F);
-        Glow.pool(ps, vc, 1 + 1.6F * Flow.out((s.t - HIT) / 6), 0xDCE8FF, 0.7F * hit * strength);
+        flash(ps, vc, s.t - HIT, hit, unit, strength);
+        ps.pushPose();
+        ps.translate(0, 2.05F, 0);
+        Glow.add(ps, vc, unit * 0.9F, 0xE8F0FF, 0.8F * worn * strength);
+        ps.popPose();
+    }
+
+    /** Of the blow. age: since then, hit: how bright it still is. */
+    private static void flash(PoseStack ps, VertexConsumer vc, float age, float hit, float unit, float strength) {
+        Glow.pool(ps, vc, 1 + 1.6F * Flow.out(age / 6), 0xDCE8FF, 0.7F * hit * strength);
         ps.pushPose();
         ps.translate(0, 0.5F, 0);
-        Glow.add(ps, vc, unit * (1.6F + 1.2F * Flow.out((s.t - HIT) / 5)), 0xE8F0FF, 0.8F * hit * strength);
-        ps.translate(0, 1.55F, 0);
-        Glow.add(ps, vc, unit * 0.9F, 0xE8F0FF, 0.8F * worn * strength);
+        Glow.add(ps, vc, unit * (1.6F + 1.2F * Flow.out(age / 5)), 0xE8F0FF, 0.8F * hit * strength);
         ps.popPose();
     }
 
@@ -1191,6 +1245,559 @@ final class SceneMilk extends Scene {
         if (t == WET + 7) at.play(SoundEvents.NOTE_BLOCK_COW_BELL, 0.4F, 1.3F);
         if (t == before + 24) at.play(SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, 0.6F, 1.4F);
         if (t == before + after - 14) at.play(SoundEvents.CHICKEN_EGG, 0.4F, 1.2F);
+    }
+
+    // ---- the way out --------------------------------------------------------------------------------
+
+    /** The other half of the joke: the same bucket, but this time every gulp takes a part of whoever drinks. What is left is a moustache of milk, and it walks away. */
+    private final class Vanish extends Exit {
+        /** Out from behind the back; a look at what is left, before the last gulp; the bucket is crushed twice, thrown away and lands; the burp, and off somebody goes. */
+        private static final int PULLS = 3, LOOKS = 18, CRUSHED = 32, AGAIN = 34, TOSSED = 36, LANDS = 41, BELCH = 43, GOES = 44;
+        private static final int[] GULPS = {10, 15, 26};
+
+        Vanish() { super(SceneMilk.this, 40, 28); }
+
+        @Override float lamp(float t, Room room, Vector3f at) { return super.lamp(t, room, at) * 1.2F; }
+
+        @Override float far() { return SceneMilk.this.far(); }
+
+        @Override float wide() { return SceneMilk.this.wide(); }
+
+        /** The swallow of this moment, 1 when it begins. */
+        private static float swallow(float t) {
+            float g = 0;
+            for (int at : GULPS) if (t >= at) g = wobble(t, at, 1.4F, 0.45F);
+            return g * (1 - part(t, GULPS[2] + 3, GULPS[2] + 6));
+        }
+
+        /** How much of the milk is gone, 0 to 1. */
+        private static float drunk(float t) { return (ease(t, GULPS[0], GULPS[0] + 3) + ease(t, GULPS[1], GULPS[1] + 3) + ease(t, GULPS[2], CRUSHED - 1)) / 3; }
+
+        private static float looks(float t) { return during(t, LOOKS, GULPS[2] + 0.5F, 2); }
+
+        @Override void figure(float t, Room room, Doll d) {
+            float back = during(t, 0.5F, 7, 3), up = ease(t, 5, 9), look = looks(t), g = swallow(t), tip = ease(t, 7, 10) * (1 - look) * (1 - ease(t, 30, 34));
+            d.gone = t >= GULPS[2] + 6;
+            d.pivot = 0.7F;
+            // The hand goes behind the back, with a little dip, and comes round with the bucket.
+            d.yaw = 20 * back;
+            d.st.rightSwing = 46 * back * (1 - up) - 112 * up;
+            d.st.leftSwing = -112 * up;
+            d.st.headYaw = -16 * back;
+            d.pitch = -9 * tip;
+            d.squash(0.07F * during(t, 1, 6, 2.5F) + 0.05F * g - 0.04F * tip);
+            // Only the head is left: it looks for the rest, and then at whoever watches.
+            float down = during(t, LOOKS + 1, LOOKS + 5, 1.8F), well = during(t, LOOKS + 4, GULPS[2] + 0.5F, 1.8F);
+            d.st.headPitch = -26 * tip - 7 * g * tip + 27 * down - 5 * well;
+            d.st.headTilt = 15 * well;
+            // Without legs one hangs in the air, or so it looks.
+            d.y += 0.04F * Mth.sin((t - GULPS[0]) * 0.8F) * during(t, GULPS[0] + 3, GULPS[2] + 6, 4);
+            belch(t, d);
+            d.motion = (c, p) -> {
+                float at = switch (c.limb) {
+                    case RIGHT_LEG, LEFT_LEG -> GULPS[0] + 1 + 2.4F * (1 - c.y / 12);
+                    case BODY -> GULPS[1] + 0.5F + 1.8F * (1 - c.y / 12);
+                    // From the shoulder on, so that the hands hold the bucket as long as they can.
+                    case RIGHT_ARM, LEFT_ARM -> GULPS[1] + 1.5F + 1.8F * (c.y + 2) / 12;
+                    default -> GULPS[2] + 1 + 2.4F * -c.y / 8;
+                } + c.r1 * 0.9F;
+                float k = (t - at) / 2.2F;
+                if (k < -1) return;
+                // Next to a gap the cubes have to be closed on all sides, and any turn does that.
+                p.spin = 0.0001F;
+                p.white = Flow.smooth((k + 0.5F) / 0.7F);
+                if (k <= 0) return;
+                p.spin += 0.9F * k * (c.r2 - 0.5F);
+                p.size = k >= 1 ? 0 : (1 + 0.3F * Mth.sin(k * Mth.PI)) * (1 - Flow.in(k));
+                p.dx = (c.limb.px + c.x) * 0.22F * k;
+                p.dy = -3 * k * k * c.r3;
+                p.dz = c.z * 0.3F * k;
+            };
+        }
+
+        /** Swells, holds, and out it comes: also of somebody who can't be seen. */
+        private void belch(float t, Doll d) {
+            float swell = ease(t, BELCH - 3, BELCH) * (t < BELCH ? 1 : 0), burp = wobble(t, BELCH, 1.05F, 0.42F);
+            d.st.headPitch += -16 * swell + 20 * burp;
+            d.y += 0.04F * swell + 0.09F * Math.max(0, burp);
+        }
+
+        /** Where whoever is not there any more is. They leave to the side, step by step. */
+        private void ghost(float t, Room room, Doll d) {
+            if (t < before) { figure(t, room, d); return; }
+            float n = Math.max(0, (t - GOES) / STEP), i = (int) n, each = Mth.clamp((room.left() - 0.5F) / 6, 0, 0.42F);
+            d.pivot = 0.7F;
+            d.yaw = 74 * ease(t, GOES - 1, GOES + 2);
+            d.x = each * (i + Flow.smooth(n - i));
+            d.z = 0.25F * d.x * Mth.clamp(room.front() - 1, 0, 1);
+            d.y = 0.06F * Math.abs(Mth.sin(n * Mth.PI));
+            belch(t, d);
+        }
+
+        @Override void camera(float t, Room room, Cam c) {
+            float close = ease(t, 4, 14);
+            c.y = 0.1F * close;
+            c.near = 1 - 0.12F * close + 0.08F * ease(t, TOSSED - 2, LANDS);
+            c.x = 0.15F * ease(t, GOES, GOES + 8);
+            c.shake = t < BELCH ? 0 : 0.03F * (float) Math.exp(-(t - BELCH) * 0.4F);
+        }
+
+        @Override void ground(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t, there = 1 - ease(t, GULPS[2] + 1, GULPS[2] + 5), stands = ease(t, GULPS[0] + 2, GULPS[0] + 5), fade = 1 - ease(t, before + 14, before + after - 2);
+            if (there > 0) Ground.shadow(ps, vc, 0, 0, 0.3F * there, 0.3F * there, 0, s.light);
+            Doll d = new Doll();
+            ps.pushPose();
+            ps.translate(0, Ground.OVER, 0);
+            for (int i = -2; i < 5; i++) {
+                if (i >= 0) ghost(GOES + STEP * (i + 1), s.room, d.rest());
+                if (i < 0 ? stands > 0 : t >= GOES + STEP * i + 2) print(ps, vc, s, d, 0.002F * (i + 2), i % 2 == 0 ? 0.125F : -0.125F, (i < 0 ? stands : 1) * fade);
+            }
+            ps.popPose();
+        }
+
+        @Override void solid(PoseStack ps, VertexConsumer vc, Set s) {
+            Doll d = new Doll();
+            ghost(s.t, s.room, d);
+            motes(ps, vc, s, d);
+            vessel(ps, vc, s);
+            swallowed(ps, vc, s);
+            floats(ps, vc, s, d);
+        }
+
+        /** The effect comes with the first gulp: a burst round what has just gone, and then small pieces that go up round somebody one can't see. */
+        private void motes(PoseStack ps, VertexConsumer vc, Set s, Doll d) {
+            float t = s.t, jump = Math.max(0, wobble(t, BELCH, 0.7F, 0.25F)), fade = 1 - part(t, before + 15, before + 20);
+            Parts.airy = true;
+            for (int i = 0; i < (s.few ? 7 : 14); i++) {
+                float[] b = BITS[i];
+                float life = 14 + 8 * b[1], k = (b[2] + t / life) % 1, born = t - k * life, turn = b[0] + k * 5, r = 0.32F + 0.12F * b[3] + 0.3F * jump;
+                if (born < GULPS[0] + 1) continue;
+                mote(ps, vc, i, d.x + Mth.sin(turn) * r, 0.2F + 1.75F * k + 0.25F * jump * b[4], d.z + Mth.cos(turn) * r, U * (k < 0.15F || k > 0.85F ? 0.5F : 0.9F) * fade);
+            }
+            for (int g = 0; g < 3; g++) for (int i = 0; i < (s.few ? 5 : 10); i++) {
+                float[] b = BITS[i + g * 10];
+                float k = (t - GULPS[g] - 2 - 2 * b[4]) / (6 + 3 * b[1]), r = (g == 1 ? 0.35F : 0.22F) + 0.4F * Flow.out(k);
+                if (k > 0 && k < 1) mote(ps, vc, i, Mth.sin(b[0]) * r, (g == 0 ? 0.1F + 0.6F * b[3] : g == 1 ? 0.75F + 0.6F * b[3] : 1.42F + 0.4F * b[3]) + 0.35F * k, Mth.cos(b[0]) * r, U * 0.9F * (1 - k * k));
+            }
+            Parts.airy = false;
+        }
+
+        private static void mote(PoseStack ps, VertexConsumer vc, int i, float x, float y, float z, float half) {
+            if (half > 0.004F) Parts.box(ps, vc, x - half, y - half, z - half, x + half, y + half, z + half, Parts.BRIGHT, potion(i));
+        }
+
+        private void vessel(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t, size = Flow.pop(part(t, PULLS, PULLS + 3)) * (1 - part(t, before + after - 10, before + after - 8));
+            if (size <= 0.02F) return;
+            int dent = t < CRUSHED ? 0 : t < AGAIN ? 1 : 2;
+            ps.pushPose();
+            if (t < TOSSED) {
+                float lifted = ease(t, 5, 9), low = Math.max(looks(t), ease(t, CRUSHED - 4, CRUSHED - 1)), wind = ease(t, TOSSED - 2, TOSSED), turn = -(52 * ease(t, 7, 10) + 62 * drunk(t) + 6 * swallow(t));
+                Vector3f one = hand(s.doll, false), two = new Vector3f();
+                one.add(0, -0.62F, 0);
+                sip(s.doll, turn, two);
+                // Down before the chest: so one sees who is drinking there, and later that nobody is.
+                two.lerp(new Vector3f(0, t < GULPS[2] ? 0.4F : 0.62F, 0.46F), low);
+                turn = Mth.lerp(low, turn, -16);
+                two.add(-0.25F * wind, 0.1F * wind, 0.1F * wind);
+                one.lerp(two, lifted);
+                ps.translate(one.x, one.y, one.z);
+                ps.mulPose(Axis.XP.rotationDegrees(turn + 30 * wind));
+                // Two hands that are not there press it flat.
+                float press = wobble(t, CRUSHED, 1.8F, 0.6F) + wobble(t, AGAIN, 1.8F, 0.6F), held = 0.16F * (part(t, CRUSHED - 2, CRUSHED) * (t < CRUSHED ? 1 : 0) + part(t, AGAIN - 1, AGAIN) * (t >= CRUSHED && t < AGAIN ? 1 : 0)), squeeze = 0.2F * swallow(t) + 0.2F * press + held;
+                ps.scale((1 + squeeze * 0.6F) * size, (1 - squeeze) * size, (1 + squeeze * 0.6F) * size);
+            } else {
+                thrown(ps, s.room, t - TOSSED);
+                ps.scale(size, size, size);
+            }
+            dented(ps, vc, s.light, 1 - drunk(t), dent);
+            ps.popPose();
+        }
+
+        /** Over a shoulder that is not there: a bow, a clang, two jumps, and it rocks. */
+        private void thrown(PoseStack ps, Room room, float age) {
+            float first = LANDS - TOSSED, k = Math.min(1, age / first), on = Flow.out((age - first) / 10);
+            float x = Mth.lerp(k, -0.25F, -aside(room) + 0.12F) - 0.12F * on, z = Mth.lerp(k, 0.56F, -behind(room));
+            float rock = age > first ? 24 * wobble(age, first, 1.1F, 0.22F) : 0;
+            float y = 0.72F * (1 - k) + 4 * k * (1 - k) * 1.3F + hop(age, first, first + 6, 0.36F) + hop(age, first + 6, first + 10, 0.1F);
+            ps.translate(x, y + 2 * U + 5 * U * Mth.sin(Math.abs(rock) * Mth.DEG_TO_RAD), z);
+            ps.mulPose(Axis.YP.rotationDegrees(38 * k));
+            ps.mulPose(Axis.XP.rotationDegrees(14 * (1 - k) - 360 * k));
+            // It has a flat bottom now: it lands on it and dances like a lid.
+            ps.mulPose(Axis.ZP.rotationDegrees(rock));
+            ps.translate(0, -2 * U, 0);
+        }
+
+        /** The bucket as it is, or pressed together once or twice: wider and lower each time, and crooked. */
+        private static void dented(PoseStack ps, VertexConsumer vc, int light, float full, int dent) {
+            if (dent == 0) { pail(ps, vc, light, full); return; }
+            boolean flat = dent == 2;
+            float a = (flat ? 2 : 3) * U, b = (flat ? 4 : 6) * U;
+            float under = (flat ? 6 : 4) * U;
+            block(ps, vc, METAL, -under, 0, -under, under, U, under, light, DARK, STEEL, DARK);
+            frame(ps, vc, flat ? 6 : 4, U, a, light, STEEL, IRON, STEEL);
+            ps.pushPose();
+            ps.translate((flat ? -1 : 1) * U, 0, flat ? U : 0);
+            frame(ps, vc, 5, a, b, light, 0xF4F4F4, IRON, STEEL);
+            // The handle has fallen over.
+            block(ps, vc, METAL, -6 * U, b, 2 * U, 6 * U, b + U, 3 * U, light, STEEL, DARK, 0x5E6066);
+            for (int i = -1; i <= 1; i += 2) block(ps, vc, METAL, i * 5.5F * U - U / 2, b, -2 * U, i * 5.5F * U + U / 2, b + U, 2 * U, light, DARK, DARK, 0x5E6066);
+            ps.popPose();
+        }
+
+        /** The last gulp goes down where a neck used to be, and what is still in the bucket jumps out of it when it is crushed. */
+        private void swallowed(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t;
+            for (int i = 0; i < 4; i++) {
+                float k = (t - GULPS[2] - 1.6F * i) / 5;
+                if (k > 0 && k < 1) bit(ps, vc, 0, 1.46F - 0.75F * k * k, 0.03F, U * 1.7F * (1 - k * k * k), 0, s.light);
+            }
+            for (int i = 0; i < 8; i++) {
+                float[] b = BITS[i];
+                float k = (t - (i < 5 ? CRUSHED : AGAIN)) / 6;
+                if (k > 0 && k < 1) bit(ps, vc, Mth.sin(b[0]) * 0.45F * k, 1.1F + 4 * k * (1 - k) * (0.25F + 0.25F * b[1]) - 1.1F * k * k, 0.5F + Mth.cos(b[0]) * 0.35F * k, U * 0.7F, k * 5, s.light);
+            }
+        }
+
+        /** The moustache: grown under the bucket, and the last one can see of whoever wears it. */
+        private void floats(PoseStack ps, VertexConsumer vc, Set s, Doll d) {
+            float t = s.t, off = t - before - 17;
+            if (t < GULPS[1] || off > 7) return;
+            ps.pushPose();
+            d.limb(ps, Skin.Limb.HEAD);
+            float jump = wobble(t, BELCH, 1.3F, 0.35F);
+            ps.translate(0, 2.5F * S + 0.05F * jump, 4.5F * S);
+            if (off > 0) { ps.translate(0, 0.09F * off - 0.045F * off * off, 0); ps.mulPose(Axis.XP.rotationDegrees(off * 30)); }
+            ps.mulPose(Axis.ZP.rotationDegrees(14 * jump));
+            lips(ps, vc, s, 1);
+            // With nobody behind it there has to be more of it.
+            if (t > GULPS[2] + 3) {
+                lip(ps, vc, s, 0, 0.5F, 2, 1.5F);
+                lip(ps, vc, s, 3, 0.5F, 4, 1.5F);
+            }
+            ps.popPose();
+        }
+
+        @Override void soft(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t, age = t - BELCH;
+            // Out of nowhere: a small cloud, and the bubble of the entrance.
+            if (age > 0) {
+                for (int i = 0; i < 5; i++) {
+                    float[] b = BITS[i + 8];
+                    float k = age / (7 + 3 * b[1]);
+                    if (k < 1) sprite(ps, vc, Tex.PUFF, k, -0.12F - (0.15F + 0.4F * b[2]) * Flow.out(k), 1.52F + (0.1F + 0.45F * b[3]) * Flow.out(k), 0.34F + 0.2F * b[4] * k, 0.07F + 0.06F * k, s.light, 0xF0E8E4FF);
+                }
+                float pops = 9, up = part(age, 1, pops);
+                ps.pushPose();
+                ps.translate(0.05F * Mth.sin(t * 0.9F) - 0.2F * up, 1.5F + 0.55F * up * up, 0.4F + 0.2F * Flow.out(age / 5));
+                if (age < pops) sprite(ps, vc, Tex.BUBBLE, 0, 0, 0, 0, 0.17F * Flow.pop(part(age, 0, 4)), s.light, 0xFFFFFFFF);
+                else if (age < pops + 5) sprite(ps, vc, Tex.POP, (age - pops) / 5, 0, 0, 0, 0.22F, s.light, 0xFFFFFFFF);
+                ps.popPose();
+            }
+            Doll d = new Doll();
+            for (int i = 0; i < 5; i++) {
+                float since = t - GOES - STEP * i - 2;
+                if (since < 0 || since > 8) continue;
+                ghost(GOES + STEP * (i + 1), s.room, d.rest());
+                scuff(ps, vc, s, i, since, d.x, d.z);
+            }
+            poof(ps, vc, s, before + after - 11, -aside(s.room), 0.2F, -behind(s.room), 0.3F);
+        }
+
+        @Override void sound(int t, Room room, Noise.At at) {
+            if (t == PULLS) at.play(SoundEvents.ARMOR_EQUIP_LEATHER, 0.7F, 1.2F);
+            if (t == 6) at.play(SoundEvents.CHAIN_HIT, 0.5F, 1.5F);
+            for (int i = 0; i < 3; i++) {
+                if (t == GULPS[i]) at.play(SoundEvents.GENERIC_DRINK, 1, 0.8F + 0.15F * i);
+                if (t == GULPS[i] + 2) at.play(SoundEvents.ILLUSIONER_MIRROR_MOVE, 0.35F, 1.3F + 0.2F * i);
+            }
+            if (t == LOOKS + 5) at.play(SoundEvents.VILLAGER_NO, 0.35F, 1.4F);
+            if (t == CRUSHED) at.play(SoundEvents.ANVIL_LAND, 0.2F, 1.9F);
+            if (t == AGAIN) at.play(SoundEvents.CHAIN_BREAK, 0.8F, 0.8F);
+            if (t == TOSSED) at.play(SoundEvents.PLAYER_ATTACK_SWEEP, 0.4F, 1.4F);
+            if (t == BELCH) at.play(SoundEvents.PLAYER_BURP, 1, 0.8F);
+            if (t == BELCH + 9) at.play(SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, 0.8F, 1.1F);
+            if (t == LANDS) at.play(SoundEvents.ANVIL_LAND, 0.22F, 1.7F);
+            if (t == LANDS + 6) at.play(SoundEvents.CHAIN_FALL, 0.7F, 1.3F);
+            if (t >= GOES + 2 && (t - GOES - 2) % STEP == 0 && t < GOES + 5 * STEP) at.play(SoundEvents.GRASS_STEP, 0.7F, 1.1F + 0.1F * (t % 2));
+            if (t == before + 17) at.play(SoundEvents.ITEM_PICKUP, 0.4F, 1.8F);
+        }
+    }
+
+    /** The huge drop once more, but now somebody stands under it: a crown, a statue that says goodbye, and both melt into the puddle. The milk goes back to where it came from: into the cow. */
+    private final class Melt extends Exit {
+        /** A first drop on the head; the large one lets go and hits; the statue greets, melts and has sunk; one hand comes up again and waves. STOOD: so long the crown stands. */
+        private static final int DRIPS = 4, LETS = 13, HITS = 20, GREETS = 22, STOOD = 32, MELTS = 32, SUNK = 44;
+        /** The cow comes, puts her head down, takes three gulps, and looks up. */
+        private static final int COMES = 30, BENDS = 41, UP = 55;
+        private static final int[] SLURPS = {45, 49, 53};
+        private static final float[] CIRCLES = {HIT + 2, HIT + 8, 55};
+
+        Melt() { super(SceneMilk.this, 52, 28); }
+
+        @Override float lamp(float t, Room room, Vector3f at) { return super.lamp(t, room, at) * 1.2F; }
+
+        @Override float far() { return SceneMilk.this.far(); }
+
+        @Override float wide() { return SceneMilk.this.wide(); }
+
+        /** Drop, crown and puddle are those of the entrance, only faster: the moment there for a moment here. */
+        private static float then(float t) {
+            if (t < LETS) return SNAPS - (LETS - t) * 1.4F;
+            if (t < HITS) return SNAPS + (t - LETS) * (HIT - SNAPS) / (HITS - LETS);
+            if (t < STOOD - 4) return HIT + t - HITS;
+            return t < STOOD ? HIT + 8 + (t - STOOD + 4) * (STILL - 8) / 4F : HIT + STILL + t - STOOD;
+        }
+
+        /** Half of the drop, in pixels. Under a low roof there is not much room between it and the head. */
+        private static int size(Room room) { return room.roofed() ? Mth.clamp(Math.round((room.up() - 1.95F) * 8), 3, 7) : 9; }
+
+        private static float dropped(Room room, float t) {
+            float r = size(room) * U, a = then(t), hangs = Math.max(1.95F + r, from(room) - (0.28F + r) * Flow.out(part(a, 13, 23)) - 0.35F * ease(a, 14, SNAPS)), k = part(a, FALLS, HIT);
+            return Mth.lerp(k * k, hangs, r);
+        }
+
+        @Override void figure(float t, Room room, Doll d) {
+            d.pivot = 0.7F;
+            if (t < HITS) {
+                // Something wet on the head. What is that up there? Oh.
+                float wet = wobble(t, DRIPS, 1.5F, 0.6F), up = ease(t, DRIPS + 2, DRIPS + 6), oh = ease(t, LETS, LETS + 3);
+                float low = dropped(room, t) - size(room) * U * 1.1F, under = Mth.clamp(1 - low / 1.9F, 0, 0.55F);
+                d.squash(Math.max(0.09F * wet * (1 - up) + 0.1F * oh, under));
+                d.st.headPitch = 10 * wet * (1 - up) - 36 * up * (1 - part(t, HITS - 3, HITS));
+                d.pitch = -7 * up * (1 - oh);
+                // The hand over the eyes, and then both up, as if that would help.
+                d.st.rightSwing = Mth.lerp(oh, -146 * up, -165);
+                d.st.lift = 30 * up * (1 - oh) + 12 * oh;
+                d.st.leftSwing = -165 * oh;
+                d.st.leftOut = 12 * oh;
+                float edge = dropped(room, t);
+                if (under <= 0) return;
+                float[][] high = heights(d);
+                d.motion = (c, p) -> { float[] h = high[c.limb.ordinal()]; p.white = Flow.smooth((h[0] + h[1] * c.x + h[2] * c.y + h[3] * c.z - edge + 0.3F) / 0.2F); };
+                return;
+            }
+            d.gone = t >= SUNK;
+            d.white = 1;
+            // Pressed flat, up again, too far, and there it stands like the statue of the entrance.
+            float pose = Flow.pop(part(t, GREETS, GREETS + 6)), m = part(t, MELTS, SUNK), wave = Mth.sin((t - MELTS) * 1.15F) * during(t, MELTS - 2, SUNK + 2, 4);
+            d.squash(0.55F * (1 - Flow.pop(part(t, HITS + 0.5F, GREETS + 5))));
+            d.st.rightSwing = -165 * (1 - part(t, HITS, GREETS + 1));
+            d.st.leftSwing = -165 * (1 - part(t, HITS, GREETS + 1)) + 16 * pose;
+            d.st.lift = 12 + 128 * pose + 17 * wave;
+            d.st.leftOut = 12 + 42 * pose - 24 * m;
+            d.st.headPitch = -14 * pose + 16 * m;
+            d.st.headYaw = 16 * pose;
+            d.st.headTilt = -16 * m;
+            d.st.rightApart = d.st.leftApart = 9 * pose;
+            d.pitch = -6 * pose * (1 - m);
+            // Like ice cream in the sun: down into itself, and wider and wider.
+            d.roll = -9 * m;
+            d.y = -2.25F * (0.2F * m + 0.8F * m * m);
+            d.sx *= 1 + 0.45F * m;
+            d.sz *= 1 + 0.45F * m;
+        }
+
+        @Override void cut(PoseStack ps, Set s) { if (s.doll.y < -0.001F) Cut.keep(ps, 0, 1, 0, 0); }
+
+        @Override void camera(float t, Room room, Cam c) {
+            float up = during(t, 3, HITS + 2, 7), above = during(t, HITS, MELTS + 6, 7), cow = ease(t, BENDS, BENDS + 8);
+            c.y = (room.roofed() ? 0.15F : 0.55F) * up + (room.roofed() ? 0.4F : 0.7F) * above - 0.3F * cow;
+            c.x = (calf(room) ? 0.1F : 0.75F) * cow;
+            c.near = 1 + 0.16F * ease(t, 3, 12) - 0.1F * ease(t, HITS + 2, MELTS) - 0.18F * cow;
+            c.shake = t < HITS ? 0 : 0.12F * (float) Math.exp(-(t - HITS) * 0.3F);
+        }
+
+        // ---- the milk
+
+        /** How much of the puddle is still there: three gulps. */
+        private static float left(float t) {
+            float l = 1;
+            for (int i = 0; i < 3; i++) l -= (i == 2 ? 0.3F : 0.35F) * Flow.smooth(part(t, SLURPS[i], SLURPS[i] + 3));
+            return Math.max(0, l);
+        }
+
+        @Override void ground(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t, a = then(t);
+            if (t < HITS) {
+                Ground.shadow(ps, vc, 0, 0, 0.3F, 0.3F, 0, s.light);
+                // It gets dark before one knows why.
+                float r = size(s.room) * U * 1.7F * part(t, 2, LETS);
+                Ground.shadow(ps, vc, 0, 0, r, r, 0.4F * dropped(s.room, t), s.light);
+                return;
+            }
+            float left = left(t);
+            if (left <= 0.01F) return;
+            float[] at = muzzle(s.room);
+            ps.pushPose();
+            ps.translate(at[0] * (1 - left), 0, at[1] * (1 - left));
+            puddle(ps, vc, s, a, reach(Math.min(a, 90), s.room) * left, CIRCLES);
+            ps.popPose();
+        }
+
+        @Override void solid(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t, a = then(t), tear = part(t, 0, DRIPS);
+            if (t < DRIPS) bit(ps, vc, 0, Mth.lerp(tear * tear, Math.min(s.room.up(), 3.4F), 1.92F), 0, U, 0, s.light);
+            else splat(ps, vc, s, t - DRIPS, 0, 1.92F, 0, 5, 0.3F);
+            SceneMilk.drop(ps, vc, s, a, size(s.room), dropped(s.room, t));
+            if (t >= HITS) {
+                if (t < SLURPS[0]) pool(ps, vc, s, a);
+                // It falls in twice as fast as it does in the entrance.
+                crown(ps, vc, s, a - HIT + Math.max(0, t - STOOD));
+                blow(ps, vc, s, t - HITS);
+                // The statue itself: under the milk there is still somebody, but only until it melts.
+                if (t < SUNK) coat(ps, vc, s, RISES);
+                mound(ps, vc, s);
+                bye(ps, vc, s);
+            }
+            cow(ps, vc, s);
+        }
+
+        /** Something small falls on something: a few drops jump. */
+        private static void splat(PoseStack ps, VertexConsumer vc, Set s, float age, float x, float y, float z, int n, float far) {
+            for (int i = 0; i < n; i++) {
+                float[] b = BITS[i];
+                float k = age / (5 + 3 * b[1]), d = far * k * (0.6F + 0.6F * b[2]);
+                if (k > 0 && k < 1) bit(ps, vc, x + Mth.sin(b[0]) * d, y + 4 * k * (1 - k) * 0.22F * (0.6F + b[3]) - 0.2F * k * k, z + Mth.cos(b[0]) * d, U * 0.6F, 0, s.light);
+            }
+        }
+
+        /** What has run off already lies round the feet, in steps, and gets wider and flatter. */
+        private void mound(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t, m = part(t, MELTS, SUNK);
+            int high = Math.round(10 * ease(t, MELTS - 1, MELTS + 6) * (1 - ease(t, SUNK - 5, SUNK + 2))), wide = Math.round(Math.min(tiles(s.room) * 4, 7 + 11 * m));
+            for (int i = 0; i < high; i += 2) {
+                float k = i / 10F;
+                storey(ps, vc, Math.round(wide * (1 - 0.62F * Mth.sqrt(k))), i * U, Math.min(high, i + 2) * U, s.light, 0.75F * (1 - k));
+            }
+            // Runs down the statue and drips from its arm and chin.
+            for (int i = 0; i < 10; i++) {
+                float[] b = BITS[i];
+                float k = (t - MELTS + 2 - 1.1F * i) / 4.5F, top = Math.max(0.2F, 1.5F + s.doll.y * 0.9F);
+                if (k > 0 && k < 1) bit(ps, vc, (b[2] - 0.5F) * 1.1F, top * (1 - k * k) + U, 0.15F + 0.3F * b[3], U * (0.9F + 0.5F * b[4]), 0, s.light);
+            }
+        }
+
+        /** Where the statue has gone down one hand comes up again and waves, until the cow has drunk the ground away under it. */
+        private void bye(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t, up = Flow.pop(part(t, SUNK - 1, SUNK + 3)) * (1 - Flow.in(part(t, SLURPS[1], before)));
+            if (t < SUNK - 1 || up <= 0.01F) return;
+            // It is drawn along with the puddle, and leans back against it.
+            float size = calf(s.room) ? 0.7F : 1, a = (calf(s.room) ? 2 : 2.5F) * U, left = left(t);
+            float[] to = muzzle(s.room);
+            ps.pushPose();
+            ps.translate(Mth.lerp(left, to[0], calf(s.room) ? -0.35F : -0.25F), 0, Mth.lerp(left, to[1], 0.1F));
+            storey(ps, vc, Math.round(5 * size), 0, U, s.light, 0.7F);
+            storey(ps, vc, Math.round(4 * size), U, 2 * U, s.light, 0.3F);
+            Cut.keep(ps, 0, 1, 0, 0);
+            ps.mulPose(Axis.ZP.rotationDegrees(20 * Mth.sin((t - SUNK) * 1.7F) + 22 * during(t, SLURPS[0], SLURPS[0] + 3.5F, 1.5F) + 30 * part(t, SLURPS[1], SLURPS[1] + 2)));
+            milk(ps, vc, -a, -4 * U, -a, a, 13 * U * up * size, a, s.light, 0.5F);
+            Cut.off();
+            ps.popPose();
+        }
+
+        // ---- the cow
+
+        /** Where she stands in the end, how far she is turned there, and how large she is. Without any room at the side the place in the middle is free by now. */
+        private static float[] place(Room room) {
+            if (!calf(room)) return new float[] {2.15F, -0.75F, -58, 1};
+            return visits(room) ? new float[] {room.left() - 0.4F, -0.3F, -58, 0.5F} : new float[] {0.1F, -Mth.clamp(room.back() - 0.45F, 0, 0.3F), -14, 0.5F};
+        }
+
+        /** Where her way begins, on the left. */
+        private static float comes(Room room) { return Math.min(4.9F, room.left() - 0.6F); }
+
+        /** Where her mouth is when she drinks. */
+        private static float[] muzzle(Room room) {
+            float[] p = place(room);
+            float a = p[2] * Mth.DEG_TO_RAD, far = 1.02F * p[3];
+            return new float[] {p[0] + Mth.sin(a) * far, p[1] + Mth.cos(a) * far};
+        }
+
+        private void cow(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t, end = before + after - 9;
+            boolean calf = calf(s.room);
+            float from = calf ? BENDS - 3 : COMES;
+            if (t < from || t >= end) return;
+            float[] p = place(s.room);
+            float step = calf ? 3 : Mth.clamp((t - COMES) / 3.5F, 0, 3), on = ((int) step + Flow.smooth(step - (int) step)) / 3, walking = step < 3 ? 1 : 0;
+            float size = p[3] * Flow.pop(part(t, from, from + 5)) * (1 - Flow.in(part(t, end - 2, end))), yaw = Mth.lerp(ease(on, 0.6F, 1), calf ? p[2] : -90, p[2]);
+            int fat = 0;
+            float bulge = 0;
+            for (int at : SLURPS) if (t >= at + 1.5F) { fat++; bulge = wobble(t, at + 1.5F, 1.2F, 0.35F); }
+            float down = ease(t, BENDS, BENDS + 3.5F) * (1 - ease(t, UP, UP + 3)), sips = 0;
+            for (int at : SLURPS) sips += during(t, at - 0.5F, at + 3, 1.5F);
+            ps.pushPose();
+            ps.translate(Mth.lerp(on, comes(s.room), p[0]), 0.07F * Math.abs(Mth.sin(step * Mth.PI)) * walking, p[1]);
+            ps.mulPose(Axis.YP.rotationDegrees(yaw));
+            ps.scale(size * (1 + 0.07F * bulge), size * (1 - 0.05F * bulge), size);
+            legs(ps, vc, s, 26 * Mth.sin(step * Mth.PI) * walking);
+            trunk(ps, vc, s, fat, 14 * Mth.sin(t * 0.4F) + 30 * during(t, UP, before + 12, 3) * Mth.sin(t * 1.3F));
+            // The neck goes down to the ground, and the head hangs on its end.
+            float bow = 62 * down * Mth.DEG_TO_RAD, neck = 9 * down;
+            if (down > 0.05F) {
+                ps.pushPose();
+                ps.translate(0, 19 * U, 7 * U);
+                ps.mulPose(Axis.XP.rotation(bow));
+                block(ps, vc, Tex.PLAIN, -2.5F * U, -2.5F * U, 0, 2.5F * U, 2.5F * U, (neck + 3) * U, s.light, BLACK);
+                ps.popPose();
+            }
+            ps.translate(0, (20 - down - neck * Mth.sin(bow)) * U, (8 - down + neck * Mth.cos(bow)) * U);
+            // Afterwards she looks at whoever looks at her.
+            float look = ease(t, UP + 1, UP + 3.5F) * (1 - ease(t, before + 14, before + 17)), aim = (float) Math.toDegrees(s.flat ? Mth.atan2(s.eye.x, s.eye.z) : Mth.atan2(s.eye.x - p[0], s.eye.z - p[1]));
+            ps.mulPose(Axis.YP.rotationDegrees(Mth.clamp(Mth.wrapDegrees(aim - yaw), -75, 75) * look));
+            ps.mulPose(Axis.XP.rotationDegrees(34 * down + 12 * sips * down + 14 * wobble(t, UP + 3, 1.3F, 0.4F)));
+            ps.mulPose(Axis.ZP.rotationDegrees(12 * look * Mth.sin((t - UP) * 0.7F)));
+            if (calf) ps.scale(1.4F, 1.4F, 1.4F);
+            head(ps, vc, s, t, 34 * Mth.sin(t * 1.2F) * Math.max(during(t, COMES, COMES + 14, 4), during(t, UP + 1, before + 18, 3)), false);
+            if (t > SLURPS[0] + 1) whiskers(ps, vc, s);
+            ps.popPose();
+        }
+
+        /** She has one too now. */
+        private static void whiskers(PoseStack ps, VertexConsumer vc, Set s) {
+            milk(ps, vc, -3 * U, -3 * U, 7 * U, 3 * U, -2 * U, 9 * U, s.light, 0);
+            for (int i = -1; i <= 1; i += 2) {
+                milk(ps, vc, (i * 3 - 1) * U, -4 * U, 7 * U, (i * 3 + 1) * U, -2.5F * U, 9 * U, s.light, 0);
+                milk(ps, vc, (i * 4.5F - 0.5F) * U, -3 * U, 7 * U, (i * 4.5F + 0.5F) * U, -U, 9 * U, s.light, 0);
+            }
+        }
+
+        @Override void soft(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t;
+            mist(ps, vc, s, t - HITS);
+            for (int i = 0; i < 4 && !s.few; i++) {
+                float k = (t - GREETS - 4 - 1.2F * i) / 5;
+                if (k > 0 && k < 1) sprite(ps, vc, Tex.SPARK, k, GLINTS[i][0], GLINTS[i][1], GLINTS[i][2], 0.2F, Parts.BRIGHT, 0xFFFFFFFF);
+            }
+            float[] p = place(s.room);
+            float high = p[3] < 1 ? 0.4F : 0.8F;
+            // She has to come from somewhere: out of a small cloud.
+            boolean calf = calf(s.room);
+            poof(ps, vc, s, calf ? BENDS - 4 : COMES - 1, calf ? p[0] : comes(s.room), high, p[1] + 0.2F, calf ? 0.3F : 0.5F);
+            poof(ps, vc, s, before + after - 12, p[0], high, p[1] + 0.3F, p[3] < 1 ? 0.3F : 0.55F);
+        }
+
+        @Override void shine(PoseStack ps, VertexConsumer vc, Set s, float unit, float strength) {
+            float age = s.t - HITS;
+            if (age >= 0 && age < 20) flash(ps, vc, age, (float) Math.exp(-age * 0.45F), unit, strength);
+        }
+
+        @Override void sound(int t, Room room, Noise.At at) {
+            if (t == DRIPS) at.play(SoundEvents.POINTED_DRIPSTONE_DRIP_WATER, 1, 1.3F);
+            if (t == DRIPS + 3) at.play(SoundEvents.HONEY_BLOCK_SLIDE, 0.7F, 0.6F);
+            if (t == LETS) at.play(SoundEvents.SLIME_SQUISH, 0.7F, 0.6F);
+            if (t == HITS) { at.play(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 0.9F, 0.7F); at.play(SoundEvents.SLIME_BLOCK_FALL, 1, 0.5F); }
+            if (t == GREETS + 3) at.play(SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8F, 1.4F);
+            if (t == MELTS || t == MELTS + 6) at.play(SoundEvents.HONEY_BLOCK_SLIDE, 0.7F, 0.9F);
+            if (!calf(room) && (t == COMES + 3 || t == COMES + 7 || t == COMES + 10)) at.play(SoundEvents.NOTE_BLOCK_COW_BELL, 0.4F, 1);
+            if (t == SUNK) at.play(SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, 1, 0.7F);
+            for (int i = 0; i < 3; i++) if (t == SLURPS[i]) at.play(SoundEvents.GENERIC_DRINK, 1, 0.75F - 0.08F * i);
+            if (t == before) at.play(SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, 1, 1.2F);
+            if (t == UP + 2) { at.play(SoundEvents.NOTE_BLOCK_COW_BELL, 0.9F, 1.2F); at.play(SoundEvents.COW_AMBIENT, 0.8F, 1.1F); }
+            if (t == UP + 5) at.play(SoundEvents.NOTE_BLOCK_COW_BELL, 0.8F, 1);
+            if (t == before + after - 12) at.play(SoundEvents.CHICKEN_EGG, 0.4F, 1.2F);
+        }
     }
 
     // ---- the picture in the shop --------------------------------------------------------------------

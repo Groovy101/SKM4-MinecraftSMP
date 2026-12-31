@@ -7,6 +7,8 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 /** Out of a book: its pages flip faster and faster until the drawing on them is real. The upgrade is a giant pop-up book with a whole school of paper in it. */
 final class SceneBook extends Scene {
@@ -15,7 +17,13 @@ final class SceneBook extends Scene {
     SceneBook(boolean big) {
         super(big ? "popup" : "book", big ? 104 : 64, big ? 40 : 34);
         this.big = big;
+        way = big ? new Folded() : new Wiped();
     }
+
+    /** How somebody leaves who came like this. */
+    private final Scene way;
+
+    @Override Scene exit() { return way; }
 
     /** One pixel. Everything here is measured in them. */
     private static final float P = 1 / 16F;
@@ -174,10 +182,32 @@ final class SceneBook extends Scene {
     private static void flipbook(PoseStack ps, VertexConsumer vc, Set s) {
         float t = s.t, open = open(t), p = turned(t);
         if (t >= GONE) return;
-        int w = width(s.room), h = high(s.room), light = s.light, inside = Parts.lit(light, (int) (12 * Math.min(1, open * 3)));
+        int w = width(s.room), h = high(s.room), inside = inside(s.light, open);
         ps.pushPose();
         place(ps, t, s.room);
-        float right = LEAN * Flow.clamp(open), left = (180 - LEAN) * open, back = 90 + 90 * Flow.clamp(open), rest = Math.max(1, THICK * (1 - p)), over = Math.min(THICK - 1, THICK * p), br = back * Mth.DEG_TO_RAD;
+        float right = LEAN * Flow.clamp(open), left = (180 - LEAN) * open;
+        tome(ps, vc, s, w, h, open, left, p, t >= SHUT - 4);
+        if (open > 0.6F) {
+            matchstick(ps, vc, t, w, right, Math.max(1, THICK * (1 - p)), inside);
+            for (int i = 0; i < PAGES; i += s.few ? 2 : 1) {
+                float k = part(t, STARTS[i], STARTS[i] + TAKES[i]);
+                if (k <= 0 || k >= 1) continue;
+                // Quickly off the drawing, and slowly down on the other side: so one sees what is on the next page.
+                float gone = (0.6F - 0.3F * i / PAGES) / TAKES[i], q = (k - gone) / (1 - gone), at = q < 0 ? 0.5F * k / gone : 1 - 0.5F * (1 - q) * (1 - q);
+                page(ps, vc, w, h, open, left, p, k, Mth.lerp(at, right, left), inside, i);
+            }
+        }
+        ps.popPose();
+        letters(ps, vc, s);
+    }
+
+    /** The paper is bright by itself as soon as the book is open. */
+    private static int inside(int light, float open) { return Parts.lit(light, (int) (12 * Math.min(1, open * 3))); }
+
+    /** The covers, the spine and both piles. open: 0 to 1, left: where the front cover is, degrees. p: how much lies on the left, 0 to 1. told: the name is on it. */
+    private static void tome(PoseStack ps, VertexConsumer vc, Set s, int w, int h, float open, float left, float p, boolean told) {
+        int light = s.light, inside = inside(light, open);
+        float right = LEAN * Flow.clamp(open), back = 90 + 90 * Flow.clamp(open), rest = Math.max(1, THICK * (1 - p)), over = Math.min(THICK - 1, THICK * p), br = back * Mth.DEG_TO_RAD;
         float ax = THICK * Mth.cos(br), az = THICK * Mth.sin(br);
         ps.pushPose();
         leaf(ps, right);
@@ -194,34 +224,27 @@ final class SceneBook extends Scene {
         go(ps, ax, 0, az);
         leaf(ps, left);
         cover(ps, vc, w, h, 0, light);
-        front(ps, vc, s, w, h);
+        front(ps, vc, s, w, h, told);
         if (over > 0.05F) pages(ps, vc, w, h, -over, 0, inside);
         if (p > 0.1F && open > 0.2F) { go(ps, 0, 0, -over - 0.06F); writing(ps, vc, w, h, 0, inside, 0); }
         ps.popPose();
-        if (open > 0.6F) {
-            matchstick(ps, vc, t, w, right, rest, inside);
-            float rr = right * Mth.DEG_TO_RAD, lr = left * Mth.DEG_TO_RAD;
-            float x0 = -(rest + 0.4F) * Mth.sin(rr), z0 = (rest + 0.4F) * Mth.cos(rr), x1 = ax + (over + 0.4F) * Mth.sin(lr), z1 = az - (over + 0.4F) * Mth.cos(lr);
-            for (int i = 0; i < PAGES; i += s.few ? 2 : 1) {
-                float k = part(t, STARTS[i], STARTS[i] + TAKES[i]);
-                if (k <= 0 || k >= 1) continue;
-                // Quickly off the drawing, and slowly down on the other side: so one sees what is on the next page.
-                float gone = (0.6F - 0.3F * i / PAGES) / TAKES[i], q = (k - gone) / (1 - gone), at = q < 0 ? 0.5F * k / gone : 1 - 0.5F * (1 - q) * (1 - q), angle = Mth.lerp(at, right, left);
-                // Darker the more it stands on edge.
-                int paper = Parts.mix(PAGE, 0xC4B493, Mth.sin(angle * Mth.DEG_TO_RAD) * 0.8F);
-                ps.pushPose();
-                go(ps, Mth.lerp(k, x0, x1), 0, Mth.lerp(k, z0, z1));
-                leaf(ps, angle);
-                Parts.airy = true;
-                box(ps, vc, Tex.SNOW, 0, 1, -0.15F, w - 1, h - 1, 0.15F, inside, paper);
-                Parts.airy = false;
-                writing(ps, vc, w, h, -0.22F, inside, i);
-                writing(ps, vc, w, h, 0.22F, inside, i + 3);
-                ps.popPose();
-            }
-        }
+    }
+
+    /** A page on its way from the right pile, k = 0, to the left one, k = 1. angle: how it stands there. i: which one, for its writing. */
+    private static void page(PoseStack ps, VertexConsumer vc, int w, int h, float open, float left, float p, float k, float angle, int light, int i) {
+        float rest = Math.max(1, THICK * (1 - p)), over = Math.min(THICK - 1, THICK * p), br = (90 + 90 * Flow.clamp(open)) * Mth.DEG_TO_RAD, rr = LEAN * Flow.clamp(open) * Mth.DEG_TO_RAD, lr = left * Mth.DEG_TO_RAD;
+        float x0 = -(rest + 0.4F) * Mth.sin(rr), z0 = (rest + 0.4F) * Mth.cos(rr), x1 = THICK * Mth.cos(br) + (over + 0.4F) * Mth.sin(lr), z1 = THICK * Mth.sin(br) - (over + 0.4F) * Mth.cos(lr);
+        // Darker the more it stands on edge.
+        int paper = Parts.mix(PAGE, 0xC4B493, Mth.sin(angle * Mth.DEG_TO_RAD) * 0.8F);
+        ps.pushPose();
+        go(ps, Mth.lerp(k, x0, x1), 0, Mth.lerp(k, z0, z1));
+        leaf(ps, angle);
+        Parts.airy = true;
+        box(ps, vc, Tex.SNOW, 0, 1, -0.15F, w - 1, h - 1, 0.15F, light, paper);
+        Parts.airy = false;
+        writing(ps, vc, w, h, -0.22F, light, i);
+        writing(ps, vc, w, h, 0.22F, light, i + 3);
         ps.popPose();
-        letters(ps, vc, s);
     }
 
     private static void cover(PoseStack ps, VertexConsumer vc, int w, int h, float z, int light) {
@@ -243,9 +266,8 @@ final class SceneBook extends Scene {
     }
 
     /** Two golden lines, a star, and the name of whoever is in it. The name is only there when the story is told. */
-    private static void front(PoseStack ps, VertexConsumer vc, Set s, int w, int h) {
+    private static void front(PoseStack ps, VertexConsumer vc, Set s, int w, int h, boolean told) {
         float z = 1.08F, mid = w / 2;
-        boolean told = s.t >= SHUT - 4;
         int light = s.light, shines = told ? Parts.lit(light, 13) : light;
         for (int y : new int[] {3, h - 13, h - 6}) print(ps, vc, Tex.GOLD, 1, y, w - 1, y + 1, z, light, CUT);
         int foot = 4 + (h - 25) / 2;
@@ -311,20 +333,7 @@ final class SceneBook extends Scene {
     /** Pages that have had enough: up out of the middle, and down in zigzags. */
     private void loose(PoseStack ps, VertexConsumer vc, Set s) {
         for (int i = 0; i < 7; i += s.few ? 2 : 1) {
-            float[] b = BITS[i];
-            float age = s.t - (OPEN + 10 + 2.6F * i);
-            if (age <= 0) continue;
-            float side = i % 2 == 0 ? -1 : 1, top = Math.min(1.5F + 1.2F * b[2], s.room.up() - 0.3F), out = side * (0.3F + Math.min(s.room.sides() - 0.4F, 1 + 1.2F * b[1]) * Flow.out(age / 22));
-            float y = age < 7 ? 1 + (top - 1) * Flow.out(age / 7) : top - (age - 7) * (0.09F + 0.03F * b[3]), size = Flow.clamp(age / 2) * (1 - part(s.t, before + 10 + 12 * b[4], before + 18 + 12 * b[4]));
-            if (size <= 0.02F) continue;
-            boolean lies = y < 0.05F;
-            ps.pushPose();
-            ps.translate(spineX(s.room) * 0.6F + out + (lies ? 0 : 0.16F * Mth.sin(age * 0.45F)), Math.max(y, 0.05F + 0.004F * i), spineZ(s.room) + 0.3F + 0.8F * b[5] * Flow.out(age / 16));
-            ps.mulPose(Axis.YP.rotation(b[0] + (lies ? 0 : age * 0.05F)));
-            if (!lies) { float calm = part(age, 5, 12); ps.mulPose(Axis.XP.rotation(Mth.lerp(calm, age * 0.9F, 0.5F * Mth.sin(age * 0.45F)))); ps.mulPose(Axis.ZP.rotation(0.45F * Mth.cos(age * 0.45F))); }
-            ps.scale(size, size, size);
-            sheet(ps, vc, Parts.lit(s.light, 6));
-            ps.popPose();
+            stray(ps, vc, s, i, s.t - (OPEN + 10 + 2.6F * i), 1 - part(s.t, before + 10 + 12 * BITS[i][4], before + 18 + 12 * BITS[i][4]));
         }
         // The last one finds a face, and is blown off it.
         float t = s.t;
@@ -347,6 +356,23 @@ final class SceneBook extends Scene {
         ps.popPose();
     }
 
+    /** One of them. age: since it came loose, left: how much of it is still there. */
+    private static void stray(PoseStack ps, VertexConsumer vc, Set s, int i, float age, float left) {
+        if (age <= 0) return;
+        float[] b = BITS[i];
+        float side = i % 2 == 0 ? -1 : 1, top = Math.min(1.5F + 1.2F * b[2], s.room.up() - 0.3F), out = side * (0.3F + Math.min(s.room.sides() - 0.4F, 1 + 1.2F * b[1]) * Flow.out(age / 22));
+        float y = age < 7 ? 1 + (top - 1) * Flow.out(age / 7) : top - (age - 7) * (0.09F + 0.03F * b[3]), size = Flow.clamp(age / 2) * left;
+        if (size <= 0.02F) return;
+        boolean lies = y < 0.05F;
+        ps.pushPose();
+        ps.translate(spineX(s.room) * 0.6F + out + (lies ? 0 : 0.16F * Mth.sin(age * 0.45F)), Math.max(y, 0.05F + 0.004F * i), spineZ(s.room) + 0.3F + 0.8F * b[5] * Flow.out(age / 16));
+        ps.mulPose(Axis.YP.rotation(b[0] + (lies ? 0 : age * 0.05F)));
+        if (!lies) { float calm = part(age, 5, 12); ps.mulPose(Axis.XP.rotation(Mth.lerp(calm, age * 0.9F, 0.5F * Mth.sin(age * 0.45F)))); ps.mulPose(Axis.ZP.rotation(0.45F * Mth.cos(age * 0.45F))); }
+        ps.scale(size, size, size);
+        sheet(ps, vc, Parts.lit(s.light, 6));
+        ps.popPose();
+    }
+
     /** A loose page, lying: 8 by 10 pixels, with writing on both sides. */
     private static void sheet(PoseStack ps, VertexConsumer vc, int light) {
         Parts.airy = true;
@@ -362,6 +388,20 @@ final class SceneBook extends Scene {
     private static final int SLAM = 8, CREAK = 10, WIDE = 20, ME = 33, TORN = 49, NOTICE = 51, SIDE = 54, BACK = 63, ROUND = 68, BREATH = 75, FULL = 81, OFF = 86, STEPS = 94, FOLD = 89, CLAP = 99;
     /** When things stand up. */
     private static final float HILLS = 17, CLOUDS = 20, SCHOOL = 21, TOWER = 25, TREE = 26, SUN = 29, BUS = 30, FENCE = 31;
+    /**
+     * When the things of the pop-up book stand up and go down again. blow: something hits the book, and all of them feel it. fold: the first one goes down, takes: how long each one needs.
+     * out: on the way out those in front go first, and in the middle, where the figure stands, nothing falls on its feet.
+     */
+    private record Acts(float hills, float clouds, float school, float tower, float tree, float sun, float bus, float fence, float blow, float fold, float takes, boolean out) {
+        /** order: 0 at the back to 5 in front. Gives when it is its turn, counted from the first one. */
+        float turn(float order) { return out ? 1.1F * (5 - order) : order; }
+
+        /** How many pixels at the front edge of the page stay free of what falls down there. */
+        float free(float x) { return out && Math.abs(x) < 16 ? 8 : 1; }
+    }
+
+    private static final Acts IN = new Acts(HILLS, CLOUDS, SCHOOL, TOWER, TREE, SUN, BUS, FENCE, FULL, FOLD, 5, false);
+
     /** Half as wide as the open book, and how deep one side is, in pixels; how high the pages lie. */
     private static final int HALF = 32, DEEPNESS = 40;
     private static final float FLOOR = 3;
@@ -381,7 +421,7 @@ final class SceneBook extends Scene {
     private static float stiff(float t, float at) { return t <= at ? 1 : wobble(t, at, 0.95F, 0.3F); }
 
     /** The blow when the figure fills up, and the bus that goes by, are felt by everything that stands there. */
-    private static float gust(float t) { return t < FULL ? 0 : 16 * (float) (Math.exp(-(t - FULL) * 0.28F) * Math.sin((t - FULL) * 0.95F)); }
+    private static float gust(float t, float blow) { return t < blow ? 0 : 16 * (float) (Math.exp(-(t - blow) * 0.28F) * Math.sin((t - blow) * 0.95F)); }
 
     private void cutout(float t, Room room, Doll d) {
         float k = fit(room), small = Math.max(0.5F, 0.75F * k), pz = edge(room) - 6 * P * k, py = FLOOR * P * k;
@@ -453,11 +493,11 @@ final class SceneBook extends Scene {
         if (t >= before - 0.01F) d.rest();
     }
 
-    /** To the front edge of the open book, on the ground. */
-    private void lay(PoseStack ps, float t, Room room) {
-        float k = fit(room), from = room.roofed() ? room.up() - 0.6F : 8, fall = part(t, 0, SLAM), hit = wobble(t, SLAM, 1.3F, 0.45F) * (1 - part(t, SLAM + 6, SLAM + 9)), clap = wobble(t, CLAP, 1.3F, 0.4F) * (1 - part(t, CLAP + 8, CLAP + 12)), gone = part(t, before + 27, before + 37);
-        ps.translate(0, t < SLAM ? from * (1 - fall * fall) : hop(t, SLAM, SLAM + 4, 0.16F) + hop(t, CLAP, CLAP + 4, 0.12F) + 0.5F * Mth.sin(gone * Mth.PI), edge(room) - DEEPNESS * P * k / 2);
-        if (t < SLAM) { ps.mulPose(Axis.YP.rotationDegrees(38 * (1 - fall))); ps.mulPose(Axis.ZP.rotationDegrees(-16 * (1 - fall))); ps.mulPose(Axis.XP.rotationDegrees(10 * (1 - fall))); }
+    /** To the front edge of the open book, on the ground. When it lands, claps shut and gets smaller, and how long that takes. */
+    private static void lay(PoseStack ps, float t, Room room, int slam, int shuts, int goes, int takes) {
+        float k = fit(room), from = room.roofed() ? room.up() - 0.6F : 8, fall = part(t, 0, slam), hit = wobble(t, slam, 1.3F, 0.45F) * (1 - part(t, slam + 6, slam + 9)), clap = wobble(t, shuts, 1.3F, 0.4F) * (1 - part(t, shuts + 8, shuts + 12)), gone = part(t, goes, goes + takes);
+        ps.translate(0, t < slam ? from * (1 - fall * fall) : hop(t, slam, slam + 4, 0.16F) + hop(t, shuts, shuts + 4, 0.12F) + 0.5F * Mth.sin(gone * Mth.PI), edge(room) - DEEPNESS * P * k / 2);
+        if (t < slam) { ps.mulPose(Axis.YP.rotationDegrees(38 * (1 - fall))); ps.mulPose(Axis.ZP.rotationDegrees(-16 * (1 - fall))); ps.mulPose(Axis.XP.rotationDegrees(10 * (1 - fall))); }
         if (room.roofed() && t < 4) k *= Flow.pop(t / 4);
         float s = k * (1 - Flow.in(gone));
         ps.mulPose(Axis.YP.rotationDegrees(200 * gone * gone));
@@ -469,7 +509,7 @@ final class SceneBook extends Scene {
     private float lid(float t) {
         // A first try that does not help, and then all of it.
         float open = 0.12F * during(t, CREAK, CREAK + 5, 2) + Flow.smooth(part(t, CREAK + 3, WIDE)), shut = part(t, CLAP - 8, CLAP);
-        float angle = 90 * (1 - Math.min(1, open)) - 7 * ease(t, WIDE - 3, WIDE) - 9 * wobble(t, WIDE, 0.8F, 0.25F) * part(t, WIDE, WIDE + 1) - 0.35F * gust(t);
+        float angle = 90 * (1 - Math.min(1, open)) - 7 * ease(t, WIDE - 3, WIDE) - 9 * wobble(t, WIDE, 0.8F, 0.25F) * part(t, WIDE, WIDE + 1) - 0.35F * gust(t, FULL);
         angle = Mth.lerp(shut * shut * shut, angle, 90);
         // Something in there does not want to stay in there.
         return angle - 13 * during(t, before + 7, before + 21, 2.5F) * (1 + 0.15F * Mth.sin(t * 1.4F));
@@ -478,10 +518,21 @@ final class SceneBook extends Scene {
     private void popup(PoseStack ps, VertexConsumer vc, Set s) {
         float t = s.t;
         if (t >= before + 37) return;
-        int light = s.light, paper = Parts.lit(light, 8);
+        int paper = Parts.lit(s.light, 8);
         ps.pushPose();
-        lay(ps, t, s.room);
+        lay(ps, t, s.room, SLAM, CLAP, before + 27, 10);
         float lid = lid(t);
+        spread(ps, vc, s, lid, paper);
+        if (lid < 88 && t > CREAK && (t < CLAP || t > before)) world(ps, vc, s, IN, paper);
+        if (t > before) leftover(ps, vc, t, paper);
+        ps.popPose();
+        if (t >= ME && t < FULL) backing(ps, vc, s, paper);
+        tab(ps, vc, s, paper);
+    }
+
+    /** The book itself, below and above, with what is printed on its pages. lid: see there. */
+    private static void spread(PoseStack ps, VertexConsumer vc, Set s, float lid, int paper) {
+        int light = s.light;
         // Below: cover, pages, and the meadow printed on them.
         box(ps, vc, Tex.WOOL, -HALF - 1, 0, -DEEPNESS - 1, HALF + 1, 1, 1, light, LEATHER);
         Parts.airy = true;
@@ -504,11 +555,6 @@ final class SceneBook extends Scene {
         title(ps, vc, s);
         if (seen) sky(ps, vc, paper);
         ps.popPose();
-        if (seen && t > CREAK && (t < CLAP || t > before)) world(ps, vc, s, paper);
-        if (t > before) leftover(ps, vc, t, paper);
-        ps.popPose();
-        if (t >= ME && t < FULL) backing(ps, vc, s, paper);
-        tab(ps, vc, s, paper);
     }
 
     /** The name on the cover, to be read from the front when it is shut. */
@@ -545,24 +591,24 @@ final class SceneBook extends Scene {
     }
 
     /** Down again, one after the other. */
-    private static float folds(float t, float order) { return 90 * Flow.in(part(t, FOLD + order, FOLD + order + 5)); }
+    private static float folds(Acts a, float t, float order) { return 90 * Flow.in(part(t, a.fold + a.turn(order), a.fold + a.turn(order) + a.takes)); }
 
     /** To the foot of a card so many pixels behind the front edge. It lies towards the front when it is folded, and must not stick out of the book there. */
-    private static void stand(PoseStack ps, float t, float at, float order, float x, float deep, float high, float swing) {
-        float angle = 90 * stiff(t, at) + folds(t, order) - gust(t) * swing, flat = Mth.sin(Mth.clamp(angle, 0, 90) * Mth.DEG_TO_RAD);
+    private static void stand(PoseStack ps, Acts a, float t, float at, float order, float x, float deep, float high, float swing) {
+        float angle = 90 * stiff(t, at) + folds(a, t, order) - gust(t, a.blow) * swing, flat = Mth.sin(Mth.clamp(angle, 0, 90) * Mth.DEG_TO_RAD);
         ps.pushPose();
         // Those further in front lie on top of the others.
-        go(ps, x, FLOOR + 0.2F + 0.1F * order * flat, -deep);
+        go(ps, x, FLOOR + 0.2F + 0.1F * a.turn(order) * flat, -deep);
         ps.mulPose(Axis.XP.rotationDegrees(Math.min(angle, 90)));
-        ps.scale(1, Mth.lerp(flat * flat, 1, Math.min(1, (deep - 1) / high)), 1);
+        ps.scale(1, Mth.lerp(flat * flat, 1, Math.min(1, (deep - a.free(x)) / high)), 1);
     }
 
     /** Each: from, to, how high. Like a cut through the ground. */
     private static final int[][] HILL = {{-31, -23, 9}, {-23, -13, 15}, {-13, -5, 12}, {-5, 7, 8}, {7, 13, 11}, {13, 24, 16}, {24, 31, 12}};
 
-    private static void world(PoseStack ps, VertexConsumer vc, Set s, int light) {
+    private static void world(PoseStack ps, VertexConsumer vc, Set s, Acts a, int light) {
         float t = s.t;
-        stand(ps, t, HILLS, 0.5F, 0, 34, 22, 0.4F);
+        stand(ps, a, t, a.hills, 0.5F, 0, 34, 22, 0.4F);
         for (int[] q : HILL) card(ps, vc, Tex.GRASS_SIDE, q[0], 0, q[1], q[2], 0, light, CUT);
         if (!s.few) for (int i = 0; i < 2; i++) {
             float x = i == 0 ? -20 : 20, y = i == 0 ? 15 : 16;
@@ -571,20 +617,20 @@ final class SceneBook extends Scene {
             card(ps, vc, Tex.WOOL, x - 1, y + 5, x + 2, y + 6, -0.1F, light, 0x5DAE40);
         }
         ps.popPose();
-        for (int i = 0; i < 3; i++) if (!s.few || i == 0) cloud(ps, vc, t, CLOUDS + i * 1.5F, new int[] {-13, 16, 25}[i], new int[] {36, 34, 27}[i], 31 - i, light);
-        school(ps, vc, t, light, s.few);
-        palm(ps, vc, t, TREE, -24, 17, light, s.few);
-        palm(ps, vc, t, TREE + 2, 25, 19, light, s.few);
-        sun(ps, vc, t, light);
-        bus(ps, vc, t, light);
+        for (int i = 0; i < 3; i++) if (!s.few || i == 0) cloud(ps, vc, a, t, a.clouds + i * 1.5F, new int[] {-13, 16, 25}[i], new int[] {36, 34, 27}[i], 31 - i, light);
+        school(ps, vc, a, t, light, s.few);
+        palm(ps, vc, a, t, a.tree, -24, 17, light, s.few);
+        palm(ps, vc, a, t, a.tree + 2, 25, 19, light, s.few);
+        sun(ps, vc, a, t, light);
+        bus(ps, vc, a, t, light);
         if (s.few) return;
-        fence(ps, vc, t, FENCE, -21, light);
-        fence(ps, vc, t, FENCE + 1.5F, 21, light);
+        fence(ps, vc, a, t, a.fence, -21, light);
+        fence(ps, vc, a, t, a.fence + 1.5F, 21, light);
     }
 
     /** Flat and square, as they are up there. */
-    private static void cloud(PoseStack ps, VertexConsumer vc, float t, float at, float x, float high, float deep, int light) {
-        stand(ps, t, at, 1, x + Math.round(1.6F * Mth.sin(t * 0.16F + x)), deep, high + 5, 0.9F);
+    private static void cloud(PoseStack ps, VertexConsumer vc, Acts a, float t, float at, float x, float high, float deep, int light) {
+        stand(ps, a, t, at, 1, x + Math.round(1.6F * Mth.sin(t * 0.16F + x)), deep, high + 5, 0.9F);
         box(ps, vc, Tex.IRON, 0, 0, -1.2F, 1, high, -0.2F, light, 0xDDE9F2);
         card(ps, vc, Tex.PLAIN, -7, high, 7, high + 3, 0, light, 0xE2EEFA);
         card(ps, vc, Tex.PLAIN, -4, high + 3, 5, high + 5, 0, light, 0xF6FBFF);
@@ -592,8 +638,8 @@ final class SceneBook extends Scene {
     }
 
     /** Two floors, and the sign so high that nobody stands in front of it. */
-    private static void school(PoseStack ps, VertexConsumer vc, float t, int light, boolean few) {
-        stand(ps, t, SCHOOL, 2, 0, 24, 42, 0.5F);
+    private static void school(PoseStack ps, VertexConsumer vc, Acts a, float t, int light, boolean few) {
+        stand(ps, a, t, a.school, 2, 0, 24, 42, 0.5F);
         int wall = 0xFFEFC4, roof = 0xF0604A, tile = 0xC9463A;
         card(ps, vc, Tex.QUARTZ, -17, 0, 17, 22, 0, light, wall);
         print(ps, vc, Tex.COBBLE, -17, 0, 17, 2, 0.14F, light, CUT);
@@ -607,7 +653,7 @@ final class SceneBook extends Scene {
         print(ps, vc, Tex.DARK_OAK, -3, 0, 3, 8, 0.24F, light, CUT);
         print(ps, vc, Tex.PLAIN, 0, 0, 1, 8, 0.32F, light, 0x2C1C10);
         // The tower shoots up out of the roof, and goes back in before the book shuts.
-        float up = Flow.pop(part(t, TOWER, TOWER + 5)) * (1 - ease(t, FOLD - 1, FOLD + 3));
+        float falls = a.fold + a.turn(2) - 3, up = Flow.pop(part(t, a.tower, a.tower + 5)) * (1 - ease(t, falls, falls + 4));
         ps.pushPose();
         go(ps, 0, -18 * (1 - up), -1.3F);
         card(ps, vc, Tex.QUARTZ, -5, 20, 5, 45, 0, light, wall);
@@ -615,7 +661,7 @@ final class SceneBook extends Scene {
         print(ps, vc, Tex.DARK_OAK, -4, 36, 3, 43, 0.14F, light, CUT);
         print(ps, vc, Tex.PLAIN, -3, 37, 2, 42, 0.2F, light, CUT);
         // One hand goes round in quarters while the paper is still trembling, the other one takes its time.
-        int quarter = Math.floorMod((int) ((t - TOWER) / 1.5F), 4);
+        int quarter = Math.floorMod((int) ((t - a.tower) / 1.5F), 4);
         print(ps, vc, Tex.PLAIN, quarter == 3 ? -3 : -1, quarter == 2 ? 37 : 39, quarter == 1 ? 2 : 0, quarter == 0 ? 42 : 40, 0.26F, light, 0x2A2A30);
         print(ps, vc, Tex.PLAIN, -1, 38, 0, 40, 0.32F, light, 0xC0343C);
         // The flag waves in whole pixels.
@@ -640,8 +686,8 @@ final class SceneBook extends Scene {
     private static final int[][] LEAF = {{0, 1, 6, 3}, {5, 0, 9, 2}, {8, -3, 11, 0}, {1, 3, 5, 5}, {4, 4, 8, 6}, {2, -2, 5, 1}, {4, -5, 7, -2}};
 
     /** A trunk, and leaves that unfold a moment later. */
-    private static void palm(PoseStack ps, VertexConsumer vc, float t, float at, float x, float deep, int light, boolean few) {
-        stand(ps, t, at, 3, x, deep, 22, 0.8F);
+    private static void palm(PoseStack ps, VertexConsumer vc, Acts a, float t, float at, float x, float deep, int light, boolean few) {
+        stand(ps, a, t, at, 3, x, deep, 22, 0.8F);
         int lean = x < 0 ? 1 : -1;
         for (int i = 0; i < 4; i++) card(ps, vc, Tex.JUNGLE_LOG, -1 + lean * i, i * 4, 2 + lean * i, i * 4 + 4, 0, light, CUT);
         go(ps, 0.5F + 3 * lean, 15, 0.6F);
@@ -664,12 +710,12 @@ final class SceneBook extends Scene {
     }
 
     /** The sun is square, as it has to be, and sits on a spring. */
-    private static void sun(PoseStack ps, VertexConsumer vc, float t, int light) {
-        float up = t < SUN ? 0 : 1 - wobble(t, SUN, 0.7F, 0.13F), down = ease(t, FOLD, FOLD + 5), high = 28 * Math.max(0.05F, up) * (1 - down);
-        if (t < SUN || down >= 1) return;
+    private static void sun(PoseStack ps, VertexConsumer vc, Acts a, float t, int light) {
+        float up = t < a.sun ? 0 : 1 - wobble(t, a.sun, 0.7F, 0.13F), down = ease(t, a.fold, a.fold + 5), high = 28 * Math.max(0.05F, up) * (1 - down);
+        if (t < a.sun || down >= 1) return;
         ps.pushPose();
         go(ps, -24, FLOOR, -29);
-        ps.mulPose(Axis.ZP.rotationDegrees(7 * wobble(t, SUN + 1, 0.5F, 0.08F) + gust(t)));
+        ps.mulPose(Axis.ZP.rotationDegrees(7 * wobble(t, a.sun + 1, 0.5F, 0.08F) + gust(t, a.blow)));
         spring(ps, vc, high, 9, light);
         go(ps, 0, high, 0);
         rays(ps, vc, t, light);
@@ -697,12 +743,12 @@ final class SceneBook extends Scene {
         }
     }
 
-    private static void bus(PoseStack ps, VertexConsumer vc, float t, int light) {
+    private static void bus(PoseStack ps, VertexConsumer vc, Acts a, float t, int light) {
         // In jerks, as somebody pulls.
         float way = 0, speed = 0;
-        for (int i = 0; i < 5; i++) { way += ease(t, BUS + 3 + i * 3, BUS + 5.4F + i * 3) / 5; speed += during(t, BUS + 3 + i * 3, BUS + 5.4F + i * 3, 1.2F); }
+        for (int i = 0; i < 5; i++) { way += ease(t, a.bus + 3 + i * 3, a.bus + 5.4F + i * 3) / 5; speed += during(t, a.bus + 3 + i * 3, a.bus + 5.4F + i * 3, 1.2F); }
         float x = Mth.lerp(way, -21, 17);
-        stand(ps, t, BUS, 4, x, 10.5F, 12, 0.6F);
+        stand(ps, a, t, a.bus, 4, x, 10.5F, 12, 0.6F);
         ps.mulPose(Axis.ZP.rotationDegrees(3.5F * speed));
         go(ps, 0, 0.5F * Math.abs(Mth.sin(t * 1.4F)) * speed, 0);
         card(ps, vc, Tex.CONCRETE, -9, 2, 9, 10, 0, light, 0xFFCC30);
@@ -723,8 +769,8 @@ final class SceneBook extends Scene {
         ps.popPose();
     }
 
-    private static void fence(PoseStack ps, VertexConsumer vc, float t, float at, float x, int light) {
-        stand(ps, t, at, 5, x, 3, 7, 1.2F);
+    private static void fence(PoseStack ps, VertexConsumer vc, Acts a, float t, float at, float x, int light) {
+        stand(ps, a, t, at, 5, x, 3, 7, 1.2F);
         card(ps, vc, Tex.OAK, -9, 2, 9, 3, -0.6F, light, 0xE8D8C8);
         for (int i = 0; i < 4; i++) card(ps, vc, Tex.OAK, -9 + i * 5, 0, -7 + i * 5, 5 + i % 2, 0, light, CUT);
         ps.popPose();
@@ -773,14 +819,19 @@ final class SceneBook extends Scene {
             ps.scale(size, size, size);
         } else ps.translate(x, y, z);
         ps.scale(k, k, k);
-        box(ps, vc, Tex.CONCRETE, -2.5F, -0.4F, t > TORN ? -8 : -14, 2.5F, 0.4F, 0, light, 0xFFDA3A);
+        strip(ps, vc, t > TORN ? 8 : 14, light);
+        ps.popPose();
+    }
+
+    /** A yellow strip so many pixels long, with a handle and an arrow on it. */
+    private static void strip(PoseStack ps, VertexConsumer vc, float length, int light) {
+        box(ps, vc, Tex.CONCRETE, -2.5F, -0.4F, -length, 2.5F, 0.4F, 0, light, 0xFFDA3A);
         box(ps, vc, Tex.CONCRETE, -3.5F, -0.5F, 0, 3.5F, 0.5F, 3, light, 0xFFDA3A);
         // An arrow, in pixels, on both sides.
         for (int e = -1; e <= 1; e += 2) {
             for (int i = 0; i < 3; i++) lawn(ps, vc, Tex.PLAIN, -0.5F - i, 1.5F - i, 0.5F + i, 2.5F - i, 0.6F * e - FLOOR, light, 0xE0343C);
             lawn(ps, vc, Tex.PLAIN, -0.5F, -4.5F, 0.5F, -0.5F, 0.6F * e - FLOOR, light, 0xE0343C);
         }
-        ps.popPose();
     }
 
     /** The sun has not had enough yet. */
@@ -1063,6 +1114,376 @@ final class SceneBook extends Scene {
         if (t == before + 8) at.play(SoundEvents.SLIME_BLOCK_PLACE, 0.7F, 1.8F);
         if (t == before + 19) at.play(SoundEvents.BOOK_PUT, 0.9F, 0.9F);
         if (t == before + 34) at.play(SoundEvents.CHICKEN_EGG, 0.5F, 1.5F);
+    }
+
+    // ---- the way out --------------------------------------------------------------------------------
+
+    /** Bits of paper out of a book that has just shut, from a line `half` long to both sides. age: since then, left: how large they still are. */
+    private static void bits(PoseStack ps, VertexConsumer vc, Set s, float age, float y, float z, float half, float left, boolean coloured) {
+        if (age <= 0 || left <= 0.02F) return;
+        for (int i = 0; i < BITS.length; i += s.few ? 3 : 1) {
+            float[] b = BITS[i];
+            float side = 2 * b[1] - 1, far = Flow.out(age / (9 + 6 * b[2])), out = side * (half + 0.9F * far), high = y + (0.5F + 1.1F * b[3]) * Mth.sin(Math.min(1, age / 7) * Mth.HALF_PI) - Math.max(0, age - 5) * (0.06F + 0.05F * b[4]);
+            float size = left * Flow.clamp(age), h = b[5] > 0.6F ? 1.5F : 1;
+            boolean lies = high < 0.05F;
+            ps.pushPose();
+            ps.translate(Mth.clamp(out, 0.1F - s.room.right(), s.room.left() - 0.1F) + (lies ? 0 : 0.08F * Mth.sin(age * 0.6F + i)), Mth.clamp(high, 0.04F, s.room.up() - 0.1F), z + Math.min(s.room.front(), 0.3F + 1.2F * b[4]) * far * (i % 3 == 0 ? -0.4F : 1));
+            ps.mulPose(Axis.YP.rotation(b[0]));
+            if (!lies) { ps.mulPose(Axis.XP.rotation(age * (0.4F + 0.4F * b[2]))); ps.mulPose(Axis.ZP.rotation(0.6F * Mth.sin(age * 0.6F + i))); }
+            ps.scale(size, size, size);
+            Parts.airy = true;
+            box(ps, vc, Tex.SNOW, -h, -0.25F, -h, h, 0.25F, h, Parts.lit(s.light, 7), coloured ? COLOURS[i % COLOURS.length] : i % 4 == 0 ? OLD : PAGE);
+            Parts.airy = false;
+            ps.popPose();
+        }
+    }
+
+    /** The flip book the other way round: every page that sweeps past takes a slice of whoever stands there with it, this time from the hat down. */
+    private final class Wiped extends Exit {
+        /** The book stands, is open; the hands look for the head, they give up; the legs jump and are down again; the book is shut, is kicked from inside, begins to fall over, lies, is gone. */
+        private static final int FELL = 7, STANDS = 11, FEELS = 21, SHRUG = 26, JUMPS = 37, DOWN_AGAIN = 41, CLOSED = 47, KICK = 50, TIPS = 54, LIES = 60, AWAY = 69;
+        /** Each page: when it goes, how long it takes, and how much of the figure is left when it is past, in pixels from the ground. */
+        private static final float[] GOES = {12, 17, 27.5F, 28.4F, 29.3F, 30.2F, 31, 31.8F, 40.2F}, NEEDS = {5.5F, 4.5F, 3.4F, 3.2F, 3, 2.9F, 2.8F, 2.7F, 3.4F};
+        private static final int[] LEFT = {28, 24, 22, 20, 18, 16, 14, 12, 0};
+
+        Wiped() { super(SceneBook.this, 44, 26); }
+
+        @Override float far() { return SceneBook.this.far(); }
+
+        @Override float wide() { return SceneBook.this.wide(); }
+
+        private static float open(float t) { return Flow.pop(part(t, FELL + 1, STANDS + 2)) * (1 - Flow.in(part(t, CLOSED - 4, CLOSED))) + 0.1F * hop(t, KICK, KICK + 1.6F, 1) + 0.13F * hop(t, KICK + 2, KICK + 3.8F, 1); }
+
+        /** How far the front cover can open before it meets a wall. */
+        private static float widest(Room room) {
+            float has = Flow.clamp((room.right() + spineX(room) - THICK * P) / (width(room) * P));
+            return Math.min(180 - LEAN, 90 + (float) Math.toDegrees(Math.asin(has)));
+        }
+
+        /** Where page i stands, k: how far it is on its way from the left to the right. */
+        private static float angle(Room room, float k) { return Mth.lerp(k * k * (3 - 2 * k), widest(room), LEAN); }
+
+        private static float way(float t, int i) { return part(t, GOES[i], GOES[i] + NEEDS[i]); }
+
+        @Override void figure(float t, Room room, Doll d) {
+            d.gone = t >= before - 0.2F;
+            // The ground shakes; a look over the shoulder; that is where the first page comes from.
+            float fright = during(t, FELL, FELL + 5, 1.6F), look = during(t, 8.5F, GOES[0] + 4.5F, 2.6F), what = during(t, GOES[0] + 4, GOES[1] + 3, 2);
+            d.y = hop(t, FELL, FELL + 4, 0.16F);
+            d.yaw = -26 * look;
+            d.st.headYaw = 58 * look;
+            d.st.headPitch = -26 * what;
+            d.st.headTilt = 8 * what;
+            d.st.lift = 12 * look + 48 * fright + 16 * what;
+            d.st.leftOut = 12 * look + 48 * fright + 16 * what;
+            d.squash(0.14F * wobble(t, FELL + 4, 1.4F, 0.6F) * (1 - part(t, FELL + 8, FELL + 10)));
+            // Nothing there. Both hands pat the air where the head was.
+            float feels = during(t, FEELS - 1, SHRUG + 0.5F, 1.8F), pat = Mth.sin((t - FEELS) * 2.1F), shrug = during(t, SHRUG - 0.5F, SHRUG + 4, 1.6F);
+            d.pivot = 0.7F;
+            d.st.lift += (186 + 17 * pat) * feels + 58 * shrug;
+            d.st.leftOut += (186 - 17 * pat) * feels + 58 * shrug;
+            d.roll = 5 * pat * feels;
+            d.pitch = -4 * feels;
+            // Only legs: their knees knock, then they jump as high as they can.
+            float knock = during(t, 33.5F, JUMPS + 0.5F, 1.2F), way = part(t, JUMPS, DOWN_AGAIN), air = Mth.sin(way * Mth.PI), low = during(t, JUMPS - 1.8F, JUMPS + 0.8F, 1.3F), hit = wobble(t, DOWN_AGAIN, 1.5F, 0.6F);
+            d.x = 0.03F * Mth.sin(t * 5.2F) * knock;
+            d.y += hop(t, JUMPS, DOWN_AGAIN, 0.42F);
+            d.st.rightApart = 34 * air + (6 + 6 * Mth.sin(t * 5.2F)) * knock;
+            d.st.leftApart = 34 * air + (6 - 6 * Mth.sin(t * 5.2F)) * knock;
+            d.st.rightLeg = -16 * air;
+            d.st.leftLeg = 16 * air;
+            if (t > JUMPS - 2) d.squash(0.24F * low + 0.2F * hit - 0.12F * air);
+            if (t > GOES[0]) d.motion = taken(t, room, d);
+        }
+
+        /** What a page has met goes along with it on its front, and is flat when the page is down. */
+        private static Skin.Motion taken(float t, Room room, Doll d) {
+            Skin.Limb[] limbs = Skin.Limb.values();
+            Matrix4f[] to = new Matrix4f[limbs.length], back = new Matrix4f[limbs.length];
+            for (Skin.Limb l : limbs) {
+                PoseStack q = new PoseStack();
+                d.place(q);
+                Doll.model(q);
+                Skin.joint(q, l, d.st);
+                to[l.ordinal()] = new Matrix4f(q.last().pose());
+                back[l.ordinal()] = new Matrix4f(q.last().pose()).invert();
+            }
+            float sx = spineX(room), sz = spineZ(room), edge = (width(room) - 2) * P, top = (high(room) - 2) * P;
+            Vector3f at = new Vector3f();
+            return (c, p) -> {
+                float high = 32 * c.rise;
+                int i = 0;
+                while (high < LEFT[i]) i++;
+                float k = way(t, i);
+                // Next to what is missing the cubes need their inner sides.
+                if (k <= 0) { if (i > 0 && t > GOES[i - 1] && high > LEFT[i - 1] - 2) p.spin = 1e-4F; return; }
+                p.spin = 1e-4F;
+                to[c.limb.ordinal()].transformPosition(c.x, c.y, c.z, at);
+                float dx = at.x - sx, dz = at.z - sz, was = (float) Math.toDegrees(Math.atan2(dz, dx)), now = angle(room, k);
+                if (was < now) return;
+                float left = part(now, LEAN + 1, was);
+                if (k >= 1 || left < 0.03F) { p.size = 0; return; }
+                float r = Mth.sqrt(dx * dx + dz * dz), on = Mth.lerp(Flow.smooth((was - now) / 14), r, Math.min(r, edge)), turned = now * Mth.DEG_TO_RAD - 1.4F * P / Math.max(0.2F, on);
+                at.set(sx + on * Mth.cos(turned), Mth.lerp(1 - left, at.y, Mth.clamp(at.y, 2 * P, top)), sz + on * Mth.sin(turned));
+                back[c.limb.ordinal()].transformPosition(at);
+                p.dx = at.x - c.x;
+                p.dy = at.y - c.y;
+                p.dz = at.z - c.z;
+                p.size = 0.3F + 0.7F * left;
+            };
+        }
+
+        /** To the foot of the spine. It comes down standing, as somebody puts a book on a table. */
+        private void put(PoseStack ps, float t, Room room) {
+            int w = width(room), h = high(room);
+            float from = room.roofed() ? Math.max(0.1F, room.up() - h * P - 0.1F) : 7, fall = part(t, 0, FELL), hit = wobble(t, FELL, 1.5F, 0.5F) * (1 - part(t, FELL + 7, FELL + 9)), shut = wobble(t, CLOSED, 1.4F, 0.4F);
+            float jig = 0.03F * during(t, GOES[2], CLOSED - 3, 3) * Math.abs(Mth.sin(t * 1.9F));
+            ps.translate(spineX(room), (t < FELL ? from * (1 - fall * fall) : 0) + hop(t, FELL, FELL + 3.5F, 0.12F) + jig + hop(t, CLOSED, CLOSED + 3, 0.16F) + hop(t, KICK, KICK + 1.8F, 0.1F) + hop(t, KICK + 2, KICK + 4, 0.14F), spineZ(room));
+            // The legs have not given up in there.
+            float kicked = 7 * hop(t, KICK, KICK + 1.8F, 1) - 9 * hop(t, KICK + 2, KICK + 4, 1);
+            if (kicked != 0) { go(ps, w / 2F, 0, 0); ps.mulPose(Axis.ZP.rotationDegrees(kicked)); go(ps, -w / 2F, 0, 0); }
+            if (t < FELL) { go(ps, w / 2F, 0, 0); ps.mulPose(Axis.ZP.rotationDegrees((room.roofed() ? -4 : -14) * (1 - fall))); go(ps, -w / 2F, 0, 0); }
+            if (room.roofed() && t < 3) { float s = Flow.pop(t / 3); go(ps, w / 2F, h / 2F, 0); ps.scale(s, s, s); go(ps, -w / 2F, -h / 2F, 0); }
+            float most = (float) Math.toDegrees(Math.asin(Mth.clamp((room.back() + spineZ(room)) / (h * P), 0, 1))), over = most * (1 - drop(t, TIPS, LIES, 0.09F));
+            ps.mulPose(Axis.XP.rotationDegrees(-over - 4 * hit + 6 * shut * (1 - part(t, TIPS - 3, TIPS))));
+            ps.translate(0, 0, P * over / 90);
+            ps.scale(1 + 0.05F * hit + 0.04F * shut, 1 - 0.12F * hit - 0.1F * shut, 1);
+            float gone = part(t, AWAY - 7, AWAY);
+            if (gone > 0) { float s = 1 + 0.12F * Mth.sin(Math.min(1, gone * 3) * Mth.PI) - Flow.in(gone); go(ps, w / 2F, h / 2F, 0); ps.scale(s, s, s); ps.mulPose(Axis.ZP.rotationDegrees(70 * gone * gone)); go(ps, -w / 2F, -h / 2F, 0); }
+        }
+
+        @Override void ground(PoseStack ps, VertexConsumer vc, Set s) {
+            if (s.few) return;
+            float t = s.t, size = part(t, 0, FELL) * (1 - part(t, AWAY - 7, AWAY)), shut = 1 - Flow.clamp(open(t)), w = width(s.room) * P;
+            if (size > 0 && t < TIPS) Ground.shadow(ps, vc, spineX(s.room) * (1 - shut), spineZ(s.room) + 0.1F, w * (1.15F - 0.45F * shut) * size, 0.45F * size, 4 * (1 - part(t, 0, FELL)), s.light);
+            if (t < GOES[8] + 2) Ground.shadow(ps, vc, s.doll.x, 0, 0.5F, 0.5F, s.doll.y, s.light);
+        }
+
+        @Override void solid(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t;
+            if (t < AWAY && t > 0) {
+                int w = width(s.room), h = high(s.room);
+                float open = open(t), over = 1, left = widest(s.room) * open;
+                for (int i = 0; i < GOES.length; i++) over -= way(t, i) / GOES.length;
+                int light = inside(s.light, open);
+                ps.pushPose();
+                put(ps, t, s.room);
+                tome(ps, vc, s, w, h, open, left, over, true);
+                if (open > 0.3F) {
+                    ps.pushPose();
+                    leaf(ps, LEAN * Flow.clamp(open));
+                    go(ps, 0, 0, Math.max(1, THICK * (1 - over)) + 0.06F);
+                    writing(ps, vc, w, h, 0, light, 2);
+                    ps.popPose();
+                }
+                for (int i = 0; i < GOES.length; i++) {
+                    float k = way(t, i);
+                    // The third one can hardly wait.
+                    float peeks = i == 2 && k <= 0 ? during(t, FEELS + 2, GOES[2] + 4, 2) * (24 + 5 * Mth.sin(t * 2.7F)) : 0;
+                    if (k <= 0 && peeks <= 0 || k >= 1) continue;
+                    float dip = i == 2 ? 24 * (1 - k) * (k > 0 ? 1 : 0) : 0;
+                    page(ps, vc, w, h, open, left, over, 1 - k, angle(s.room, k) - peeks - dip, light, i);
+                }
+                ps.popPose();
+            }
+            // What a head is made of here: paper.
+            if (t > GOES[0] + 2 && t < GOES[1] + NEEDS[1] * 0.5F && !s.doll.gone) {
+                ps.pushPose();
+                s.doll.limb(ps, Skin.Limb.HEAD);
+                Parts.airy = true;
+                Parts.box(ps, vc, Tex.SNOW, -0.13F, 0.02F, -0.13F, 0.13F, 0.225F, 0.13F, Parts.lit(s.light, 6), PAGE);
+                Parts.airy = false;
+                ps.popPose();
+            }
+            for (int i = 0; i < 5; i += s.few ? 2 : 1) stray(ps, vc, s, i, t - (GOES[2] + 1.5F * i), 1 - part(t, before + 10 + 10 * BITS[i][4], before + 15 + 10 * BITS[i][4]));
+            crumbs(ps, vc, s, FELL, spineZ(s.room), width(s.room) * P / 2, 0.2F, 9);
+            bits(ps, vc, s, t - CLOSED, high(s.room) * P - 0.15F, spineZ(s.room) + 0.15F, 0.55F, 1.3F * (1 - part(t, before + 16, before + 25)), false);
+        }
+
+        @Override void soft(PoseStack ps, VertexConsumer vc, Set s) {
+            float w = width(s.room) * P / 2, z = spineZ(s.room);
+            boolean falls = s.room.back() > 2;
+            dust(ps, vc, s, FELL, 0, z, w, 0.2F, 18, 0.7F);
+            dust(ps, vc, s, DOWN_AGAIN, 0, 0, 0.2F, 0.2F, 8, 0.5F);
+            dust(ps, vc, s, CLOSED, 0, z, w, 0.2F, 18, 0.8F);
+            if (falls) dust(ps, vc, s, LIES, 0, z - w, w, w, 16, 0.8F);
+            dust(ps, vc, s, AWAY - 2, 0, z - (falls ? 1 : 0), 0.2F, 0.2F, 10, 0.7F);
+        }
+
+        @Override void camera(float t, Room room, Cam c) {
+            float reads = during(t, 2, CLOSED + 6, 8), legs = during(t, 31, CLOSED + 1, 5);
+            c.near = 1 - 0.14F * reads - 0.08F * legs;
+            c.z = -0.4F * reads;
+            c.x = -0.3F * reads;
+            c.y = -0.12F * reads - 0.22F * legs;
+            c.shake = 0.08F * jolt(t, FELL) + 0.1F * jolt(t, CLOSED);
+        }
+
+        @Override void sound(int t, Room room, Noise.At at) {
+            if (t == FELL) { at.play(SoundEvents.CHISELED_BOOKSHELF_INSERT, 1, 0.6F); at.play(SoundEvents.PLAYER_BIG_FALL, 0.7F, 0.7F); }
+            if (t == STANDS - 1) at.play(SoundEvents.BOOK_PUT, 0.8F, 0.8F);
+            if (t == GOES[0] || t == GOES[1]) at.play(SoundEvents.BOOK_PAGE_TURN, 1, t == GOES[0] ? 0.8F : 0.9F);
+            if (t == GOES[0] + 3 || t == GOES[1] + 3) at.play(SoundEvents.CHICKEN_EGG, 0.7F, t == GOES[0] + 3 ? 1.3F : 1.1F);
+            if (t == FEELS + 1 || t == FEELS + 3 || t == FEELS + 4) at.play(SoundEvents.WOOL_HIT, 0.7F, 1.3F);
+            if (t >= 28 && t <= 33) at.play(SoundEvents.BOOK_PAGE_TURN, 0.8F, 1.1F + 0.13F * (t - 28));
+            if (t == JUMPS) at.play(SoundEvents.SLIME_JUMP_SMALL, 0.8F, 1.4F);
+            if (t == DOWN_AGAIN) { at.play(SoundEvents.PLAYER_SMALL_FALL, 0.8F, 1.3F); at.play(SoundEvents.BOOK_PAGE_TURN, 1, 1.2F); }
+            if (t == CLOSED) { at.play(SoundEvents.CHISELED_BOOKSHELF_INSERT, 1, 0.7F); at.play(SoundEvents.BOOK_PUT, 1, 0.8F); }
+            if (t == KICK || t == KICK + 2) at.play(SoundEvents.CHISELED_BOOKSHELF_PICKUP, 1, t == KICK ? 0.9F : 1.1F);
+            if (t == LIES) at.play(SoundEvents.CHISELED_BOOKSHELF_INSERT, 0.8F, 0.7F);
+            if (t == AWAY - 4) at.play(SoundEvents.CHICKEN_EGG, 0.5F, 1.6F);
+        }
+    }
+
+    /** Back into the pop-up book: it falls open behind the figure, the school stands up, and whoever jumps in there is cardboard, waves goodbye and is folded away with everything else. */
+    private final class Folded extends Exit {
+        /** The book lands and is open; the figure jumps and is flat; it falls on its back; the book is shut, swallows the tab, and burps. */
+        private static final int LANDS = 7, OPENED = 13, JUMPS = 21, FLAT = 28, FALLS = 52, SHUTS = 58, GULP = SHUTS + 5, BURP = SHUTS + 7;
+        private static final Acts OUT = new Acts(10.5F, 12.5F, 13, 16, 15.5F, 17.5F, 19, 18, FLAT, 43.5F, 4.5F, true);
+        /** Somebody pulls the tab, out and in: goodbye, goodbye, and the last one leaves the arm up. */
+        private static final float[] WAVES = {32.5F, 35.3F, 37.8F, 40.2F, 42.4F};
+
+        Folded() { super(SceneBook.this, SHUTS, 24); }
+
+        @Override float far() { return SceneBook.this.far(); }
+
+        @Override float wide() { return SceneBook.this.wide(); }
+
+        @Override void figure(float t, Room room, Doll d) {
+            d.gone = t >= before - 0.3F;
+            float k = fit(room), small = Math.max(0.5F, 0.75F * k), pz = edge(room) - 6 * P * k, py = FLOOR * P * k;
+            if (t < FLAT) {
+                // It is thrown up a little; it looks round; it knows this school; and in, backwards.
+                float fright = during(t, LANDS, LANDS + 5, 1.6F), look = during(t, 9, JUMPS - 2, 3), way = part(t, JUMPS, FLAT), low = during(t, JUMPS - 3.5F, JUMPS + 0.8F, 2), air = Mth.sin(way * Mth.PI), mid = 2 * way - 1, joy = hop(t, 14.5F, 17.5F, 0.16F);
+                d.y = hop(t, LANDS, LANDS + 4, 0.18F) + joy + py * way + Mth.clamp(room.up() - 2.5F, 0.12F, 0.7F) * (1 - mid * mid);
+                d.z = pz * way;
+                d.pivot = 0.9F;
+                d.yaw = -30 * look;
+                d.st.headYaw = 62 * look;
+                d.pitch = -14 * air;
+                d.squash(0.24F * low - 0.12F * air);
+                float size = Mth.lerp(way, 1, small);
+                d.sx *= size; d.sy *= size; d.sz *= size;
+                d.st.lift = d.st.leftOut = 44 * fright + 380 * joy + 130 * air;
+                d.st.rightSwing = d.st.leftSwing = 50 * low;
+                d.st.rightApart = d.st.leftApart = 24 * air;
+                return;
+            }
+            // Slap: too wide, too low, and as thick as cardboard.
+            float slap = wobble(t, FLAT, 1.2F, 0.36F), wave = 0, jerk = 0, arms = 1 - ease(t, FLAT + 1, FLAT + 4);
+            for (int i = 0; i < WAVES.length; i++) {
+                float e = i % 2 == 0 ? 1 : -1;
+                wave += e * Flow.pop(part(t, WAVES[i], WAVES[i] + 1.6F));
+                jerk += e * wobble(t, WAVES[i], 1.7F, 0.55F);
+            }
+            d.z = pz;
+            // At the end it lies on top of everything else.
+            float down = 1 - drop(t, FALLS, FALLS + 3.6F, 0.07F);
+            d.y = py + hop(t, FLAT, FLAT + 3, 0.1F) + 3.4F * P * k * down;
+            d.sx = small * (1 + 0.3F * slap);
+            d.sy = small * (1 - 0.26F * slap);
+            d.sz = Mth.lerp(Flow.out((t - FLAT) / 1.4F), small, 0.08F);
+            // It trembles as card does, and once one sees how thin it is.
+            d.pitch = 13 * (float) (Math.exp(-(t - FLAT) * 0.2F) * Math.sin((t - FLAT) * 1.05F)) - 88 * down;
+            d.yaw = 58 * during(t, FLAT + 1, FLAT + 4.6F, 1.7F);
+            // Everybody else is gone already.
+            float alone = during(t, FALLS - 3.2F, FALLS + 1, 1.4F) * Mth.sin((t - FALLS) * 2.6F), again = 26 * Mth.sin((t - FALLS) * 2.4F) * during(t, FALLS + 2.6F, SHUTS, 1.2F);
+            d.roll = 5 * jerk + 3 * alone;
+            d.st.lift = 26 + 118 * wave + again;
+            d.st.leftOut = 26 + 60 * arms;
+            d.st.lift += 60 * arms;
+            d.st.rightApart = d.st.leftApart = 5 + 14 * arms;
+            d.st.headTilt = 11 * jerk + 16 * alone;
+        }
+
+        /** As in {@link #lid(float)}, only quicker. */
+        private float cover(float t) {
+            float shut = part(t, SHUTS - 7, SHUTS), angle = 90 * (1 - Flow.smooth(part(t, LANDS + 0.5F, OPENED))) - 7 * ease(t, OPENED - 3, OPENED) - 9 * wobble(t, OPENED, 0.8F, 0.25F) * part(t, OPENED, OPENED + 1) - 0.35F * gust(t, FLAT);
+            return Mth.lerp(shut * shut * shut, angle, 90) - 13 * hop(t, BURP - 0.6F, BURP + 2.6F, 1);
+        }
+
+        @Override void ground(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t, k = fit(s.room), size = 1 - part(t, before + 13, before + 22), grown = part(t, 0, LANDS);
+            if (s.few && t > LANDS) return;
+            if (size > 0) Ground.shadow(ps, vc, 0, edge(s.room) - DEEPNESS * P * k / 2, HALF * P * k * 1.2F * size * grown, DEEPNESS * P * k * 0.72F * size * grown, 4 * (1 - grown), s.light);
+            if (t < FLAT) Ground.shadow(ps, vc, s.doll.x, s.doll.z, 0.5F, 0.5F, s.doll.y, s.light);
+        }
+
+        @Override void solid(PoseStack ps, VertexConsumer vc, Set s) {
+            float t = s.t, k = fit(s.room), mid = edge(s.room) - DEEPNESS * P * k / 2;
+            int paper = Parts.lit(s.light, 8);
+            if (t < before + 22 && t > 0) {
+                ps.pushPose();
+                lay(ps, t, s.room, LANDS, SHUTS, before + 12, 10);
+                // It has it down.
+                float full = wobble(t, GULP, 1.2F, 0.4F);
+                ps.scale(1 - 0.03F * full, 1 + 0.3F * full, 1);
+                float lid = cover(t);
+                spread(ps, vc, s, lid, paper);
+                if (lid < 88 && t > LANDS && t < SHUTS) world(ps, vc, s, OUT, paper);
+                handle(ps, vc, t, paper);
+                ps.popPose();
+            }
+            if (t > FLAT + 0.7F && !s.doll.gone) backing(ps, vc, s, paper);
+            crumbs(ps, vc, s, LANDS, mid, HALF * P * k, DEEPNESS * P * k / 2, 16);
+            sparks(ps, vc, s, FLAT, 0.8F);
+            crumbs(ps, vc, s, SHUTS, mid, HALF * P * k, DEEPNESS * P * k / 2, 8);
+            bits(ps, vc, s, t - SHUTS, 0.3F * k, edge(s.room) - 0.1F, HALF * P * k * 0.8F, (0.7F + 0.9F * k) * (1 - part(t, before + 13, before + 23)), true);
+        }
+
+        /** The tab for the arm. It is still out when the book is shut, and then the book swallows it. */
+        private static void handle(PoseStack ps, VertexConsumer vc, float t, int light) {
+            if (t < FLAT + 1) return;
+            float out = 5 * Flow.pop(part(t, FLAT + 1, FLAT + 4));
+            for (int i = 0; i < WAVES.length; i++) out += (i % 2 == 0 ? 7 : -7) * Flow.pop(part(t, WAVES[i], WAVES[i] + 1.6F));
+            out += 2 * wobble(t, SHUTS, 1.8F, 0.3F) - 17 * Flow.in(part(t, GULP - 2.5F, GULP));
+            if (out < -4) return;
+            ps.pushPose();
+            go(ps, 11, 2.5F, out);
+            strip(ps, vc, 14, light);
+            ps.popPose();
+        }
+
+        @Override void soft(PoseStack ps, VertexConsumer vc, Set s) {
+            float k = fit(s.room), mid = edge(s.room) - DEEPNESS * P * k / 2;
+            dust(ps, vc, s, LANDS, 0, mid, HALF * P * k, DEEPNESS * P * k / 2, 36, 1);
+            dust(ps, vc, s, SHUTS, 0, mid, HALF * P * k, DEEPNESS * P * k / 2, 30, 1);
+            dust(ps, vc, s, BURP, 0, edge(s.room) + 0.05F, HALF * P * k * 0.5F, 0.1F, 14, 0.8F);
+            dust(ps, vc, s, before + 20, 0, mid, 0.3F, 0.3F, 14, 0.8F);
+        }
+
+        @Override void shine(PoseStack ps, VertexConsumer vc, Set s, float unit, float strength) {
+            float k = fit(s.room);
+            ps.pushPose();
+            ps.translate(0, 0.35F * k, edge(s.room) - 0.1F);
+            Glow.add(ps, vc, unit * 1.7F * k, unit * 0.7F * k, Glow.WARM, 0.5F * during(s.t, LANDS + 1, OPENED + 2, 3) * strength);
+            ps.popPose();
+        }
+
+        @Override void camera(float t, Room room, Cam c) {
+            float all = during(t, 3, SHUTS + 8, 9), close = during(t, FLAT, FALLS + 2, 6), shut = during(t, SHUTS - 6, SHUTS + 12, 6);
+            c.y = 0.35F * during(t, 6, FALLS + 5, 9) - 0.3F * close - 0.45F * shut;
+            c.near = 1 + 0.03F * all - 0.2F * close - 0.24F * shut - 0.35F * (1 - fit(room)) * all;
+            c.z = -1 * all;
+            c.shake = 0.18F * jolt(t, LANDS) + 0.05F * jolt(t, OPENED) + 0.06F * jolt(t, FLAT) + 0.17F * jolt(t, SHUTS);
+        }
+
+        @Override void sound(int t, Room room, Noise.At at) {
+            if (t == LANDS) { at.play(SoundEvents.CHISELED_BOOKSHELF_INSERT, 1, 0.5F); at.play(SoundEvents.MACE_SMASH_GROUND, 0.7F, 0.7F); }
+            if (t == LANDS + 2) at.play(SoundEvents.WOODEN_DOOR_OPEN, 0.7F, 0.6F);
+            if (t == OPENED) at.play(SoundEvents.BOOK_PUT, 1, 0.7F);
+            float[] stands = {OUT.hills, OUT.school + 1, OUT.tower, OUT.fence};
+            for (int i = 0; i < stands.length; i++) if (t == Mth.ceil(stands[i])) { at.play(SoundEvents.BOOK_PAGE_TURN, 0.9F, 1.1F + 0.1F * i); at.play(SoundEvents.NOTE_BLOCK_XYLOPHONE, 0.5F, new float[] {1, 1.26F, 1.5F, 2}[i]); }
+            if (t == JUMPS) at.play(SoundEvents.SLIME_JUMP_SMALL, 0.8F, 1);
+            if (t == FLAT) { at.play(SoundEvents.WOOL_HIT, 1, 0.8F); at.play(SoundEvents.BOOK_PUT, 1, 1.4F); }
+            for (int i = 0; i < WAVES.length; i++) if (t == Math.round(WAVES[i])) at.play(SoundEvents.WOODEN_BUTTON_CLICK_ON, 0.7F, i % 2 == 0 ? 1.3F : 1);
+            if (t == 44 || t == 46 || t == 48) at.play(SoundEvents.BOOK_PAGE_TURN, 0.8F, 1.3F - 0.05F * (t - 44));
+            if (t == FALLS + 3) at.play(SoundEvents.WOOL_HIT, 0.8F, 1.1F);
+            if (t == SHUTS) { at.play(SoundEvents.CHISELED_BOOKSHELF_INSERT, 1, 0.5F); at.play(SoundEvents.BOOK_PUT, 1, 0.6F); }
+            if (t == GULP - 1) at.play(SoundEvents.SLIME_BLOCK_PLACE, 0.8F, 1.5F);
+            if (t == BURP) at.play(SoundEvents.PLAYER_BURP, 0.8F, 0.8F);
+            if (t == before + 19) at.play(SoundEvents.CHICKEN_EGG, 0.5F, 1.5F);
+        }
     }
 
     // ---- the picture in the shop ----------------------------------------------------------------------

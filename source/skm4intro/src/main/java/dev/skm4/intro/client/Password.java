@@ -19,8 +19,8 @@ final class Password {
     static final int NOTHING = 0, LOGIN = 1, REGISTER = 2;
     /** MixAuth doesn't take more. */
     private static final int MOST = 72;
-    /** Seconds without an answer until the player may try again. */
-    private static final double PATIENCE = 12;
+    /** Seconds without an answer until the player may try again. Longer than a bad line hangs: an answer that comes later is not seen on the card, and each wrong try counts. */
+    private static final double PATIENCE = 25;
     /** The first request in the chat comes a moment before the word that this card is wanted. */
     private static final double EARLY = 3;
     private static final int RED = 0xFF8A70;
@@ -53,6 +53,9 @@ final class Password {
 
     static boolean needed() { return stage != NOTHING; }
 
+    /** LOGIN or REGISTER while the server waits for one. */
+    static int wanted() { return stage; }
+
     /** The server's word. */
     static void door(int wanted, int least) {
         if (wanted == NOTHING) {
@@ -77,10 +80,31 @@ final class Password {
     // ---- typing ----
 
     static void type(char c) {
-        if (checking() || TYPED.length() >= MOST || Character.isWhitespace(c) || Character.isISOControl(c) || c == ChatFormatting.PREFIX_CODE) return;
+        if (checking()) return;
+        if (space(c)) {
+            // Once, and not again and again while the key is held down.
+            if (!noSpace().equals(error)) refuse(noSpace());
+        } else if (add(c)) tick(1.5F + 0.02F * Math.min(20, TYPED.length()));
+    }
+
+    /** MixAuth refuses a password with a space in it. */
+    private static boolean space(int c) { return Character.isWhitespace(c) || Character.isSpaceChar(c); }
+
+    private static String noSpace() { return Component.translatable("skm4intro.password.space").getString(); }
+
+    private static boolean add(char c) {
+        if (TYPED.length() >= MOST || Character.isISOControl(c) || c == ChatFormatting.PREFIX_CODE) return false;
         TYPED.append(c);
         error = null;
-        tick(1.5F + 0.02F * Math.min(20, TYPED.length()));
+        return true;
+    }
+
+    /** All of it or nothing: a password without its space would be another one, and nobody would know. One sound, not one for each letter. */
+    private static void paste(String word) {
+        if (word.chars().anyMatch(Password::space)) { refuse(noSpace()); return; }
+        boolean any = false;
+        for (char c : word.toCharArray()) any |= add(c);
+        if (any) tick(1.5F);
     }
 
     private static void tick(float pitch) {
@@ -96,7 +120,7 @@ final class Password {
             TYPED.setLength(ctrl ? 0 : TYPED.offsetByCodePoints(TYPED.length(), -1));
             tick(1.1F);
         } else if (key == GLFW.GLFW_KEY_V && ctrl) {
-            for (char c : Minecraft.getInstance().keyboardHandler.getClipboard().strip().toCharArray()) type(c);
+            paste(Minecraft.getInstance().keyboardHandler.getClipboard().strip());
         }
     }
 
@@ -124,10 +148,15 @@ final class Password {
     }
 
     private static void fail(String why) {
-        error = why;
         first = null;
         TYPED.setLength(0);
         sent = -100;
+        refuse(why);
+    }
+
+    /** What has been typed so far stays. */
+    private static void refuse(String why) {
+        error = why;
         wrong = PlayCard.now();
         Score.sound(SoundEvents.NOTE_BLOCK_BASS.value(), 0.7F, 0.5F);
     }

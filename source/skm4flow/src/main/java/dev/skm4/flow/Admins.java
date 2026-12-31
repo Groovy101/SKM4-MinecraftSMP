@@ -20,7 +20,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /**
- * The only part that runs on the server: it tells the players which of them are admins, because a game cannot see that by
+ * Runs on the server too, like Comers: it tells the players which of them are admins, because a game cannot see that by
  * itself. Optional both ways: without it on the server, or without the mod on a player's side, everything else still works.
  */
 @Mod("skm4flow")
@@ -37,6 +37,7 @@ public final class Admins {
     }
 
     public Admins(IEventBus bus) {
+        Comers.register(bus);
         bus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("1").optional().playToClient(Told.TYPE, Told.CODEC, (told, ctx) -> {
             if (told.admin) KNOWN.addAll(told.players); else told.players.forEach(KNOWN::remove);
         }));

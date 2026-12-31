@@ -135,6 +135,8 @@ public final class Mining {
     private static final Map<ResourceKey<Level>, Long2ObjectOpenHashMap<Layers>> LAYERS = new HashMap<>();
     /** Ore that was already uncovered or found by somebody. Finding it again proves nothing. */
     private static Map<String, LongOpenHashSet> known = new HashMap<>();
+    /** Something was added to it since it was last saved. */
+    private static boolean changed;
     private static final List<Rod> RODS = new ArrayList<>();
     private static final Map<UUID, Long> SPECTATED = new HashMap<>();
     private static final Set<UUID> LOGGING_IN = new HashSet<>();
@@ -221,14 +223,14 @@ public final class Mining {
                 }
             }
             if (ore) {
-                known(level).addAll(vein);
+                changed |= known(level).addAll(vein);
             }
         }
     }
 
     private static void placed(BlockEvent.EntityPlaceEvent e) {
         if (!off() && e.getLevel() instanceof ServerLevel level && Ore.of(e.getPlacedBlock()) != null) {
-            placedOre(level).add(e.getPos().asLong());
+            changed |= placedOre(level).add(e.getPos().asLong());
         }
     }
 
@@ -501,6 +503,7 @@ public final class Mining {
 
     private static void load() {
         known = new HashMap<>();
+        changed = false;
         RECENT.clear();
         LAYERS.clear();
         RODS.clear();
@@ -520,11 +523,11 @@ public final class Mining {
     }
 
     static void save() {
-        if (FairServer.server() == null) {
+        if (FairServer.server() == null || !changed) {
             return;
         }
         Map<String, long[]> m = new HashMap<>();
         known.forEach((dim, set) -> m.put(dim, set.toLongArray()));
-        Approved.save(file(), m);
+        changed = !Approved.save(file(), m);
     }
 }

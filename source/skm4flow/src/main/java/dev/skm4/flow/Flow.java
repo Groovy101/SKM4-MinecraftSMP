@@ -66,13 +66,28 @@ public final class Flow {
         try {
             r.run();
         } catch (RuntimeException | LinkageError e) {
-            int n = STRIKES.merge(what, 1, Integer::sum);
-            LOG.error("[SKM4 Flow] {} failed ({} of 3, then it stays off until the next join)", what, n, e);
-            Arrival.stop();
-            Departure.abort();
-            Bodies.clear();
-            Cover.clear();
-            Roster.clear();
+            failed(what, e);
         }
+    }
+
+    /** The same for a question. No, if it can't be answered. */
+    static boolean ask(String what, java.util.function.BooleanSupplier q) {
+        if (off(what)) return false;
+        try {
+            return q.getAsBoolean();
+        } catch (RuntimeException | LinkageError e) {
+            failed(what, e);
+            return false;
+        }
+    }
+
+    private static void failed(String what, Throwable e) {
+        int n = STRIKES.merge(what, 1, Integer::sum);
+        LOG.error("[SKM4 Flow] {} failed ({} of 3, then it stays off until the next join)", what, n, e);
+        Arrival.stop();
+        Departure.abort();
+        Bodies.clear();
+        Cover.clear();
+        Roster.clear();
     }
 }

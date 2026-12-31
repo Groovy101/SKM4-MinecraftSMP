@@ -13,6 +13,7 @@ import java.util.Random;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.api.distmarker.Dist;
@@ -37,6 +38,8 @@ public final class Checker {
     private static final ExecutorService WORK = Executors.newSingleThreadExecutor(
         Thread.ofPlatform().name("skm4fair-check").daemon().priority(Thread.MIN_PRIORITY).factory());
     private static final Random RANDOM = new Random();
+    /** For the full look in each tick, in nanoseconds. Even a slow computer is done long before the server stops waiting. */
+    private static final long PER_TICK = 3_000_000;
 
     /** From the server's last question; 0 while not on a server that asks. */
     private static long nonce;
@@ -44,6 +47,12 @@ public final class Checker {
     private static int fullIn = -1;
     private static int quickIn = -1;
     private static Findings.Look look = new Findings.Look();
+    /** The full look that is going on, or the last one, which can answer again. */
+    private static FullLook full;
+    /** Counts everything that can change what a full look finds. */
+    private static int changes;
+    /** Only to notice another world. */
+    private static ClientLevel level;
     private static String mark = "";
     private static String shader = "";
     /** Models were bad once; look again before saying so, in case they were only half loaded. */
@@ -51,15 +60,24 @@ public final class Checker {
 
     public Checker(IEventBus modBus) {
         modBus.addListener((FMLLoadCompleteEvent e) -> WORK.execute(Checker::warmUp));
-        modBus.addListener((RegisterClientReloadListenersEvent e) -> e.registerReloadListener((ResourceManagerReloadListener) rm -> plan(5)));
+        modBus.addListener((RegisterClientReloadListenersEvent e) -> e.registerReloadListener((ResourceManagerReloadListener) rm -> {
+            forget();
+            plan(5);
+        }));
         IEventBus bus = NeoForge.EVENT_BUS;
-        bus.addListener((ClientPlayerNetworkEvent.LoggingIn e) -> plan(60));
+        bus.addListener((ClientPlayerNetworkEvent.LoggingIn e) -> {
+            forget();
+            plan(60);
+        });
         bus.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
             nonce = 0;
             fullIn = quickIn = -1;
+            forget();
+            level = null;
         });
         bus.addListener((TagsUpdatedEvent e) -> {
             if (e.getUpdateCause() == TagsUpdatedEvent.UpdateCause.CLIENT_PACKET_RECEIVED) {
+                forget();
                 plan(40);
             }
         });
@@ -83,6 +101,13 @@ public final class Checker {
     /** All chunks are being drawn anew. That is what an x-ray mod has to do when it is switched on. */
     public static void chunksRedrawn() {
         quickIn = 2;
+        changes++;
+    }
+
+    /** Whatever was found is out of date, and what is going on would mix old and new. */
+    private static void forget() {
+        changes++;
+        full = null;
     }
 
     private static void plan(int ticks) {
@@ -94,32 +119,71 @@ public final class Checker {
         if (nonce == 0 || mc.level == null || mc.player == null || mc.getOverlay() != null) {
             return;
         }
+        if (level != mc.level) {
+            level = mc.level;
+            changes++;
+        }
         if (fullIn >= 0 && fullIn-- == 0) {
-            full();
+            begin();
         } else if (fullIn < 0 && quickIn >= 0 && quickIn-- == 0) {
             quickIn = 100 + RANDOM.nextInt(100);
             Findings.Look q = LookProbe.quick();
             if (!q.mark.equals(mark) && (q.drawn.size() >= 3 || q.hollow)) {
                 fullIn = -1;
-                full(); // Right now: whoever taps the key has it switched off again in a second.
+                beginNew();
+                full.workAtOnce(); // Right now: whoever taps the key has it switched off again in a second.
+                finish();
             } else if (!q.mark.equals(mark) || !shader.equals(shaderName())) {
                 plan(1);
             }
         }
+        if (full != null && !full.done() && full.work(PER_TICK)) {
+            finish();
+        }
     }
 
-    private static void full() {
-        Findings.Look l = LookProbe.run();
+    /** Answers from the last full look if nothing has changed since, with a new quick one. */
+    private static void begin() {
+        if (!shader.equals(shaderName())) {
+            changes++;
+        }
+        if (full != null && full.changes == changes) {
+            Findings.Look q = LookProbe.quick();
+            if (full.fits(q, changes)) {
+                full.refresh(q);
+                compareWith(q);
+                if (full.done()) {
+                    SKM4Fair.LOG.debug("[SKM4 fair play] Nothing has changed since the last full look, it answers again");
+                    finish();
+                }
+                return;
+            }
+        }
+        beginNew();
+    }
+
+    private static void beginNew() {
+        full = LookProbe.begin(changes, WORK);
+        compareWith(full.result());
+    }
+
+    /** What the quick looks from now on are compared with. */
+    private static void compareWith(Findings.Look l) {
+        mark = l.mark;
+        shader = shaderName();
+        quickIn = 100;
+    }
+
+    private static void finish() {
+        Findings.Look l = full.result();
         if (LookProbe.unsure(l) && !secondLook) {
             secondLook = true;
+            full = null;
             plan(20);
             return;
         }
         secondLook = false;
         look = l;
-        mark = l.mark;
-        shader = shaderName();
-        quickIn = 100;
         send();
     }
 

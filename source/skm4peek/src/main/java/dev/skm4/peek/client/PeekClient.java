@@ -83,7 +83,7 @@ public class PeekClient {
         if (naming && screen != named && screen != null) {
             Object real = Compat.unwrap(screen);
             Screens.What what = Screens.of(screen);
-            String line = real.getClass().getName() + " @" + real.getClass().getModule().getName() + " = " + what.kind() + (what.panel() ? "" : " (icon only)");
+            String line = real.getClass().getName() + " @" + real.getClass().getModule().getName() + " = " + what.kind() + (what.panel() ? "" : what.board() ? " (told in words)" : " (icon only)");
             SKM4Peek.LOG.info("Screen: {}", line);
             if (Minecraft.getInstance().player != null) Minecraft.getInstance().player.sendSystemMessage(Component.literal(line));
         }

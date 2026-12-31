@@ -8,7 +8,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * A special entrance: out of the ground, out of a parcel, out of a car. It is played instead of the wind, the reveal and the mark. Seven of them, each with an upgrade.
+ * A special entrance: out of the ground, out of a parcel, out of a car. It is played instead of the wind, the reveal and the mark. Seven of them, each with an upgrade, and one that has to be earned.
  *
  * <p>t counts ticks from 0. At t = before the figure stands at the origin in its normal pose, and from then on the game draws the player itself, so nothing of the figure
  * may jump there. The things of the scene go on until before + after. All poses are blocks, the origin is where the feet are in the end, x to the left of the
@@ -47,7 +47,7 @@ abstract class Scene {
             Matrix4f back = new Matrix4f(ps.last().pose()).invert();
             if (flat) back.transformDirection(eye.set(0, 0, 1)).normalize(); else back.transformPosition(eye.set(0, 0, 0));
             doll.rest();
-            if (t < scene.before) scene.figure(t, room, doll);
+            if (t < scene.before) scene.figure(t, room, doll); else doll.gone = scene.leaves();
             return this;
         }
     }
@@ -94,11 +94,49 @@ abstract class Scene {
             new SceneGerak(false), new SceneGerak(true),
             new SceneBook(false), new SceneBook(true),
             new SceneMilk(false), new SceneMilk(true),
-            new SceneFall(false), new SceneFall(true));
+            new SceneFall(false), new SceneFall(true),
+            new SceneVault());
 
     static Scene find(String id) {
-        for (Scene s : ALL) if (s.id.equalsIgnoreCase(id)) return s;
+        for (Scene s : ALL) {
+            if (s.id.equalsIgnoreCase(id)) return s;
+            // For the pictures of the lab. Nobody can wear a way out by itself.
+            if (s.exit().id.equalsIgnoreCase(id) && s.exit() != NONE) return s.exit();
+        }
         return NONE;
+    }
+
+    // ---- the way out ------------------------------------------------------------------------------
+
+    /** What is played when somebody with this entrance leaves the server. Every one has its own. */
+    Scene exit() { return NONE; }
+
+    /** This is a way out: the figure stands there at t = 0, and at t = before it is gone. */
+    boolean leaves() { return false; }
+
+    /** How long whoever leaves still looks on after the figure is gone, before the sheet closes: for the last hit of the scene. */
+    static final int LAST = 8;
+
+    /** The same for this one, if its end needs more. */
+    int last() { return LAST; }
+
+    /** How long the sheet takes to close. Until then the scene has to go on, see {@link Exit}. */
+    static final int VEIL = 10;
+
+    /**
+     * The way out of a scene. The same rules, the other way round: at t = 0 the figure stands at the origin in its normal pose, because until then the game drew the player.
+     * From t = before on it is not drawn any more, so before that it has to be out of sight: behind something, high up, or `gone`. What is left goes on until before + after,
+     * at least LAST + VEIL ticks. It has to be short: whoever leaves wants to leave.
+     */
+    abstract static class Exit extends Scene {
+        Exit(Scene of, int before, int after) { super(of.id + ".exit", before, Math.max(after, LAST + VEIL)); }
+
+        @Override final boolean leaves() { return true; }
+
+        /** The lamp comes up with the scene and goes out with it. */
+        @Override float lamp(float t, Room room, Vector3f at) { return STAGE * ease(t, 0, 8) * (1 - ease(t, before + after - 12, before + after)); }
+
+        @Override final void icon(PoseStack ps, VertexConsumer vc, float t) {}
     }
 
     // ---- what a scene does ------------------------------------------------------------------------

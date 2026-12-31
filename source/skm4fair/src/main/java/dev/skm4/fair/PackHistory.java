@@ -11,7 +11,7 @@ import java.util.Map;
 
 /**
  * The files of the pack on the day this jar was built, with all their earlier versions: fingerprint to {name, file name, Modrinth
- * project, path in the pack}. Made by tools/history.py.
+ * project, path in the pack}. Made by tools/history.mjs.
  */
 public final class PackHistory {
     public static final Map<String, List<String>> FILES = load();

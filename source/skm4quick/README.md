@@ -21,7 +21,8 @@ If one of these mods is missing or changes in an update, its part does nothing a
 
 Every part writes one line with `SKM4Quick` in the log when it is really used. After updating one of the mods above, look for its line.
 
-`-Dskm4quick.off=all` in the Java arguments turns everything off, `-Dskm4quick.off=BakeryMixin,LcVariantsMixin` single mixins (class names).
+`-Dskm4quick.off=all` in the Java arguments turns everything off, `-Dskm4quick.off=LcVariantsMixin` a single mixin (class name; several with commas between them).
+Never switch off `BakeryMixin` alone: `ModelBakerImplMixin` relies on it, and every model would fail.
 
 ## Testing
 

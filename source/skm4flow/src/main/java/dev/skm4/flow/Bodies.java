@@ -43,6 +43,13 @@ final class Bodies {
     static final int GATHER = 36, SCATTER = 28, SQUASH = 9, SPARKS = 22;
     static final ResourceLocation WHITE = ResourceLocation.withDefaultNamespace("textures/misc/white.png");
     private static final double SEEN_FROM = 80;
+    /**
+     * So many figures of other players at once, coming and going together. All of it is worked out anew for every picture, so when a hiccup of the server lets thirty people in at the same
+     * moment, thirty figures would be a slide show. Whoever is over it simply stands there, or is simply gone, and is announced as always. The own figure never counts.
+     */
+    private static final int FIGURES = 12;
+    /** The same for special entrances of others, each of which takes much longer to draw than a figure. Whoever is over it comes and goes in the wind. What is left of one after the landing counts too, because it is still drawn. */
+    private static final int SPECIALS = 6;
 
     private static final class Body {
         final UUID id;
@@ -88,17 +95,21 @@ final class Bodies {
         /** begun: where the player stood at the beginning. */
         Vec3 pos, begun;
         int age;
+        /** The figure is not where the player stood any more. Only on the way out. */
+        boolean away;
 
-        Play(Body b, AbstractClientPlayer p, Outfit o, float turned) {
-            id = b.id; scene = o.scene(); pos = begun = b.pos; yaw = turned; scale = b.scale;
-            Room r = Room.of(p.level(), pos, yaw, p);
+        /** p: null when they have left already. */
+        Play(Body b, AbstractClientPlayer p, String name, Scene s, float turned) {
+            id = b.id; scene = s; pos = begun = b.pos; yaw = turned; scale = b.scale;
+            var level = Minecraft.getInstance().level;
+            Room r = Room.of(level, pos, yaw, p);
             room = scale == 1 ? r : new Room(r.up() / scale, r.front() / scale, r.back() / scale, r.left() / scale, r.right() / scale);
-            set.seed = id.getLeastSignificantBits() ^ p.level().getGameTime() / 20;
+            set.seed = id.getLeastSignificantBits() ^ level.getGameTime() / 20;
             set.x = pos.x;
             set.z = pos.z;
             set.turned = -yaw * Mth.DEG_TO_RAD;
             set.here = Sheet.under(BlockPos.containing(pos.x, pos.y - 0.2, pos.z));
-            set.name = p.getGameProfile().getName().toUpperCase(java.util.Locale.ROOT);
+            set.name = name.toUpperCase(java.util.Locale.ROOT);
         }
     }
 
@@ -135,15 +146,17 @@ final class Bodies {
     /** Players who just joined. They are announced when they stand there, or soon after if they are not in sight. */
     private static final Map<UUID, Arriving> ARRIVING = new HashMap<>();
     private static final List<Line> LINES = new ArrayList<>();
-    /** Ticks a newcomer gets to come in sight, and the longest a chat line is ever held back. */
+    /** Ticks a newcomer gets to come in sight, and the longest a chat line is held back once their own game is ready. */
     private static final int SIGHT = 6, HELD = 140;
 
     private static final class Arriving {
         final String name; final PlayerInfo info; final long since; boolean building;
+        /** They stand there already, because there were too many figures. It stays like that, or somebody who has been seen whole would vanish and form after all. */
+        boolean plain;
         Arriving(PlayerInfo info, long since) { name = info.getProfile().getName(); this.info = info; this.since = since; info.getSkin(); /* starts the download */ }
     }
 
-    /** A "joined the game" line of the chat, held back until its player is there. */
+    /** A line of the chat, "joined the game" or an advancement, held back until its player is there. */
     private record Line(Component text, String name, long since) {
         /** The account name is written into the line for shift-clicking, also when a nickname is shown. */
         boolean of(String player) { return name.isEmpty() ? text.getString().contains(player) : name.equals(player); }
@@ -174,7 +187,7 @@ final class Bodies {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn e) -> { LINES.clear(); clear(); Admins.KNOWN.clear(); });
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> { LINES.clear(); clear(); });
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (ClientChatReceivedEvent.System e) -> {
-            if (e.isOverlay() || !FlowConfig.friends() || Flow.off(TICK) || Minecraft.getInstance().level == null
+            if (e.isOverlay() || !FlowConfig.friends() && !speaks() || Flow.off(TICK) || Minecraft.getInstance().level == null
                     || !(e.getMessage().getContents() instanceof TranslatableContents t)) return;
             if (t.getKey().startsWith("multiplayer.player.joined")) {
                 LINES.add(new Line(e.getMessage(), nameIn(t), ticks));
@@ -182,7 +195,18 @@ final class Bodies {
             } else if (t.getKey().equals("multiplayer.player.left")) {
                 // Gone again before the body was done: first "joined", then "left", or everybody would think they are here.
                 String name = nameIn(t);
-                sayNow(l -> l.name.equals(name));
+                if (heldBack(new Line(e.getMessage(), name, ticks))) {
+                    // Nobody has seen them or read that they came: their game never got as far as that. Then nobody has to read that they left either.
+                    LINES.removeIf(l -> l.name.equals(name));
+                    e.setCanceled(true);
+                } else sayNow(l -> l.name.equals(name));
+            } else if (t.getKey().startsWith("chat.type.advancement.")) {
+                // The game hands out the first ones while they still load. "Has made the advancement" comes behind their "joined", or not at all if they never get in.
+                Line l = new Line(e.getMessage(), nameIn(t), ticks);
+                if (heldBack(l) || !l.name.isEmpty() && LINES.stream().anyMatch(o -> o.name.equals(l.name))) {
+                    LINES.add(l);
+                    e.setCanceled(true);
+                }
             }
         });
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent e) -> {
@@ -198,10 +222,10 @@ final class Bodies {
             if (light) Flow.guard("Drawing their light", () -> shine(own(e.getPoseStack()), cam, partial, e.getFrustum()));
         });
         NeoForge.EVENT_BUS.addListener((RenderPlayerEvent.Pre e) -> {
-            if (hidden(e.getEntity().getUUID())) e.setCanceled(true);
+            if (Flow.ask("Who is only a figure", () -> hidden(e.getEntity().getUUID()))) e.setCanceled(true);
         });
         // Last of all, and not at all if anybody cancelled: then there is no Post either, and the pose would never be put back.
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (RenderPlayerEvent.Pre e) -> {
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (RenderPlayerEvent.Pre e) -> Flow.guard("The landing of a player", () -> {
             Pop pop = popOf(e.getEntity().getUUID());
             boolean squash = pop != null && pop.age < SQUASH;
             lift = Math.max(crownOf(e.getEntity().getUUID(), e.getPartialTick()) * 0.36F, wornOf(e.getEntity().getUUID(), e.getPartialTick())) * e.getEntity().getBbHeight() / 1.8F;
@@ -212,9 +236,10 @@ final class Bodies {
                 float s = 0.2F * (float) Math.exp(-t * 0.35) * Mth.cos(t * 1.25F);
                 e.getPoseStack().scale(1 + s, 1 - s, 1 + s);
             }
-        });
+        }));
         // The name makes room for the crown and comes down again with it. It is the last thing drawn of a player.
         NeoForge.EVENT_BUS.addListener((RenderNameTagEvent e) -> { if (pushed && lift > 0) e.getPoseStack().translate(0, lift, 0); });
+        // Not guarded: what was pushed must be put back, also when the part above has been switched off in between.
         NeoForge.EVENT_BUS.addListener((RenderPlayerEvent.Post e) -> {
             if (pushed) e.getPoseStack().popPose();
             pushed = false;
@@ -231,6 +256,7 @@ final class Bodies {
     }
 
     static void clear() {
+        Comers.OTHERS.clear();
         BODIES.clear(); PLAYS.clear(); POPS.clear(); CROWNS.clear(); WORN.clear(); LEFT.clear(); LAST.clear(); MISSING.clear(); ARRIVING.clear();
         // Nothing said may get lost, except when the chat is going away with the server anyway.
         sayNow(l -> true);
@@ -267,18 +293,65 @@ final class Bodies {
         if (!fits(p)) return false;
         Body b = new Body(p, true);
         Outfit o = Style.of(b.id);
-        PLAYS.removeIf(x -> x.id.equals(b.id));
-        if (o.scene() != Scene.NONE) PLAYS.add(b.play = new Play(b, p, o, turned));
+        // Back again before the scene they left with is over.
+        drop(b.id);
+        if (o.scene() != Scene.NONE && stage(b.id)) PLAYS.add(b.play = new Play(b, p, p.getGameProfile().getName(), o.scene(), turned));
         return BODIES.add(b);
     }
 
-    static boolean scatter(AbstractClientPlayer p) { return fits(p) && BODIES.add(new Body(p, false)); }
+    /** Away again. turned: which way a scene looks. */
+    static boolean scatter(AbstractClientPlayer p, float turned) { return fits(p) && leave(new Body(p, false), p, p.getGameProfile().getName(), turned); }
+
+    /** With a special entrance they leave as they came, everybody else in the wind. */
+    private static boolean leave(Body b, AbstractClientPlayer p, String name, float turned) {
+        drop(b.id);
+        Scene out = Style.of(b.id).scene().exit();
+        if (out != Scene.NONE && stage(b.id)) PLAYS.add(b.play = new Play(b, p, name, out, turned));
+        return BODIES.add(b);
+    }
+
+    private static boolean self(UUID id) { return Minecraft.getInstance().player != null && Minecraft.getInstance().player.getUUID().equals(id); }
+
+    /** Is there room for one more figure? What still plays of the same player makes way for the new one, so it doesn't count. */
+    private static boolean room(UUID id) { return self(id) || BODIES.stream().filter(b -> !b.id.equals(id) && !self(b.id)).count() < FIGURES; }
+
+    /** And for one more special entrance? */
+    private static boolean stage(UUID id) { return self(id) || PLAYS.stream().filter(p -> !p.id.equals(id) && !self(p.id)).count() < SPECIALS; }
 
     static void drop(UUID id) { BODIES.removeIf(b -> b.id.equals(id)); PLAYS.removeIf(p -> p.id.equals(id)); }
 
+    /** This server says when somebody is really there. */
+    private static boolean speaks() { return Minecraft.getInstance().getConnection() != null && Comers.speaks(Minecraft.getInstance().getConnection()); }
+
+    /** On the server already, but their own game is still loading: they are not to be seen until their entrance begins there too. See Comer. */
+    static boolean held(UUID id) {
+        if (Flow.off(TICK)) return false;
+        Arriving a = ARRIVING.get(id);
+        return Comers.OTHERS.waits(id, ticks, a == null || a.building ? -1 : a.since, a != null && speaks());
+    }
+
+    /** Is this line about somebody who is not to be seen yet? */
+    private static boolean heldBack(Line l) {
+        for (var e : ARRIVING.entrySet()) if (l.of(e.getValue().name) && held(e.getKey())) return true;
+        var c = Minecraft.getInstance().getConnection();
+        for (UUID id : Comers.OTHERS.waiting()) {
+            PlayerInfo i = c == null ? null : c.getPlayerInfo(id);
+            if (i != null && l.of(i.getProfile().getName()) && held(id)) return true;
+        }
+        return false;
+    }
+
     private static boolean hidden(UUID id) {
+        if (held(id)) return true;
         for (Body b : BODIES) if (b.id.equals(id)) return true;
-        return selfGone && Minecraft.getInstance().player != null && Minecraft.getInstance().player.getUUID().equals(id);
+        return selfGone(id);
+    }
+
+    /** The own figure has left, and nothing of it is in the picture any more. */
+    private static boolean selfGone(UUID id) {
+        if (!selfGone || Minecraft.getInstance().player == null || !Minecraft.getInstance().player.getUUID().equals(id)) return false;
+        for (Body b : BODIES) if (b.id.equals(id)) return false;
+        return true;
     }
 
     private static boolean forming(UUID id) {
@@ -288,8 +361,12 @@ final class Bodies {
 
     /** True while nothing of the body has formed yet. */
     static boolean onlyWind(UUID id) {
-        for (Body b : BODIES) if (b.gather && b.age < 14 && b.id.equals(id)) return true;
-        return brandNew(id);
+        for (Body b : BODIES) if (b.id.equals(id)) {
+            if (b.gather && b.age < 14) return true;
+            // Whoever leaves takes their shadow along.
+            if (!b.gather && b.play != null && b.play.away) return true;
+        }
+        return selfGone(id) || brandNew(id) || held(id);
     }
 
     /**
@@ -349,6 +426,12 @@ final class Bodies {
                     Noise.gather(Style.of(b.id).wind(), b.age, Noise.at(b.pos));
                     lit(b.id, b.pos, 11 * Flow.smooth(b.age / (float) GATHER));
                 } else b.play.pos = b.pos;
+            } else if (b.play != null) {
+                // Whoever leaves in the air falls on, and the scene with them, like the camera.
+                if (b.id.equals(mc.player.getUUID())) b.play.pos = b.pos = mc.player.position();
+                Doll d = b.play.set.doll.rest();
+                b.play.scene.figure(b.age, b.play.room, d);
+                b.play.away = d.gone || d.x * d.x + d.z * d.z > 0.16F || d.y < -0.3F || d.y > 1.5F;
             } else if (b.age == 6) {
                 chime(b, 0.8F, 0.9F);
                 mc.level.playLocalSound(b.pos.x, b.pos.y + 1, b.pos.z, SoundEvents.CHICKEN_EGG, SoundSource.PLAYERS, 0.6F, 0.8F, false);
@@ -356,7 +439,7 @@ final class Bodies {
             if (++b.age >= b.life()) {
                 it.remove();
                 // A special entrance ends in its own way.
-                if (b.play != null) { if (b.id.equals(mc.player.getUUID())) Arrival.popped(); }
+                if (b.play != null) { if (b.gather && b.id.equals(mc.player.getUUID())) Arrival.popped(); }
                 else if (b.gather) {
                     POPS.add(new Pop(b.id, b.pos, b.scale));
                     Outfit o = Style.of(b.id);
@@ -417,14 +500,18 @@ final class Bodies {
             MISSING.keySet().removeAll(now.keySet());
             for (var e : online.entrySet()) if (!now.containsKey(e.getKey()) && !e.getKey().equals(self) && !gone(mc, e.getKey(), e.getValue())) now.put(e.getKey(), e.getValue());
         }
+        // Their own entrance has begun: from here on it is as if they had joined just now. Also for those who were in the list before this player came.
+        for (UUID id : Comers.OTHERS.freed()) if (now.containsKey(id) && !id.equals(self)) ARRIVING.put(id, new Arriving(now.get(id), ticks));
         online = now;
         for (AbstractClientPlayer p : mc.level.players()) {
             UUID id = p.getUUID();
             // Where they stood before they became a barrel is nobody's business either.
-            if (Disguise.on(p)) { LAST.remove(id); continue; }
+            if (Disguise.on(p) || held(id)) { LAST.remove(id); continue; }
             if (id.equals(self) || p.distanceToSqr(mc.player) > SEEN_FROM * SEEN_FROM) continue;
             Arriving a = ARRIVING.get(id);
-            if (a != null && !a.building && FlowConfig.friends() && gather(p)) a.building = true;
+            if (a != null && !a.building && !a.plain && FlowConfig.friends()) {
+                if (!room(id)) a.plain = true; else if (gather(p)) a.building = true;
+            }
             // Whoever is only wind so far has no figure to fall apart yet.
             if (fits(p) && !p.isDeadOrDying() && !forming(id) && !brandNew(id))
                 LAST.put(id, new Last(id, p.getSkin(), p.position(), p.yBodyRot, Mth.wrapDegrees(p.getYHeadRot() - p.yBodyRot), p.getXRot(), p.getBbHeight() / 1.8F, ticks));
@@ -445,10 +532,14 @@ final class Bodies {
         if (there ? missing < 10 : !seen && missing < 2) return false;
         MISSING.remove(id);
         LAST.remove(id);
+        boolean never = held(id);
+        Comers.OTHERS.left(id, ticks);
+        // Nobody here knows that they were on their way.
+        if (never) { ARRIVING.remove(id); return true; }
         announce(id);
-        if (FlowConfig.friends() && seen && !Flow.off(DRAW)) {
-            drop(id);
-            BODIES.add(new Body(l));
+        if (FlowConfig.friends() && seen && !Flow.off(DRAW) && room(id)) {
+            Body b = new Body(l);
+            leave(b, null, info.getProfile().getName(), b.yaw);
         }
         Roster.notice(info, false, Admins.KNOWN.contains(id));
         return true;
@@ -469,12 +560,12 @@ final class Bodies {
     private static void announceReady() {
         for (UUID id : List.copyOf(ARRIVING.keySet())) {
             Arriving a = ARRIVING.get(id);
-            boolean waiting = a.building ? BODIES.stream().anyMatch(b -> b.gather && b.id.equals(id)) : ticks - a.since < SIGHT;
+            boolean waiting = held(id) || (a.building ? BODIES.stream().anyMatch(b -> b.gather && b.id.equals(id)) : ticks - a.since < SIGHT);
             if (!waiting) announce(id);
         }
         // Lines of players the list does not show (yet) wait a moment too, the list comes right behind the line.
-        sayNow(l -> ticks - l.since >= SIGHT
-                && (ticks - l.since >= HELD || ARRIVING.values().stream().noneMatch(a -> l.of(a.name))));
+        sayNow(l -> ticks - l.since >= SIGHT && !heldBack(l)
+                && ARRIVING.values().stream().noneMatch(a -> l.of(a.name) && ticks - Math.max(l.since, a.since) < HELD));
     }
 
     private static void announce(UUID id) {
@@ -604,8 +695,8 @@ final class Bodies {
         Scene.Set s = open(ps, p, cam, partial);
         try {
             if (s.doll.gone) return;
-            // The player may have turned in the meantime: the figure ends as they stand.
-            float k = Flow.smooth((s.t - p.scene.before + 10) / 10);
+            // The player may have turned in the meantime: the figure ends as they stand. On the way out it begins like that.
+            float k = b.gather ? Flow.smooth((s.t - p.scene.before + 10) / 10) : 1 - Flow.smooth(s.t / 8);
             s.doll.yaw -= Mth.wrapDegrees(b.yaw - p.yaw) * k;
             s.doll.st.headYaw += b.headYaw * k;
             s.doll.st.headPitch += b.headPitch * k;

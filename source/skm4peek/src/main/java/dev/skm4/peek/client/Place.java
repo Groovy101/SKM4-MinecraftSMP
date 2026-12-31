@@ -17,8 +17,8 @@ final class Place {
     private Place() {}
 
     /** Size of one interface pixel in the world. */
-    static float unit(float w, float h) {
-        return (float) (Math.min(0.0047F, Math.min(1.25F / w, 0.96F / h)) * PeekSettings.SIZE.get());
+    static float unit(float w, float h, boolean board) {
+        return (float) (Math.min(board ? 0.006F : 0.0047F, Math.min(1.25F / w, 0.96F / h)) * PeekSettings.SIZE.get());
     }
 
     static float middle(Figure f) {

@@ -175,8 +175,10 @@ final class Ground {
     /** For each pixel: when the crack gets there, 0 to 1, or 2 for never; and how far it is from the middle of the crack, 0 to 1. */
     private record Lines(int i0, int j0, int n, float[] when, float[] side) {}
 
+    /** A scene has up to four, and there may be seven scenes at once: with too few places every crack would be worked out anew for every picture. */
+    private static final int KEPT = 64;
     private static final Map<Crack, Lines> CRACKS = new LinkedHashMap<>(16, 0.75F, true) {
-        @Override protected boolean removeEldestEntry(Map.Entry<Crack, Lines> e) { return size() > 24; }
+        @Override protected boolean removeEldestEntry(Map.Entry<Crack, Lines> e) { return size() > KEPT; }
     };
 
     /**

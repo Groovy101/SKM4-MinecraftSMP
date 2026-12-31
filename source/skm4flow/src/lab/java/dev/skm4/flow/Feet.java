@@ -13,7 +13,7 @@ public final class Feet {
 
     public static void main(String[] a) {
         Scene s = null;
-        for (Scene x : Scene.ALL) if (x.id.equals(a[0])) s = x;
+        s = Scene.find(a[0]);
         Room room = a.length > 3 ? new Room(Room.HIGH, 6, Float.parseFloat(a[3]), 6, 6) : Room.OPEN;
         float from = Float.parseFloat(a[1]), to = Float.parseFloat(a[2]), slid = 0, worst = 0, low = 9, high = -9, way = 0;
         Doll p = new Doll(), q = new Doll();

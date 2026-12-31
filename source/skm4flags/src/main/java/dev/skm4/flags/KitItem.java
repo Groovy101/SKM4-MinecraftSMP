@@ -8,7 +8,7 @@ import net.minecraft.world.item.TooltipFlag;
 
 import java.util.List;
 
-/** Changes, copies and pastes the look of what already hangs. The clicks are worked out in the game, see client.Aim. */
+/** Changes, copies and pastes the look of what already hangs. The clicks are worked out in the game, see client.Hands. */
 public final class KitItem extends Item {
     KitItem(Properties p) { super(p); }
 

@@ -1,8 +1,10 @@
 package dev.skm4.peek.client;
 
+import dev.skm4.peek.Board;
 import dev.skm4.peek.Kind;
 import dev.skm4.peek.Net;
 import dev.skm4.peek.PanelLayout;
+import dev.skm4.peek.SKM4Peek;
 import dev.skm4.peek.ShownItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -127,7 +129,51 @@ final class Peers implements Net.ClientSide {
     @Override
     public void hand(Net.Hand p) {
         Figure f = at(p.entity());
-        if (f != null && f.hand(p.x(), p.y(), p.clicks(), p.keys()) && f.layout != null) click(f);
+        // On a board the hand is where the board points
+        if (f != null && f.board == null && f.hand(p.x(), p.y(), p.clicks(), p.keys()) && f.layout != null) click(f);
+    }
+
+    @Override
+    public void board(Net.BoardOf p) {
+        Figure f = at(p.entity());
+        if (f == null) return;
+        if (p.board() == null) {
+            if (f.board != null) f.layout(null);
+            return;
+        }
+        boolean fresh = f.layout == null;
+        show(f, p.board());
+        if (fresh && f.layout != null) sound(f, SoundEvents.BOOK_PAGE_TURN, 0.35F, 1.35F);
+    }
+
+    @Override
+    public void touch(Net.Touch p) {
+        Figure f = at(p.entity());
+        if (f == null) return;
+        try {
+            if (f.touch(p.at(), p.fill() & 255, p.value(), p.clicks())) click(f);
+        } catch (RuntimeException e) {
+            broken(f, e);
+        }
+    }
+
+    /** An item or a word of another mod that cannot be read must not cost us the connection: then there is just the icon. */
+    private static void show(Figure f, Board board) {
+        try {
+            f.board(board);
+        } catch (RuntimeException e) {
+            broken(f, e);
+        }
+    }
+
+    private static void broken(Figure f, RuntimeException e) {
+        f.layout(null);
+        SKM4Peek.LOG.debug("Could not lay out a board", e);
+    }
+
+    /** After a change of language or resource packs the words on the boards are old ones. */
+    static void readAgain() {
+        for (Figure f : FIGURES.values()) if (f.board != null) show(f, f.board);
     }
 
     @Override
@@ -162,7 +208,7 @@ final class Peers implements Net.ClientSide {
         ItemStack icon = ItemStack.EMPTY;
         f.state(kind == Kind.BLOCKED ? Kind.OTHER : kind, doing.flags(), icon);
         if (screen == null) {
-            if (f.layout != null) f.layout(null);
+            if (f.layout != null && f.board == null) f.layout(null);
         } else if (f.layout != null) {
             var slots = screen.getMenu().slots;
             for (int i = 0; i < f.items.length && i < slots.size(); i++) {
@@ -178,7 +224,18 @@ final class Peers implements Net.ClientSide {
                 f.dirty = true;
             }
         }
-        f.hand(hand.x(), hand.y(), hand.clicks(), hand.keys());
+        if (f.board == null) f.hand(hand.x(), hand.y(), hand.clicks(), hand.keys());
+    }
+
+    static void myBoard(LocalPlayer me, Board board, byte clicks) {
+        if (board == null) {
+            Figure f = of(me);
+            if (f != null && f.board != null) f.layout(null);
+            return;
+        }
+        Figure f = make(me);
+        if (!board.same(f.board)) show(f, board);
+        if (f.board != null) f.touch(board.at(), board.pointed() == null ? 0 : board.pointed().fill(), board.pointed() == null ? null : board.pointed().value(), clicks);
     }
 
     static void myPanel(LocalPlayer me, PanelLayout layout) {

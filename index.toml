@@ -1,6 +1,10 @@
 hash-format = "sha256"
 
 [[files]]
+file = "config/Butchery.toml"
+hash = "9d3e87e36b49f264e6b65e6f11032696ea4ef1781abe626e37589d6955a6aef4"
+
+[[files]]
 file = "config/DistantHorizons.toml"
 hash = "9a153fd3010784b20e27c3a99922c6dcd073864b935f2490dc50bc2211e469aa"
 preserve = true
@@ -32,12 +36,24 @@ file = "config/artifacts/items.toml"
 hash = "9c4e3d011966ed2cb2a8946a1a290d88f4ce456840afc932497fc065d2e022c5"
 
 [[files]]
+file = "config/bcc-common.toml"
+hash = "63825b6b8e7ea853beafc5b6ae031b6f8b0f8fe7d7b00635aff2578cf4fa8a6c"
+
+[[files]]
 file = "config/bettercombat/server.json5"
 hash = "40468667e4d32b8de4c8ae14809c9a02e8ac5734af9cd4b39c6ed219e08a3305"
 
 [[files]]
 file = "config/com.yuushya/client_config.json"
 hash = "1fd5a88d8bec4c70be1d9530a8f5c7ee7081121e53767758f7cb0fe1c1911d81"
+
+[[files]]
+file = "config/connectivity.json"
+hash = "cfe1936a13b8cd25fe6305a07e056e66563e3bddec38bc9bacefdee501558e01"
+
+[[files]]
+file = "config/crash_assistant/config.toml"
+hash = "e4d875a7fe95df3662f896946595b9fefc71a646352b62dc62a9153bdc2544cf"
 
 [[files]]
 file = "config/defaultoptions/keybindings.txt"
@@ -79,6 +95,10 @@ hash = "04bd0ddfecfd26eb7da8a2162c2239141a1361d8604100ae0b5ef99ff27cfa32"
 [[files]]
 file = "config/fancymenu/options.txt"
 hash = "dc5d3815a64db29d94e9102d1857562214c332935469909b1d4ea794c171116e"
+
+[[files]]
+file = "config/fpsreducer/fpsreducer-client.toml"
+hash = "ed53c74ce3461798a54729ade3a6e457113759324db73b4a94c3f3b1866919ef"
 
 [[files]]
 file = "config/iceandfire/iaf-common.json"
@@ -1197,27 +1217,27 @@ hash = "56ca356d207b358659d765a6bb640beb35b08dbfe85357e548e7916203136511"
 
 [[files]]
 file = "mods/skm4core-1.21.1-1.0.0.jar"
-hash = "60ea9d9899186086539c6e370e23ca30dd9b31f9f27c5e582fa38e7408da235a"
+hash = "18c52fc6b9374c6967b4661e979ed0df9c4fc950cd595ecd3dcebdd9ac16d9fc"
 
 [[files]]
 file = "mods/skm4fair-1.21.1-1.0.0.jar"
-hash = "e2c788206b2865d28f18df7dbc5652029584d6f4b08b47fc45722ce837e68a59"
+hash = "a9a83e57c19db466d835b8d546620c7cea1199dbb184ca4981d383ddf025bdc1"
 
 [[files]]
 file = "mods/skm4flags-1.21.1-1.0.0.jar"
-hash = "5b1e7f3db7726513ee81bf9bb6b083ebc322907b3b3ce2e12011b65197bfcf97"
+hash = "3ac56f62b0369c49e5c40707e2e52bc01c9e53307fe5dfefebe55d5b4d45c34c"
 
 [[files]]
-file = "mods/skm4flow-1.21.1-1.6.0.jar"
-hash = "5fe42db7c30329ef4e8ad740147f4e0c463142c6670531811c5d14ff818b0cf9"
+file = "mods/skm4flow-1.21.1-1.8.1.jar"
+hash = "11426780634d4c415f2b3efab1f8ea7c68a60d0804e6afa50b45c75ebd64ad50"
 
 [[files]]
 file = "mods/skm4holo-1.21.1-1.0.0.jar"
 hash = "c3402bb8b59166796f3c6b9a3e21f157b9d29c006857b02756c9096ccf3b06f4"
 
 [[files]]
-file = "mods/skm4intro-1.21.1-1.2.4.jar"
-hash = "e70ded8aeaeca32f0120a87ba3bcf0ef7b18d291e26bd949badd9ec36b98ed1d"
+file = "mods/skm4intro-1.21.1-1.2.5.jar"
+hash = "fc6389609749dc4ff319c304b35ced3130ee8183e19984db337a623945bdbe16"
 
 [[files]]
 file = "mods/skm4light-1.21.1-1.0.1.jar"
@@ -1225,11 +1245,11 @@ hash = "e791f1489e0d0d34bb50e797ff47241e8bb4a207b3c0fa4982f1cd4290294f4d"
 
 [[files]]
 file = "mods/skm4menu-1.21.1-1.3.0.jar"
-hash = "3921eb833b73b23fe2b09d9e4f45ef6bd8f992e13c359a24ab200a79bf0cacc0"
+hash = "64844747c09ec928af2f8a83a82d1e46ebd64d869a256217146627511442071a"
 
 [[files]]
-file = "mods/skm4peek-1.21.1-1.0.0.jar"
-hash = "992b4d51db4f819ea09b5a60dce03ae2689cc6ebad1d7bd9873b78ad792fbf34"
+file = "mods/skm4peek-1.21.1-1.1.0.jar"
+hash = "d43d1197473a47bd1da9a9342fe1ac9fc2f849db7ffb9c38e464e38817ff3e26"
 
 [[files]]
 file = "mods/skm4portal-1.21.1-1.0.0.jar"
@@ -1245,7 +1265,7 @@ hash = "52ec4ca3c466fb6a33faf28192d3b713cc3763922c350759967936040bec8d15"
 
 [[files]]
 file = "mods/skm4tv-1.21.1-1.1.0.jar"
-hash = "8d909fec51283f0b69171bb9f6079052a177aee17b135ce6f9640afda93f922c"
+hash = "dcc8638925eae265271b8b711aa1689738ef671d31282b0377fcaa6fed855c7b"
 
 [[files]]
 file = "mods/slice-and-dice.pw.toml"
@@ -1434,11 +1454,11 @@ metafile = true
 
 [[files]]
 file = "moonlight-global-datapacks/skm4-fixes.zip"
-hash = "4b54f18c8574964bce58b554e2db17b4740dcbd2f561443055ce0d965267073e"
+hash = "06ac7e071242cc2a5cefcb7c630a14888b1e1ee67bbbf8bc4a87cf51224be5b7"
 
 [[files]]
 file = "options.txt"
-hash = "4684bf3725c1963ecbb7b4af80709136b8ac4597a33648ab7490fa5bac341e92"
+hash = "d8a8e097b9582d2425b9bf779a9c168495435fb7600ee6a0fd10c2891dc40cca"
 preserve = true
 
 [[files]]

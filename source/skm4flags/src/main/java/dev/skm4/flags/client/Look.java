@@ -24,7 +24,6 @@ public final class Look {
         int light, stretch;
         Design front, back;
         Atlas.Slot f, b;
-        int seed;
         Bit(Vector3f l, Vector3f r, Vector3f d, Vector3f o) { left = l; right = r; down = d; out = o; }
     }
     static final class Stretch {
@@ -114,7 +113,6 @@ public final class Look {
                     boolean top = s.a.y > s.b.y;
                     Vector3f p = s.at(top ? m : s.length - m).toVector3f().add(0, (float) each / 2, 0), o = outward(points.get(top ? j : j + 1), s), x = new Vector3f(o).cross(0, -1, 0).normalize();
                     b = new Bit(new Vector3f(x).mul((float) -w / 2).add(p), new Vector3f(x).mul((float) w / 2).add(p), new Vector3f(0, -1, 0), o);
-                    p.fma(0, x);
                     b.left.fma(0.03F, o); b.right.fma(0.03F, o);
                 } else {
                     Vector3f l = s.at(m - w / 2).toVector3f(), r = s.at(m + w / 2).toVector3f(), t = new Vector3f(r).sub(l).normalize(), d = down(t, points.get(j), s);
@@ -123,7 +121,6 @@ public final class Look {
                 double u = Mth.clamp(s.u(m), 0, 1);
                 b.sway = (float) (4 * u * (1 - u));
                 b.stretch = j;
-                b.seed = bits.size();
                 b.front = b.back = spec.design(bits.size());
                 bits.add(b);
             }

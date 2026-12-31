@@ -11,7 +11,7 @@ public final class PeekSettings {
     private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
 
     public static final ModConfigSpec.EnumValue<Share> SHARE = B
-            .comment("What others may see of you. NOTHING: not even that you are busy. ACTIVITY: an icon such as a chest or a map. EVERYTHING: also the open chest or crafting table with its items.")
+            .comment("What others may see of you. NOTHING: not even that you are busy. ACTIVITY: an icon such as a chest or a map. EVERYTHING: also the open chest or crafting table with its items, and menus such as the settings, the wardrobe and the shops with what you point at.")
             .translation("skm4peek.configuration.share").defineEnum("share", Share.EVERYTHING);
     public static final ModConfigSpec.BooleanValue PANELS = B
             .comment("Show the holograms of what others have open.")

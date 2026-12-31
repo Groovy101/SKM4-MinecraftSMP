@@ -10,7 +10,7 @@ authors="SKM4 server team"
 description='''
 Smooth ways in and out of the server: the camera glides down to you, a whirlwind of petals brings you in,
 you see who is online, your own character waits on the field of the title screen, and leaving carries you off in petals to the school menu.
-On the server it is only needed for the golden entrance of admins.
+On the server it is needed for the golden entrance of admins, and so that others see you only when your own game has loaded.
 '''
 
 [[mixins]]

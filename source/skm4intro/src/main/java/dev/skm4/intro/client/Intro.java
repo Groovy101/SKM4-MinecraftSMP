@@ -86,7 +86,7 @@ public final class Intro {
         mod.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         mod.getEventBus().addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) -> e.enqueueWork(PackModels::keepOut));
         var bus = NeoForge.EVENT_BUS;
-        bus.addListener((ClientPlayerNetworkEvent.LoggingIn e) -> { stop(); waiting = false; turned = 0; landed = owes = false; Password.clear(); PlayCard.begin(e.getPlayer().connection); });
+        bus.addListener((ClientPlayerNetworkEvent.LoggingIn e) -> { STRIKES.clear(); stop(); waiting = false; turned = 0; landed = owes = false; Password.clear(); PlayCard.begin(e.getPlayer().connection); });
         bus.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> { stop(); waiting = false; PlayCard.clear(); Password.clear(); });
         bus.addListener((net.neoforged.neoforge.client.event.ClientChatReceivedEvent.System e) -> guard("The password card", () -> { if (Password.heard(e.getMessage())) e.setCanceled(true); }));
         bus.addListener((ClientTickEvent.Post e) -> guard("The film", Intro::tick));
@@ -103,7 +103,7 @@ public final class Intro {
             if (!hides() || e.isCanceled()) return;
             e.setCanceled(true);
             if (PlayCard.shows()) {
-                if (PlayCard.covers()) guard("Click to play", () -> PlayCard.draw(e.getGuiGraphics(), e.getGuiGraphics().guiWidth() / 2F, e.getGuiGraphics().guiHeight() / 2F, e.getGuiGraphics().guiWidth(), e.getGuiGraphics().guiHeight()));
+                if (PlayCard.covers()) guard(CARD, () -> PlayCard.draw(e.getGuiGraphics(), e.getGuiGraphics().guiWidth() / 2F, e.getGuiGraphics().guiHeight() / 2F, e.getGuiGraphics().guiWidth(), e.getGuiGraphics().guiHeight()));
                 return;
             }
             if (covers()) { guard("The card", () -> Overlay.waiting(e.getGuiGraphics(), (float) (turned + covered), 0, e.getGuiGraphics().guiWidth(), e.getGuiGraphics().guiHeight())); return; }
@@ -141,10 +141,16 @@ public final class Intro {
 
     /** Nothing in here may ever cost somebody their game: on any error the film ends and everything is put back to normal. */
     static void guard(String what, Runnable r) {
+        if (STRIKES.getOrDefault(what, 0) >= MOST) return;
         try {
             r.run();
         } catch (RuntimeException | LinkageError e) {
-            SKM4Intro.LOG.error("[SKM4 Intro] {} failed, the film ends here", what, e);
+            int n = STRIKES.merge(what, 1, Integer::sum);
+            // One bad picture of the card is no reason to take it away: whoever has to type a password needs it.
+            boolean stays = what.equals(CARD) && n < MOST;
+            SKM4Intro.LOG.error("[SKM4 Intro] {} failed ({} of {}, then it stays off until the next join){}", what, n, MOST, stays ? "" : ", the film ends here", e);
+            if (stays) return;
+            int wanted = Password.wanted();
             waiting = false;
             PlayCard.clear();
             Password.clear();
@@ -153,7 +159,25 @@ public final class Intro {
             } catch (RuntimeException | LinkageError again) {
                 SKM4Intro.LOG.error("[SKM4 Intro] Ending it failed too", again);
             }
+            inChat(wanted);
         }
+    }
+
+    /** How often each part has failed in this login. Without counting, an error that lasts would write itself into the log with every picture. */
+    private static final java.util.Map<String, Integer> STRIKES = new java.util.HashMap<>();
+    private static final int MOST = 3;
+    /** Drawing "Click to play" or the place for the password. */
+    static final String CARD = "Drawing the card";
+
+    /** Some part is off. Then neither a card nor the film may come any more: they would stay in front for ever. */
+    private static boolean rests() { return STRIKES.values().stream().anyMatch(n -> n >= MOST); }
+
+    /** There is no card for the password after all, so the player has to know what to do instead. wanted: as in Password. */
+    private static void inChat(int wanted) {
+        Minecraft mc = Minecraft.getInstance();
+        if (wanted == Password.NOTHING || !IntroConfig.login() || mc.player == null) return;
+        mc.gui.getChat().addMessage(net.minecraft.network.chat.Component.translatable(wanted == Password.LOGIN ? "skm4intro.password.chat.login" : "skm4intro.password.chat.register",
+                mc.options.keyChat.getTranslatedKeyMessage()).withStyle(net.minecraft.ChatFormatting.YELLOW));
     }
 
     /** Also while the black card still waits for the land. */
@@ -171,7 +195,12 @@ public final class Intro {
     /** Pop-ups wait a little longer: until the light at the end has gone and the entrance goes on. */
     public static boolean quiet() { return hides() || after > 0; }
 
-    public static View view() { return view != null ? view : PlayCard.view(); }
+    /** For the game's camera, where an error would end the game. */
+    public static View view() {
+        View[] v = {null};
+        guard("The camera", () -> v[0] = view != null ? view : PlayCard.view());
+        return v[0];
+    }
 
     /** The film for somebody new is coming, as soon as nothing is in its way. */
     static boolean expected() { return waiting; }
@@ -182,7 +211,10 @@ public final class Intro {
     static void goOn(float seconds) { turned = seconds; }
 
     /** The server wants a password (Password.LOGIN, REGISTER), or doesn't any more. min: how long a new one has to be. */
-    public static void door(int wanted, int min) { guard("The password card", () -> Password.door(wanted, min)); }
+    public static void door(int wanted, int min) {
+        if (rests()) { PlayCard.clear(); Password.clear(); inChat(wanted); return; }
+        guard("The password card", () -> Password.door(wanted, min));
+    }
 
     /** From a black card into the game. */
     static void light() { after = 1; }
@@ -200,6 +232,9 @@ public final class Intro {
     public static void offered(boolean isNew, boolean byCommand) {
         Minecraft mc = Minecraft.getInstance();
         if (playing()) return;
+        // Whoever asks for it by themselves gets another try.
+        if (byCommand) STRIKES.clear();
+        if (rests()) { waiting = false; PlayCard.clear(); return; }
         if (byCommand) PlayCard.clear();
         which = Films.INTRO;
         late = retries = rest = 0;

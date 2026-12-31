@@ -121,6 +121,8 @@ public final class Draw {
     }
 
     private void line() {
+        // Damaged world data can leave a line with a single point: nothing to draw, and hooks() would crash the game.
+        if (look.stretches.isEmpty()) return;
         Kind k = spec.kind();
         int thick = spec.get(Dial.CORD_SIZE);
         for (int j = 0; j < look.stretches.size(); j++) {

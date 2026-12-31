@@ -7,6 +7,7 @@
   "msg.skm4tv.locked": "The owner has locked this TV.",
   "msg.skm4tv.not_yours": "Only the owner of this TV can do that.",
   "msg.skm4tv.bad_link": "This is not a YouTube video or a Twitch channel.",
+  "msg.skm4tv.links_off": "Only operators can set links on this server.",
   "msg.skm4tv.owner_only": "Only the owner can use the cameras.",
   "msg.skm4tv.no_cameras": "You are not allowed to see the cameras.",
   "gui.skm4tv.title": "TV remote",

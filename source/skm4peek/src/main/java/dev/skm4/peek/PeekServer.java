@@ -47,6 +47,8 @@ public final class PeekServer {
     // Somebody with a changed game must not be able to flood the others: so many at once, and one more every so many ticks. What comes too soon waits,
     // and only the newest of it is kept; nothing is thrown away, because the player's game says everything just once.
     private static final int PANELS_SAVED = 8, PANEL_EVERY = 4, STATES_SAVED = 12, STATE_EVERY = 6;
+    // Everybody in one hall: whoever has many onlookers is told to them less often. So many onlookers, and then ticks between two hands and between two boards.
+    private static final int FEW = 8, SOME = 16;
     private static final Map<UUID, Busy> ALL = new HashMap<>();
     private static final List<Net.State> CHANGED = new ArrayList<>();
     private static int tick;
@@ -64,6 +66,13 @@ public final class PeekServer {
         Item sentIcon = Items.AIR;
 
         PanelLayout layout, waiting;
+        /** A window that is no container; never at the same time as a layout. */
+        Board board, waitingBoard;
+        byte touchClicks;
+        boolean touchDirty;
+        int nextBoard;
+        /** How many could be looking, as of the last look around. */
+        int near;
         /** Those whose games have this player in their world. A panel sent any earlier would find nobody to belong to. */
         final Set<ServerPlayer> seers = new HashSet<>();
         final List<ServerPlayer> watchers = new ArrayList<>();
@@ -134,7 +143,7 @@ public final class PeekServer {
         b.share = (byte) Math.clamp(p.share(), 0, 2);
         b.panels = p.panels();
         b.boxes = p.boxes();
-        if (b.share < 2) panelGone(b);
+        if (b.share < 2) shut(b);
         b.stateDirty = true;
     }
 
@@ -150,8 +159,12 @@ public final class PeekServer {
         if (player.hasDisconnected()) return;
         Busy b = busy(player);
         if (p.layout() == null) panelGone(b);
-        else if (b.panelsLeft > 0) panel(b, p.layout());
-        else b.waiting = p.layout();
+        else {
+            // What is open now is a container, so a board that still waits is an old one
+            b.waitingBoard = null;
+            if (b.panelsLeft > 0) panel(b, p.layout());
+            else b.waiting = p.layout();
+        }
     }
 
     private static void panel(Busy b, PanelLayout layout) {
@@ -174,6 +187,7 @@ public final class PeekServer {
             layout.drawn.clear();
             if (layout.own != null) Arrays.fill(layout.own, ItemStack.EMPTY);
         }
+        boardGone(b);
         PanelLayout before = b.layout;
         b.layout = layout;
         if (b.watchers.isEmpty()) {
@@ -198,11 +212,74 @@ public final class PeekServer {
         b.handDirty = true;
     }
 
-    /** At most once per tick, however many messages came in. */
+    static void board(ServerPlayer player, Net.MyBoard p) {
+        if (player.hasDisconnected()) return;
+        Busy b = busy(player);
+        if (p.board() == null) boardGone(b);
+        else {
+            b.waiting = null;
+            b.waitingBoard = p.board();
+            if (b.panelsLeft > 0 && tick - b.nextBoard >= 0) board(b);
+        }
+    }
+
+    private static void board(Busy b) {
+        Board board = b.waitingBoard;
+        b.waitingBoard = null;
+        if (b.share < 2 || !b.player.isAlive() || board.kind() == Kind.NONE || board.kind() == Kind.BLOCKED) return;
+        b.panelsLeft--;
+        b.nextBoard = tick + 2 * pace(b.watchers.size());
+        panelGone(b);
+        b.board = checked(b, board);
+        if (b.watchers.isEmpty() || secret(b, b.player.containerMenu)) {
+            look(b);
+            return;
+        }
+        Net.BoardOf out = new Net.BoardOf(b.player.getId(), b.board);
+        for (ServerPlayer w : b.watchers) send(w, out);
+    }
+
+    /** Heads only of players who are here, and items only where the server shows items. */
+    private static Board checked(Busy b, Board board) {
+        List<Board.Tile> tiles = new ArrayList<>(board.tiles());
+        tiles.replaceAll(t -> t.type() == Board.Tile.HEAD && b.player.server.getPlayerList().getPlayer(t.who()) == null || t.type() == Board.Tile.ITEM && !PeekRules.SHOW_ITEMS.get() ? Board.Tile.NOTHING : t);
+        return new Board(board.kind(), board.title(), board.columns(), tiles, board.at(), board.look());
+    }
+
+    static void touch(ServerPlayer player, Net.MyTouch p) {
+        if (player.hasDisconnected()) return;
+        Busy b = busy(player);
+        // Kept in the board itself, so that whoever comes later sees it as it is by then. For a board that is gone it means nothing.
+        if (b.waitingBoard != null) b.waitingBoard = b.waitingBoard.touched(p.at(), p.fill() & 255, p.value());
+        else if (b.board != null) b.board = b.board.touched(p.at(), p.fill() & 255, p.value());
+        else return;
+        b.touchClicks = p.clicks();
+        b.touchDirty = true;
+    }
+
+    /** The newest there is, however many messages came in. */
+    private static void touch(Busy b) {
+        b.touchDirty = false;
+        if (b.board == null || b.watchers.isEmpty()) return;
+        Net.Touch out = touched(b);
+        for (ServerPlayer w : b.watchers) send(w, out);
+    }
+
+    private static Net.Touch touched(Busy b) {
+        Board.Tile t = b.board.pointed();
+        return new Net.Touch(b.player.getId(), (byte) b.board.at(), (byte) (t == null ? 0 : t.fill()), t == null ? null : t.value(), b.touchClicks);
+    }
+
+    /** Ticks between two hands for this many onlookers. */
+    static int pace(int onlookers) {
+        return onlookers <= FEW ? 2 : onlookers <= SOME ? 4 : 8;
+    }
+
+    /** At most every other tick, however many messages came in, and always the newest. */
     private static void hand(Busy b) {
         b.handDirty = false;
         Net.MyHand p = b.hand;
-        if (p == null || b.share < 1) return;
+        if (p == null || b.share < 1 || b.board != null) return; // on a board the hand is where the board points
         // Without a panel this is only about typing hands, and never about those at a password
         if (b.layout == null && ((b.flags & Net.Doing.TYPING) == 0 || b.kind == Kind.BLOCKED || secret(b, b.player.containerMenu))) return;
         Net.Hand out = new Net.Hand(b.player.getId(), p.x(), p.y(), p.clicks(), p.keys());
@@ -297,6 +374,8 @@ public final class PeekServer {
     /** Whoever changes worlds or gets a new body forgets all panels, and is told again once the others are back in their world. */
     @SubscribeEvent
     public static void travelled(PlayerEvent.PlayerChangedDimensionEvent event) {
+        Busy b = ALL.get(event.getEntity().getUUID());
+        if (b != null) boardGone(b);
         for (Busy other : ALL.values()) other.watchers.remove(event.getEntity());
     }
 
@@ -344,7 +423,9 @@ public final class PeekServer {
             if (turn % PANEL_EVERY == 0 && b.panelsLeft < PANELS_SAVED) b.panelsLeft++;
             if (turn % STATE_EVERY == 0 && b.statesLeft < STATES_SAVED) b.statesLeft++;
             if (b.waiting != null && b.panelsLeft > 0) panel(b, b.waiting);
-            if (b.handDirty) hand(b);
+            if (b.waitingBoard != null && b.panelsLeft > 0 && tick - b.nextBoard >= 0) board(b);
+            if (b.handDirty && turn % pace(b.watchers.isEmpty() ? b.near : b.watchers.size()) == 0) hand(b);
+            if (b.touchDirty && turn % pace(b.watchers.size()) == 0) touch(b);
             if (turn % LOOK_EVERY == 0) look(b);
             if (!b.watchers.isEmpty() && b.layout != null) {
                 if (turn % ITEMS_EVERY == 0) items(b, false);
@@ -405,22 +486,38 @@ public final class PeekServer {
     private static void look(Busy b) {
         if (b.player.isRemoved()) return;
         List<ServerPlayer> near = near(b);
+        b.near = near.size();
         boolean watched = !near.isEmpty() && b.share > 0;
         if (watched != b.watched) {
             b.watched = watched;
             send(b.player, new Net.Watched(watched));
         }
         if (b.layout != null && (b.share < 2 || secret(b, b.player.containerMenu) || personal(b, b.player.containerMenu) || (b.layout.own == null && b.layout.menu != b.player.containerMenu.containerId))) panelGone(b);
-        if (b.layout == null) return;
+        if (b.board != null) {
+            if (b.share < 2 || !b.player.isAlive()) boardGone(b);
+            else if (secret(b, b.player.containerMenu)) near.clear();
+            else near.removeIf(p -> !has(p, Net.BoardOf.TYPE));
+        }
+        if (b.layout == null && b.board == null) return;
         for (Iterator<ServerPlayer> it = b.watchers.iterator(); it.hasNext(); ) {
             ServerPlayer w = it.next();
             if (near.contains(w)) continue;
             it.remove();
-            send(w, new Net.Panel(b.player.getId(), null));
+            send(w, gone(b));
         }
         List<ServerPlayer> fresh = new ArrayList<>();
         for (ServerPlayer p : near) if (!b.watchers.contains(p)) fresh.add(p);
         if (fresh.isEmpty()) return;
+        if (b.board != null) {
+            Net.BoardOf board = new Net.BoardOf(b.player.getId(), b.board);
+            Net.Touch touch = touched(b); // for the clicks: the next one is then seen as one
+            for (ServerPlayer p : fresh) {
+                send(p, board);
+                send(p, touch);
+            }
+            b.watchers.addAll(fresh);
+            return;
+        }
         boolean first = b.watchers.isEmpty();
         if (!first) items(b, false);
         else remember(b);
@@ -434,14 +531,31 @@ public final class PeekServer {
         b.watchers.addAll(fresh);
     }
 
+    private static CustomPacketPayload gone(Busy b) {
+        return b.board != null ? new Net.BoardOf(b.player.getId(), null) : new Net.Panel(b.player.getId(), null);
+    }
+
     private static void dropWatchers(Busy b) {
-        Net.Panel gone = new Net.Panel(b.player.getId(), null);
+        CustomPacketPayload gone = gone(b);
         for (ServerPlayer w : b.watchers) send(w, gone);
         b.watchers.clear();
     }
 
-    private static void panelGone(Busy b) {
+    private static void shut(Busy b) {
+        panelGone(b);
+        boardGone(b);
+    }
+
+    private static void boardGone(Busy b) {
+        b.waitingBoard = null;
+        b.touchDirty = false;
+        if (b.board == null) return;
         dropWatchers(b);
+        b.board = null;
+    }
+
+    private static void panelGone(Busy b) {
+        if (b.board == null) dropWatchers(b); // else they are the watchers of the board
         b.layout = b.waiting = null;
         b.hand = null;
         b.handDirty = false;

@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -16,6 +17,10 @@ final class Judge {
     /** Per check. More than this is somebody trying to bury the one that matters. */
     private static final int MAX_FLAGS = 40;
     private static final Set<String> GROUND = Set.of("stone", "deepslate", "tuff", "granite", "diorite", "andesite", "dirt", "netherrack");
+
+    /** Control and direction characters, line separators, and half an emoji that a cut left over. */
+    private static final Pattern UNWANTED = Pattern.compile("[\\p{C}\\p{Zl}\\p{Zp}\\u00a7]");
+    private static final Pattern HASH = Pattern.compile("[0-9a-f]{32,40}");
 
     private Judge() {
     }
@@ -30,7 +35,7 @@ final class Judge {
             i.name = clean(i.name, 100);
             i.info = clean(i.info, 300);
             i.hashes = words(i.hashes, 3, 40);
-            i.hashes.removeIf(h -> !h.matches("[0-9a-f]{32,40}"));
+            i.hashes.removeIf(h -> !HASH.matcher(h).matches());
         }
         f.settings = words(f.settings, 10, 500);
         if (f.look == null) {
@@ -65,8 +70,7 @@ final class Judge {
 
     static String clean(String s, int max) {
         s = s == null ? "" : s.length() > max ? s.substring(0, max) : s;
-        // Control and direction characters, line separators, and half an emoji that the cut left over.
-        return s.replaceAll("[\\p{C}\\p{Zl}\\p{Zp}\\u00a7]", "");
+        return UNWANTED.matcher(s).replaceAll("");
     }
 
     // ---- verdicts ----

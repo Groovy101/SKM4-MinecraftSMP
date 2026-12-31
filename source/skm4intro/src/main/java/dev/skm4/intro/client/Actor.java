@@ -48,8 +48,7 @@ public final class Actor extends RemotePlayer {
         return this;
     }
 
-    /** Not in this picture. put() brings it back. */
-    /** Not in the picture, and the hands are empty: whoever comes back in another part must not bring along what they held in the last one. */
+    /** Not in the picture until put() brings it back, and the hands are empty: whoever comes back in another part must not bring along what they held in the last one. */
     public Actor away() { Warp.away(this); return hold(null, null); }
 
     public Actor look(float yaw, float pitch) {

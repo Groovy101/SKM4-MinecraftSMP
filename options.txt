@@ -3,3 +3,4 @@ resourcePacks:["vanilla","fabric","mod_resources","continuity:default","continui
 incompatibleResourcePacks:["file/Better_Dogs_V0.41.zip","file/3D Tankards.zip"]
 onboardAccessibility:false
 joinedFirstServer:true
+pauseOnLostFocus:false

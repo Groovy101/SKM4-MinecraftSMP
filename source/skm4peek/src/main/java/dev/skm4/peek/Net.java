@@ -67,6 +67,22 @@ public final class Net {
         public Type<MyHand> type() { return TYPE; }
     }
 
+    /** A window told in words. Null: it is closed, or nobody is to see it. */
+    public record MyBoard(Board board) implements CustomPacketPayload {
+        public static final Type<MyBoard> TYPE = Net.type("my_board");
+        static final StreamCodec<RegistryFriendlyByteBuf, MyBoard> CODEC = StreamCodec.of((b, p) -> { b.writeBoolean(p.board != null); if (p.board != null) p.board.write(b); },
+                b -> new MyBoard(b.readBoolean() ? Board.read(b) : null));
+        public Type<MyBoard> type() { return TYPE; }
+    }
+
+    /** On the same board something else is pointed at, or the thing pointed at is set to something else. clicks as in {@link MyHand}. */
+    public record MyTouch(byte at, byte fill, Words value, byte clicks) implements CustomPacketPayload {
+        public static final Type<MyTouch> TYPE = Net.type("my_touch");
+        static final StreamCodec<RegistryFriendlyByteBuf, MyTouch> CODEC = StreamCodec.of((b, p) -> { b.writeByte(p.at); b.writeByte(p.fill); Words.write(b, p.value); b.writeByte(p.clicks); },
+                b -> new MyTouch(b.readByte(), b.readByte(), Words.read(b), b.readByte()));
+        public Type<MyTouch> type() { return TYPE; }
+    }
+
     // ---- to everybody else ----
 
     /** Somebody is close enough to look at my panel. Until then my game records and sends nothing about it. */
@@ -137,6 +153,21 @@ public final class Net {
         public Type<Hand> type() { return TYPE; }
     }
 
+    public record BoardOf(int entity, Board board) implements CustomPacketPayload {
+        public static final Type<BoardOf> TYPE = Net.type("board");
+        static final StreamCodec<RegistryFriendlyByteBuf, BoardOf> CODEC = StreamCodec.of((b, p) -> { b.writeVarInt(p.entity); b.writeBoolean(p.board != null); if (p.board != null) p.board.write(b); },
+                b -> new BoardOf(b.readVarInt(), b.readBoolean() ? Board.read(b) : null));
+        public Type<BoardOf> type() { return TYPE; }
+    }
+
+    public record Touch(int entity, byte at, byte fill, Words value, byte clicks) implements CustomPacketPayload {
+        public static final Type<Touch> TYPE = Net.type("touch");
+        static final StreamCodec<RegistryFriendlyByteBuf, Touch> CODEC = StreamCodec.of(
+                (b, p) -> { b.writeVarInt(p.entity); b.writeByte(p.at); b.writeByte(p.fill); Words.write(b, p.value); b.writeByte(p.clicks); },
+                b -> new Touch(b.readVarInt(), b.readByte(), b.readByte(), Words.read(b), b.readByte()));
+        public Type<Touch> type() { return TYPE; }
+    }
+
     /** Items on their way between the player and the block or creature whose container is open, or freshly crafted. */
     public record Moved(int entity, byte way, ItemStack item, BlockPos block, int other) implements CustomPacketPayload {
         public static final byte TO_PLAYER = 0, FROM_PLAYER = 1, MADE = 2;
@@ -168,7 +199,7 @@ public final class Net {
         public Type<Said> type() { return TYPE; }
     }
 
-    private static int limit(int n, int max) {
+    static int limit(int n, int max) {
         if (n < 0 || n > max) throw new DecoderException("too many: " + n);
         return n;
     }
@@ -180,6 +211,8 @@ public final class Net {
         void panel(Panel p);
         void contents(Contents p);
         void hand(Hand p);
+        void board(BoardOf p);
+        void touch(Touch p);
         void moved(Moved p);
         void said(Said p);
     }
@@ -192,11 +225,15 @@ public final class Net {
         r.playToServer(Doing.TYPE, Doing.CODEC, (p, c) -> PeekServer.doing(player(c), p));
         r.playToServer(MyPanel.TYPE, MyPanel.CODEC, (p, c) -> PeekServer.panel(player(c), p));
         r.playToServer(MyHand.TYPE, MyHand.CODEC, (p, c) -> PeekServer.hand(player(c), p));
+        r.playToServer(MyBoard.TYPE, MyBoard.CODEC, (p, c) -> PeekServer.board(player(c), p));
+        r.playToServer(MyTouch.TYPE, MyTouch.CODEC, (p, c) -> PeekServer.touch(player(c), p));
         r.playToClient(Watched.TYPE, Watched.CODEC, (p, c) -> client.watched(p));
         r.playToClient(States.TYPE, States.CODEC, (p, c) -> client.states(p));
         r.playToClient(Panel.TYPE, Panel.CODEC, (p, c) -> client.panel(p));
         r.playToClient(Contents.TYPE, Contents.CODEC, (p, c) -> client.contents(p));
         r.playToClient(Hand.TYPE, Hand.CODEC, (p, c) -> client.hand(p));
+        r.playToClient(BoardOf.TYPE, BoardOf.CODEC, (p, c) -> client.board(p));
+        r.playToClient(Touch.TYPE, Touch.CODEC, (p, c) -> client.touch(p));
         r.playToClient(Moved.TYPE, Moved.CODEC, (p, c) -> client.moved(p));
         r.playToClient(Said.TYPE, Said.CODEC, (p, c) -> client.said(p));
     }
