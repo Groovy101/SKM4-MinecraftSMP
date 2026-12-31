@@ -19,9 +19,12 @@ public final class Rules {
         SPEC = b.build();
     }
 
-    /** Operators, and everybody added with /sound allow. */
+    /** Staff: operators, and everybody added with /sound allow. Only they use the console, change settings, and place or break devices. */
     public static boolean may(ServerPlayer p) { return p.hasPermissions(2) || Zones.of(p.server).allowed.containsKey(p.getUUID()); }
 
-    /** What each game was told last: the hint "only staff" and the open microphone depend on it. */
+    /** Who may talk through a wireless microphone, a stand and the PA device: everybody, until /sound microphones staff. */
+    public static boolean mayTalk(ServerPlayer p) { return !Zones.of(p.server).staffOnly || may(p); }
+
+    /** What each game was told last about being staff. */
     static final Map<UUID, Boolean> told = new ConcurrentHashMap<>();
 }

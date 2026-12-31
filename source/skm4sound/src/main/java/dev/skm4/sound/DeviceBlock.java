@@ -30,10 +30,16 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
 /** Microphone stand, music console and PA device; the speaker below can also hang. LIT is the switch of a microphone, and the lamp of the rest. */
 public class DeviceBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
+    /** When each player clicked a device last, in ticks of the server. */
+    static final Map<UUID, Integer> CLICKED = new HashMap<>();
     public final Kind kind;
     private final MapCodec<DeviceBlock> codec;
 
@@ -72,7 +78,12 @@ public class DeviceBlock extends BaseEntityBlock {
 
     @Override protected InteractionResult useWithoutItem(BlockState s, Level l, BlockPos at, Player who, BlockHitResult hit) {
         if (!(who instanceof ServerPlayer p) || !(l.getBlockEntity(at) instanceof DeviceEntity d)) return InteractionResult.sidedSuccess(l.isClientSide);
-        if (!Rules.may(p)) { p.displayClientMessage(Net.msg("staff"), true); return InteractionResult.CONSUME; }
+        // The game clicks again every 4 ticks while the button is down. Without this a slow click would switch on and off at once.
+        int now = p.server.getTickCount();
+        Integer last = CLICKED.put(p.getUUID(), now);
+        if (last != null && now >= last && now - last < 9) return InteractionResult.CONSUME;
+        boolean talk = kind == Kind.PA || kind == Kind.STAND && !p.isSecondaryUseActive();
+        if (!(talk ? Rules.mayTalk(p) : Rules.may(p))) { p.displayClientMessage(Net.msg("staff"), true); return InteractionResult.CONSUME; }
         if (kind == Kind.PA) Live.pa(p, at);
         else if (kind == Kind.STAND && !p.isSecondaryUseActive()) turn(d, !d.on(), p);
         else Net.open(p, d);

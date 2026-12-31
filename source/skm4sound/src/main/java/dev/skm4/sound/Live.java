@@ -43,6 +43,9 @@ final class Live {
     private static final class Call { final UUID who; final GlobalPos at; final int liveAt, end; Call(UUID who, GlobalPos at, int liveAt, int end) { this.who = who; this.at = at; this.liveAt = liveAt; this.end = end; } }
     private static Call call;
     private static final int CHIME = 42;                    // ticks, the length of pa_open
+    /** After an announcement players wait a little for the next one, so that nobody plays with the chime. Staff need not wait. */
+    private static final int PAUSE = 15 * 20;
+    private static int quietUntil;
 
     // ---- from the voice chat's threads ----
     static void spoken(UUID who, byte[] opus) {
@@ -54,7 +57,7 @@ final class Live {
 
     // ---- main thread ----
     static void hold(ServerPlayer p, boolean on) {
-        if (on && !Rules.may(p)) { p.displayClientMessage(Net.msg("staff"), true); return; }
+        if (on && !Rules.mayTalk(p)) { p.displayClientMessage(Net.msg("staff"), true); return; }
         if (on ? HOLDING.add(p.getUUID()) : HOLDING.remove(p.getUUID())) { PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new Net.Holding(p.getId(), on)); decide(p); }
     }
     static void show(ServerPlayer to, ServerPlayer other) { PacketDistributor.sendToPlayer(to, new Net.Holding(other.getId(), HOLDING.contains(other.getUUID()))); }
@@ -63,11 +66,14 @@ final class Live {
     static void pa(ServerPlayer p, BlockPos at) {
         MinecraftServer s = p.server;
         if (call != null) {
-            if (call.who.equals(p.getUUID())) hangUp(s); else p.displayClientMessage(Net.msg("pa_busy"), true);
+            ServerPlayer other = s.getPlayerList().getPlayer(call.who);
+            // Staff can end the announcement of a player.
+            if (call.who.equals(p.getUUID()) || Rules.may(p) && (other == null || !Rules.may(other))) hangUp(s); else p.displayClientMessage(Net.msg("pa_busy"), true);
             return;
         }
         if (Zones.of(s).off) { p.displayClientMessage(Net.msg("off"), true); return; }
         int now = s.getTickCount();
+        if (now < quietUntil && !Rules.may(p)) { p.displayClientMessage(Net.msg("pa_pause", (quietUntil - now + 19) / 20), true); return; }
         call = new Call(p.getUUID(), GlobalPos.of(p.level().dimension(), at.immutable()), now + CHIME, now + CHIME + Rules.PA_SECONDS.get() * 20);
         if (p.level().getBlockEntity(at) instanceof DeviceEntity d) DeviceBlock.light(d, true);
         PacketDistributor.sendToAllPlayers(new Net.Chime(true));
@@ -78,6 +84,7 @@ final class Live {
         Call c = call;
         if (c == null) return;
         call = null;
+        quietUntil = s.getTickCount() + PAUSE;
         if (s.getLevel(c.at.dimension()) instanceof net.minecraft.server.level.ServerLevel l && l.isLoaded(c.at.pos()) && l.getBlockEntity(c.at.pos()) instanceof DeviceEntity d) DeviceBlock.light(d, false);
         PacketDistributor.sendToAllPlayers(new Net.Chime(false));
         ServerPlayer p = s.getPlayerList().getPlayer(c.who);
@@ -89,7 +96,7 @@ final class Live {
         int t = s.getTickCount();
         if (call != null) {
             ServerPlayer p = s.getPlayerList().getPlayer(call.who);
-            if (p == null || t >= call.end || !p.isAlive() || p.isSpectator() || !Rules.may(p) || p.level().dimension() != call.at.dimension() || !call.at.pos().closerToCenterThan(p.position(), 5)
+            if (p == null || t >= call.end || !p.isAlive() || p.isSpectator() || !Rules.mayTalk(p) || p.level().dimension() != call.at.dimension() || !call.at.pos().closerToCenterThan(p.position(), 5)
                 || !(p.level().getBlockEntity(call.at.pos()) instanceof DeviceEntity) || Zones.of(s).off) hangUp(s);
             else if (t == call.liveAt) decide(p);
         }
@@ -104,14 +111,14 @@ final class Live {
         Mic want = null;
         ItemStack hand = p.getItemInHand(InteractionHand.MAIN_HAND);
         if (HOLDING.contains(p.getUUID()) && !(hand.getItem() instanceof MicItem)) hold(p, false);
-        if (!z.off && p.isAlive() && !p.isSpectator() && Rules.may(p)) {
+        if (!z.off && p.isAlive() && !p.isSpectator() && Rules.mayTalk(p)) {
             if (call != null && call.who.equals(p.getUUID())) { if (p.server.getTickCount() < call.liveAt) { set(p, null); return; } want = new Mic(How.PA, Zones.ALL, call.at); }
             else if (HOLDING.contains(p.getUUID())) want = new Mic(How.WIRELESS, z.or(hand.get(SKM4Sound.ZONE.get())).id, null);
             else want = stand(p, z);
         }
         Mic now = MICS.get(p.getUUID());
         if (want == null ? now == null : want.same(now)) return;
-        if (want != null && want.how == How.WIRELESS) {         // whoever only stands at a stand does not take a place away
+        if (want != null && want.how == How.WIRELESS && !Rules.may(p)) {   // staff always get through; whoever only stands at a stand does not take a place away
             int busy = 0;
             for (var e : MICS.entrySet()) if (!e.getKey().equals(p.getUUID()) && e.getValue().how == How.WIRELESS && e.getValue().zone == want.zone) busy++;
             if (busy >= Rules.TALKERS.get()) { if (p.server.getTickCount() % 40 < 5) p.displayClientMessage(Net.msg("busy"), true); want = null; if (now == null) return; }
@@ -162,7 +169,7 @@ final class Live {
     static void gone(UUID who) { HOLDING.remove(who); drop(who); }
     /** The lamp of the PA device must not stay lit in the saved world. */
     static void stopping(MinecraftServer s) { hangUp(s); }
-    static void clear() { HOLDING.clear(); MICS.clear(); call = null; }
+    static void clear() { HOLDING.clear(); MICS.clear(); call = null; quietUntil = 0; }
     /** /sound off */
     static void silence(MinecraftServer s) { hangUp(s); for (ServerPlayer p : s.getPlayerList().getPlayers()) decide(p); }
     /** For /sound list. */

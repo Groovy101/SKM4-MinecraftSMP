@@ -60,12 +60,16 @@ final class SoundCommand {
                 }
                 b.append("\nPA devices: ").append(z.devices.values().stream().filter(d -> d.kind() == Kind.PA).count());
                 b.append("\nOpen microphones:").append(Live.report(s)).append("\nMusic:").append(Music.report(s)).append("\nSongs: ").append(Library.report);
-                b.append("\nAllowed besides operators: ").append(z.allowed.isEmpty() ? "nobody" : String.join(", ", z.allowed.values()));
+                b.append("\nMicrophones and PA device: ").append(z.staffOnly ? "staff only" : "everybody");
+                b.append("\nStaff besides operators: ").append(z.allowed.isEmpty() ? "nobody" : String.join(", ", z.allowed.values()));
                 return t(b.toString());
             })))
             .then(literal("devices").executes(say((s, z, c) -> { StringBuilder b = new StringBuilder(z.devices.size() + " devices"); z.devices.forEach((at, d) -> b.append("\n").append(d.kind()).append(" ").append(at.pos().toShortString()).append(" ").append(at.dimension().location()).append(" ").append(z.zones.containsKey(d.zone()) ? z.zones.get(d.zone()).name : "?").append(" ").append(d.volume()).append(" %").append(d.on() ? " on" : " off")); return t(b.toString()); })))
             .then(literal("off").executes(say((s, z, c) -> { z.off = true; z.setDirty(); Live.silence(s); Music.silence(s); return t("SKM4 Sound is off: no speaker makes a sound, voices work as usual. /sound on brings it back."); })))
             .then(literal("on").executes(say((s, z, c) -> { z.off = false; z.setDirty(); return t("SKM4 Sound is on."); })))
+            .then(literal("microphones")
+                .then(literal("everyone").executes(say((s, z, c) -> { z.staffOnly = false; z.setDirty(); return t("Everybody can talk through microphones, stands and the PA device. Music and settings stay with staff."); })))
+                .then(literal("staff").executes(say((s, z, c) -> { z.staffOnly = true; z.setDirty(); return t("Only staff can talk through the speakers now. /sound microphones everyone opens them again."); }))))
             .then(literal("reload").executes(say((s, z, c) -> { Library.scan(); return t("Looking for songs in " + Library.folder() + ". /sound list shows the result."); })))
             .then(literal("allow").then(argument("player", GameProfileArgument.gameProfile()).executes(say((s, z, c) -> { var who = GameProfileArgument.getGameProfiles(c, "player"); who.forEach(p -> z.allowed.put(p.getId(), p.getName())); z.setDirty(); return t(String.join(", ", who.stream().map(p -> p.getName()).toList()) + " may use the sound devices."); }))))
             .then(literal("deny").then(argument("player", GameProfileArgument.gameProfile()).executes(say((s, z, c) -> { var who = GameProfileArgument.getGameProfiles(c, "player"); who.forEach(p -> z.allowed.remove(p.getId())); z.setDirty(); return t(String.join(", ", who.stream().map(p -> p.getName()).toList()) + " may no longer use the sound devices, unless they are operators."); }))))

@@ -4,7 +4,11 @@ Speakers, microphones, a music console and a PA device for the school. Voices tr
 
 ## Using it
 
-Every device belongs to a zone: Arena, Dewan or School. Only operators and names from `/sound allow` can use, place or break one.
+Every device belongs to a zone: Arena, Dewan or School. Everybody can talk through the wireless microphone, the stand and the PA device. The music console, all settings, and placing or breaking a device are for staff only: operators and names from `/sound allow`. `/sound microphones staff` closes the microphones to players at once, for a show for example, and `/sound microphones everyone` opens them again.
+
+Nobody gets a microphone by themselves and there is no recipe: staff hand them out with `/sound give microphone <zone>`.
+
+Players wait 15 seconds between two announcements, and staff can end one with a click on the PA device. In claimed land the devices still work (FTB Chunks tag `interact_whitelist`); who may do what is decided here.
 
 | Device | What it does |
 |---|---|
@@ -27,7 +31,7 @@ A red sign ON AIR shows who is live, with a warning when the own voice chat is m
 
 ## Commands
 
-`/sound list`, `devices`, `off` (everything silent, voices as without this mod), `on`, `give <device> [zone]`, `allow|deny <player>`, `reload`, `music <zone> play <song>|pause|stop|next|back|repeat`, `zone <zone> add|remove|volume|microphone|range <number>`.
+`/sound list`, `devices`, `off` (everything silent, voices as without this mod), `on`, `give <device> [zone]`, `allow|deny <player>`, `microphones everyone|staff`, `reload`, `music <zone> play <song>|pause|stop|next|back|repeat`, `zone <zone> add|remove|volume|microphone|range <number>`.
 
 ## Building
 

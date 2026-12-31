@@ -188,7 +188,7 @@ YouTube and Twitch play on the TV itself with MCEF (Modrinth, only for players).
 
 ## Speakers, microphones and the PA device
 
-SKM4 Sound (`source/skm4sound/README.md`): speakers, microphone stands, a wireless microphone, a music console and a PA device. Every device belongs to a zone (Arena, Dewan, School), and what is said or played there comes out of that zone's speakers; the PA device talks to all of them, with a chime before and after. Voices go through Simple Voice Chat. Only operators and names from `/sound allow` can use the devices. `/sound off` silences all of it. Players and server need the mod.
+SKM4 Sound (`source/skm4sound/README.md`): speakers, microphone stands, a wireless microphone, a music console and a PA device. Every device belongs to a zone (Arena, Dewan, School), and what is said or played there comes out of that zone's speakers; the PA device talks to all of them, with a chime before and after. Voices go through Simple Voice Chat. Everybody can talk through them; the music console and the settings are for operators and names from `/sound allow`. Staff hand out the wireless microphones. `/sound off` silences all of it. Players and server need the mod.
 
 Every player can turn the music down for themselves in the voice chat settings, under volumes: "SKM4 music". Staff add own mp3 and wav files at the console (button or drag and drop). They lie on the server only, never in this pack.
 

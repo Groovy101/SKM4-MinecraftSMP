@@ -1264,8 +1264,8 @@ file = "mods/skm4quick-1.21.1-1.0.0.jar"
 hash = "52ec4ca3c466fb6a33faf28192d3b713cc3763922c350759967936040bec8d15"
 
 [[files]]
-file = "mods/skm4sound-1.21.1-1.0.0.jar"
-hash = "89454d165df9e1035e6a498f49906bb66b788cfd1e191d7fdb2ac5450dc3fa46"
+file = "mods/skm4sound-1.21.1-1.0.1.jar"
+hash = "944b9e3b3116757d21dd4bb72722273be8e5bb3fa2b5a9cc2f3a4f929aa95c11"
 
 [[files]]
 file = "mods/skm4tv-1.21.1-1.1.0.jar"

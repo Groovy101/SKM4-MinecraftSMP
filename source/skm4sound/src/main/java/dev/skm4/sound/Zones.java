@@ -33,6 +33,8 @@ public final class Zones extends SavedData {
     final Map<UUID, String> allowed = new LinkedHashMap<>();
     /** /sound off: every microphone and song is silent, voices work as without this mod. */
     boolean off;
+    /** /sound microphones staff: only staff may talk through the speakers. */
+    boolean staffOnly;
     private boolean changed;
 
     Zones() { for (String n : List.of("Arena", "Dewan", "School")) add(n); }
@@ -96,7 +98,7 @@ public final class Zones extends SavedData {
         for (Zone z : zones.values()) { CompoundTag c = new CompoundTag(); c.putInt("id", z.id); c.putString("name", z.name); c.putInt("mic", z.mic); c.putInt("music", z.music); c.putInt("range", z.range); zs.add(c); }
         devices.forEach((at, d) -> { CompoundTag c = new CompoundTag(); c.putString("dim", at.dimension().location().toString()); c.putLong("pos", at.pos().asLong()); c.putString("kind", d.kind.name()); c.putInt("zone", d.zone); c.putInt("volume", d.volume); c.putBoolean("on", d.on); ds.add(c); });
         allowed.forEach((id, n) -> { CompoundTag c = new CompoundTag(); c.putUUID("id", id); c.putString("name", n); as.add(c); });
-        t.put("zones", zs); t.put("devices", ds); t.put("allowed", as); t.putBoolean("off", off);
+        t.put("zones", zs); t.put("devices", ds); t.put("allowed", as); t.putBoolean("off", off); t.putBoolean("staffOnly", staffOnly);
         return t;
     }
     private static Zones load(CompoundTag t, HolderLookup.Provider r) {
@@ -112,7 +114,7 @@ public final class Zones extends SavedData {
             catch (IllegalArgumentException x) { SKM4Sound.LOG.warn("[SKM4 sound] A saved device is not readable: {}", c); }
         }
         for (Tag q : t.getList("allowed", Tag.TAG_COMPOUND)) { CompoundTag c = (CompoundTag) q; z.allowed.put(c.getUUID("id"), c.getString("name")); }
-        z.off = t.getBoolean("off");
+        z.off = t.getBoolean("off"); z.staffOnly = t.getBoolean("staffOnly");
         return z;
     }
 }

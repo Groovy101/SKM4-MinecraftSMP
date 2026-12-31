@@ -81,9 +81,9 @@ public final class SKM4Sound {
         game.addListener((ServerStartedEvent e) -> Library.start(e.getServer()));
         game.addListener((ServerTickEvent.Post e) -> { Zones.tick(e.getServer()); Live.tick(e.getServer()); Music.tick(e.getServer()); });
         game.addListener((ServerStoppingEvent e) -> Live.stopping(e.getServer()));
-        game.addListener((ServerStoppedEvent e) -> { Live.clear(); Music.clear(); Library.stop(); Rules.told.clear(); });
+        game.addListener((ServerStoppedEvent e) -> { Live.clear(); DeviceBlock.CLICKED.clear(); Music.clear(); Library.stop(); Rules.told.clear(); });
         game.addListener((PlayerEvent.PlayerLoggedInEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) { Zones.greet(p); Music.greet(p); } });
-        game.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> { Live.gone(e.getEntity().getUUID()); Library.forget(e.getEntity().getUUID()); Rules.told.remove(e.getEntity().getUUID()); });
+        game.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> { Live.gone(e.getEntity().getUUID()); DeviceBlock.CLICKED.remove(e.getEntity().getUUID()); Library.forget(e.getEntity().getUUID()); Rules.told.remove(e.getEntity().getUUID()); });
         game.addListener((PlayerEvent.StartTracking e) -> { if (e.getEntity() instanceof ServerPlayer p && e.getTarget() instanceof ServerPlayer other) Live.show(p, other); });
         game.addListener(SKM4Sound::breaking);
     }
