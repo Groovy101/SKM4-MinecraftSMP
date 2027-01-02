@@ -125,6 +125,7 @@ The server checks every player's game for x-ray, from a mod or a resource pack. 
 
 - Pak Suharto stands at the gate. Two more guards (Pak Guard) come to a fight between players anywhere in the area `sekolah`: a warning first, then the lock-up. Fighting is free in the arena under the school. Whoever kills a player in the school goes to jail, also without a warning before.
 - Hitting one of the students brings a warning. Words only.
+- The Wither can only be built in the arena (the areas of `/guard areas fight`). Elsewhere nothing happens and the blocks and skulls stay. Withers break no blocks in the school and the arena. `/summon` works everywhere.
 - `/guard areas` shows and changes the areas, `/guard jail set` the cell (from the console: `execute positioned <x> <y> <z> rotated <yaw> 0 run guard jail set`), `/guard jail put|release|list`. Without a cell the guards only warn. Lines and numbers: `config/skm4core/guard.json` on the server.
 
 ## Mailbox
